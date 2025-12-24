@@ -144,5 +144,5 @@ resource "aws_iam_role" "gha_terraform" {
 # For now: admin so you can move fast. We’ll tighten later.
 resource "aws_iam_role_policy_attachment" "gha_admin" {
   role       = aws_iam_role.gha_terraform.name
-  policy_arn  = "arn:aws:iam::aws:policy/AdministratorAccess"
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
 }

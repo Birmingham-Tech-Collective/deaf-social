@@ -109,3 +109,4 @@ test-results/
 *.zip
 *.tar.gz
 *.tgz
+infra/envs/dev/artifacts

@@ -129,9 +129,12 @@ data "aws_iam_policy_document" "gha_assume_role" {
 
     # Lock role assumption to your repo AND branch
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_org}/${local.github_repo}:${local.github_ref}"]
+      values = [
+        "repo:${local.github_org}/${local.github_repo}:ref:refs/heads/*",
+        "repo:${local.github_org}/${local.github_repo}:pull_request"
+      ]
     }
   }
 }

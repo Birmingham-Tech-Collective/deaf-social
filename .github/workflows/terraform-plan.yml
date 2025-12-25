@@ -26,6 +26,19 @@ jobs:
           role-to-assume: arn:aws:iam::159749281219:role/deaf-social-gha-terraform
           aws-region: eu-west-2
 
+      - name: Build Lambda
+        run: |
+          dotnet publish src/api/DeafSocial/DeafSocial/DeafSocial.Api.csproj \
+          -c Release \
+          -r linux-x64 \
+          --self-contained false \
+          -o infra/envs/dev/artifacts/publish
+
+      - name: Zip Lambda
+        run: |
+          cd infra/envs/dev/artifacts/publish
+          zip -r ../api.zip
+
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:

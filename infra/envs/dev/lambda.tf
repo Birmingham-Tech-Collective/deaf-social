@@ -54,10 +54,8 @@ resource "aws_lambda_function" "api" {
   function_name = "${local.name_prefix}-api"
   role          = aws_iam_role.api_lambda.arn
 
-  # Placeholder zip so Terraform can create the function now.
-  # Create an empty zip file at infra/envs/dev/artifacts/placeholder.zip
-  filename         = "${path.module}/artifacts/placeholder.zip"
-  source_code_hash = filebase64sha256("${path.module}/artifacts/placeholder.zip")
+  filename         = "${path.module}/artifacts/api.zip"
+  source_code_hash = filebase64sha256("${path.module}/artifacts/api.zip")
 
   runtime = "dotnet8"
   handler = "DeafSocial.Api::DeafSocial.Api.LambdaEntryPoint::FunctionHandlerAsync"

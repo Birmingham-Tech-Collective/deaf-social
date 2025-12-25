@@ -13,9 +13,6 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: infra/envs/dev
 
     steps:
       - uses: actions/checkout@v4
@@ -26,24 +23,18 @@ jobs:
           role-to-assume: arn:aws:iam::159749281219:role/deaf-social-gha-terraform
           aws-region: eu-west-2
 
-      - name: Sanity check repo root
-        run: |
-          pwd
-          ls
-          git ls-files "*.csproj"
-
       - name: Build Lambda
         run: |
-          dotnet publish /src/api/DeafSocial/DeafSocial/DeafSocial.Api.csproj \
-          -c Release \
-          -r linux-x64 \
-          --self-contained false \
-          -o infra/envs/dev/artifacts/publish
+          dotnet publish "${{ github.workspace }}/src/api/DeafSocial/DeafSocial/DeafSocial.Api.csproj" \
+            -c Release \
+            -r linux-x64 \
+            --self-contained false \
+            -o "${{ github.workspace }}/infra/envs/dev/artifacts/publish"
 
       - name: Zip Lambda
         run: |
-          cd infra/envs/dev/artifacts/publish
-          zip -r ../api.zip
+          cd "${{ github.workspace }}/infra/envs/dev/artifacts/publish"
+          zip -r "../api.zip" .
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -51,13 +42,17 @@ jobs:
           terraform_version: 1.6.6
 
       - name: Terraform init
+        working-directory: infra/envs/dev
         run: terraform init -input=false
 
       - name: Terraform fmt check
+        working-directory: infra/envs/dev
         run: terraform fmt -check -recursive
 
       - name: Terraform validate
+        working-directory: infra/envs/dev
         run: terraform validate
 
       - name: Terraform plan
+        working-directory: infra/envs/dev
         run: terraform plan -input=false

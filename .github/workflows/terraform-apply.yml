@@ -2,9 +2,10 @@ name: terraform-apply
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
     paths:
       - "infra/**"
+      - "src/api/**"
 
 permissions:
   id-token: write
@@ -25,6 +26,24 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::159749281219:role/deaf-social-gha-terraform
           aws-region: eu-west-2
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build Lambda
+        run: |
+          dotnet publish "${{ github.workspace }}/src/api/DeafSocial/DeafSocial/DeafSocial.Api.csproj" \
+            -c Release \
+            -r linux-x64 \
+            --self-contained false \
+            -o "${{ github.workspace }}/infra/envs/dev/artifacts/publish"
+
+      - name: Zip Lambda
+        run: |
+          cd "${{ github.workspace }}/infra/envs/dev/artifacts/publish"
+          zip -r "../api.zip" .
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3

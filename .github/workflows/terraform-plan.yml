@@ -29,7 +29,7 @@ jobs:
       - name: Sanity check repo root
         run: |
           pwd
-          ls -ლა
+          ls
           git ls-files "*.csproj"
 
       - name: Build Lambda

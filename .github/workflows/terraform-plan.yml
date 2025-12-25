@@ -26,14 +26,15 @@ jobs:
           role-to-assume: arn:aws:iam::159749281219:role/deaf-social-gha-terraform
           aws-region: eu-west-2
 
-      - name: Locate API csproj
+      - name: Sanity check repo root
         run: |
-          ls -la
-          find . -maxdepth 6 -name "*.csproj" -print
+          pwd
+          ls -ლა
+          git ls-files "*.csproj"
 
       - name: Build Lambda
         run: |
-          dotnet publish src/api/DeafSocial/DeafSocial/DeafSocial.Api.csproj \
+          dotnet publish /src/api/DeafSocial/DeafSocial/DeafSocial.Api.csproj \
           -c Release \
           -r linux-x64 \
           --self-contained false \

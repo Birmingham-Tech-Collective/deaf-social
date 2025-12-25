@@ -110,3 +110,8 @@ test-results/
 *.tar.gz
 *.tgz
 infra/envs/dev/artifacts
+src/api/DeafSocial/.vs/DeafSocial.slnx/DesignTimeBuild
+src/api/DeafSocial/.vs/DeafSocial/CopilotIndices
+src/api/DeafSocial/.vs/DeafSocial.slnx/config
+src/api/DeafSocial/.vs/DeafSocial.slnx/copilot-chat
+src/api/DeafSocial/.vs

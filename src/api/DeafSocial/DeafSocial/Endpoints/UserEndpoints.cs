@@ -14,7 +14,8 @@ public static class UserEndpoints
             return Results.Created($"/users/{result}", new { Id = result, request.Name });
         })
         .WithName("CreateUser")
-        .WithTags("Users");
+        .WithTags("Users")
+        .WithOpenApi();
     }
 }
 

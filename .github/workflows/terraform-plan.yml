@@ -26,6 +26,11 @@ jobs:
           role-to-assume: arn:aws:iam::159749281219:role/deaf-social-gha-terraform
           aws-region: eu-west-2
 
+      - name: Locate API csproj
+        run: |
+          ls -la
+          find . -maxdepth 6 -name "*.csproj" -print
+
       - name: Build Lambda
         run: |
           dotnet publish src/api/DeafSocial/DeafSocial/DeafSocial.Api.csproj \

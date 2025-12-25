@@ -1,0 +1,117 @@
+####################################
+# OS / Editor
+####################################
+.DS_Store
+Thumbs.db
+desktop.ini
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+####################################
+# .NET / C#
+####################################
+bin/
+obj/
+out/
+
+*.dll
+*.exe
+*.pdb
+*.cache
+*.log
+
+# Rider
+.idea/
+
+# dotnet tools
+.dotnet/
+.tools/
+
+####################################
+# Node / React / Expo
+####################################
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+dist/
+build/
+.expo/
+.expo-shared/
+.web-build/
+
+.env
+.env.*
+!.env.example
+
+####################################
+# Terraform / Infrastructure
+####################################
+# Local terraform directories
+.terraform/
+**/.terraform/
+
+# Terraform state (NEVER COMMIT)
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Terraform plan files
+*.tfplan
+*.plan
+
+# Terraform override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform CLI config
+.terraformrc
+terraform.rc
+
+####################################
+# AWS / Credentials
+####################################
+.aws/
+**/.aws/
+
+####################################
+# Logs / Temp
+####################################
+logs/
+*.tmp
+*.temp
+*.bak
+*.swp
+
+####################################
+# Test artifacts
+####################################
+coverage/
+coverage.*
+test-results/
+
+####################################
+# Misc
+####################################
+*.zip
+*.tar.gz
+*.tgz
+infra/envs/dev/artifacts
+src/api/DeafSocial/.vs/DeafSocial.slnx/DesignTimeBuild
+src/api/DeafSocial/.vs/DeafSocial/CopilotIndices
+src/api/DeafSocial/.vs/DeafSocial.slnx/config
+src/api/DeafSocial/.vs/DeafSocial.slnx/copilot-chat
+src/api/DeafSocial/.vs

@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Amazon.Lambda.Annotations" Version="1.8.0" />
+    <PackageReference Include="Amazon.Lambda.AspNetCoreServer.Hosting" Version="1.9.0" />
+    <PackageReference Include="Amazon.Lambda.Core" Version="2.8.0" />
+    <PackageReference Include="Amazon.Lambda.Serialization.SystemTextJson" Version="2.4.4" />
+    <PackageReference Include="Ardalis.Result" Version="8.0.0" />
+    <PackageReference Include="Ardalis.Result.AspNetCore" Version="8.0.0" />
+    <PackageReference Include="AWSSDK.SecretsManager" Version="4.0.4.1" />
+    <PackageReference Include="MediatR" Version="14.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DeafSocial.Application\DeafSocial.Application.csproj" />
+    <ProjectReference Include="..\DeafSocial.Domain\DeafSocial.Domain.csproj" />
+    <ProjectReference Include="..\DeafSocial.Infrastructure\DeafSocial.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

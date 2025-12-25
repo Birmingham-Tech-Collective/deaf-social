@@ -129,9 +129,12 @@ data "aws_iam_policy_document" "gha_assume_role" {
 
     # Lock role assumption to your repo AND branch
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_org}/${local.github_repo}:${local.github_ref}"]
+      values = [
+        "repo:${local.github_org}/${local.github_repo}:ref:refs/heads/*",
+        "repo:${local.github_org}/${local.github_repo}:pull_request"
+      ]
     }
   }
 }
@@ -144,5 +147,5 @@ resource "aws_iam_role" "gha_terraform" {
 # For now: admin so you can move fast. We’ll tighten later.
 resource "aws_iam_role_policy_attachment" "gha_admin" {
   role       = aws_iam_role.gha_terraform.name
-  policy_arn  = "arn:aws:iam::aws:policy/AdministratorAccess"
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
 }

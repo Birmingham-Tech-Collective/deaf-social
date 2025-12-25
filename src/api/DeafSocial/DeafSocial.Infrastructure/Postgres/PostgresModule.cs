@@ -1,0 +1,26 @@
+﻿using DeafSocial.Domain.Abstractions.Infrastructure;
+using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+using DeafSocial.Infrastructure.Postgres.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DeafSocial.Infrastructure.Postgres;
+
+public static class PostgresModule
+{
+    public static IServiceCollection AddPostgresModule(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddDbContext<AppDbContext>((sp, options) =>
+        {
+            var cs = sp.GetRequiredService<ISecretsManagerClient>()
+                .GetDbConnectionString();
+            options
+                .UseNpgsql(cs)
+                .UseSnakeCaseNamingConvention();
+        });
+
+        services.AddTransient<IUserRepository, UserRepository>();
+        return services;
+    }
+}

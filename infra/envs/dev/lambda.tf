@@ -22,9 +22,10 @@ resource "aws_iam_role_policy_attachment" "lambda_basic_logs" {
 }
 
 resource "aws_iam_role_policy_attachment" "lambda_vpc_access" {
-  role      = aws_iam_role.api_lambda.name
+  role       = aws_iam_role.api_lambda.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
+
 
 # Allow Lambda to read exactly your DB secret
 resource "aws_iam_policy" "lambda_read_db_secret" {

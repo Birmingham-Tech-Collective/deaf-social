@@ -58,7 +58,7 @@ resource "aws_lambda_function" "api" {
   source_code_hash = filebase64sha256("${path.module}/artifacts/api.zip")
 
   runtime = "dotnet8"
-  handler = "DeafSocial.Api::DeafSocial.Api.LambdaEntryPoint::FunctionHandlerAsync"
+  handler = "DeafSocial.Api"
 
   timeout     = 30
   memory_size = 512

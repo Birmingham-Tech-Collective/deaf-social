@@ -46,12 +46,14 @@ app.UseAuthorization();
 app.MapUserEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-
-if(app.Environment.IsDevelopment())
+app.MapGet("/db-health", async (AppDbContext dbContext) =>
 {
-    using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync();
-}
+    var canConnect = await dbContext.Database.CanConnectAsync();
+    return Results.Ok(new { canConnect });
+});
+
+using var scope = app.Services.CreateScope();
+var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+await db.Database.MigrateAsync();
 
 app.Run();

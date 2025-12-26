@@ -7,21 +7,6 @@ resource "aws_cognito_user_pool" "user_pool" {
   # You are not using password login in the app, but keeping email as an attribute is still useful.
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
-
-  # Optional, but helps keep the user profile useful
-  schema {
-    name                = "email"
-    attribute_data_type = "String"
-    required            = false
-    mutable             = true
-  }
-
-  schema {
-    name                = "name"
-    attribute_data_type = "String"
-    required            = false
-    mutable             = true
-  }
 }
 
 # Hosted UI domain (required for OAuth Hosted UI)

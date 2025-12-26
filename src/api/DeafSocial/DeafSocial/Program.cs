@@ -1,3 +1,4 @@
+using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints;
 using DeafSocial.Application.Users;
 using DeafSocial.Infrastructure.Aws;
@@ -29,20 +30,7 @@ else
 
 builder.Services.AddPostgresModule(builder.Configuration);
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.Authority = builder.Configuration["Auth:Issuer"];
-        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidAudience = builder.Configuration["Auth:Audience"],
-            ValidateLifetime = true
-        };
-    });
-
-builder.Services.AddAuthorization();
+builder.Services.RegisterAuth(builder.Configuration);
 
 var app = builder.Build();
 

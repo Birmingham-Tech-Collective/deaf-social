@@ -7,7 +7,7 @@ public sealed class User
     public string Email { get; set; } = "";
     public bool IsActive { get; set; }
 
-    public Guid CognitoSub { get; set; }
+    public string CognitoSub { get; set; } = "";
     public string DisplayName { get; set; } = "";
     public DateTimeOffset CreatedUtc { get; set; }
     public DateTimeOffset UpdatedUtc { get; set; }

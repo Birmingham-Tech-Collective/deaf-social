@@ -35,8 +35,11 @@ resource "aws_iam_policy" "lambda_read_db_secret" {
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue"]
-      Resource = aws_secretsmanager_secret.db.arn
+      Action   = [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+      ]
+      Resource = "${aws_secretsmanager_secret.db.arn}*"
     }]
   })
 }
@@ -71,8 +74,8 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
-      ASPNETCORE_ENVIRONMENT = "Production"
-      DB_SECRET_ARN          = aws_secretsmanager_secret.db.arn
+      ASPNETCORE_ENVIRONMENT  = "Production"
+      AwsSettings__DbSecretArn = aws_secretsmanager_secret.db.arn
     }
   }
 }

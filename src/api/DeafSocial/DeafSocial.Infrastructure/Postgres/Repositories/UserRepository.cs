@@ -13,17 +13,24 @@ internal class UserRepository : RepositoryBase<User>, IUserRepository
         _dbContext = dbContext;
     }
 
-    public async Task<Guid> AddUser(string name, string email)
+    public async Task<User> AddUser(string name, string email, string sub, string displayName)
     {
         var saved = await _dbContext.Users.AddAsync(new User
         {
             Id = Guid.NewGuid(),
             Name = name,
             Email = email,
-            IsActive = true
+            IsActive = true,
+            CognitoSub = sub,
+            DisplayName = displayName
         });
         await _dbContext.SaveChangesAsync();
 
-        return saved.Entity.Id;
+        return saved.Entity;
+    }
+
+    public Task<User> GetByCognitoSub(string sub)
+    {
+        throw new NotImplementedException();
     }
 }

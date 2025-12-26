@@ -76,7 +76,7 @@ resource "aws_lambda_function" "api" {
     variables = {
       ASPNETCORE_ENVIRONMENT   = "Production"
       AwsSettings__DbSecretArn = aws_secretsmanager_secret.db.arn
-      Auth__Issuer = "https://${aws_cognito_user_pool_domain.domain.domain}.auth.${var.aws_region}.amazoncognito.com"
+      Auth__Issuer = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.user_pool.id}"
       Auth__Audience = aws_cognito_user_pool_client.mobile.id
     }
   }

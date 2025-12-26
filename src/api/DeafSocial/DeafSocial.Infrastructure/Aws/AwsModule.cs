@@ -1,16 +1,17 @@
 ﻿using Amazon.SecretsManager;
 using DeafSocial.Domain.Abstractions.Infrastructure;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Amazon.Extensions.NETCore.Setup;
+using Microsoft.Extensions.Configuration;
 
 namespace DeafSocial.Infrastructure.Aws;
 
 public static class AwsModule
 {
-    public static IServiceCollection AddAwsModule(this IServiceCollection services)
+    public static IServiceCollection AddAwsModule(this IServiceCollection services, IConfiguration config)
     {
-        services.AddOptions<AwsSettings>("AwsSettings");
+        services.AddOptions<AwsSettings>()
+            .Bind(config.GetSection("AwsSettings"));
 
         services.AddDefaultAWSOptions(new AWSOptions
         {

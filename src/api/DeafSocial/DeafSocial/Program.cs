@@ -25,7 +25,7 @@ if (builder.Environment.IsDevelopment())
 }
 else
 {
-    builder.Services.AddAwsModule();
+    builder.Services.AddAwsModule(builder.Configuration);
 }
 
 builder.Services.AddPostgresModule(builder.Configuration);

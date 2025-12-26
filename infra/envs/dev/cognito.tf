@@ -51,23 +51,6 @@ resource "aws_cognito_identity_provider" "google" {
   }
 }
 
-resource "aws_cognito_identity_provider" "facebook" {
-  user_pool_id  = aws_cognito_user_pool.user_pool.id
-  provider_name = "Facebook"
-  provider_type = "Facebook"
-
-  provider_details = {
-    authorize_scopes = "public_profile,email"
-    client_id        = var.facebook_app_id
-    client_secret    = var.facebook_app_secret
-  }
-
-  attribute_mapping = {
-    email = "email"
-    name  = "name"
-  }
-}
-
 # ----------------------------
 # App client for mobile (PKCE)
 # ----------------------------
@@ -88,7 +71,6 @@ resource "aws_cognito_user_pool_client" "mobile" {
   # Only allow social providers in the Hosted UI
   supported_identity_providers = [
     aws_cognito_identity_provider.google.provider_name,
-    aws_cognito_identity_provider.facebook.provider_name
   ]
 
   # Helps you always get refresh tokens
@@ -99,6 +81,5 @@ resource "aws_cognito_user_pool_client" "mobile" {
   # Ensure IdPs exist before client tries to reference them
   depends_on = [
     aws_cognito_identity_provider.google,
-    aws_cognito_identity_provider.facebook
   ]
 }

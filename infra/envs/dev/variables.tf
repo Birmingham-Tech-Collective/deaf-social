@@ -60,16 +60,6 @@ variable "google_client_secret" {
   sensitive = true
 }
 
-# Facebook OAuth app
-variable "facebook_app_id" {
-  type      = string
-  sensitive = true
-}
-variable "facebook_app_secret" {
-  type      = string
-  sensitive = true
-}
-
 # Hosted UI domain prefix must be globally unique within the region
 variable "cognito_domain_prefix" {
   type = string

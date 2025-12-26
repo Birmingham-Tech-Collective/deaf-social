@@ -34,8 +34,8 @@ resource "aws_iam_policy" "lambda_read_db_secret" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect   = "Allow"
-      Action   = [
+      Effect = "Allow"
+      Action = [
         "secretsmanager:GetSecretValue",
         "secretsmanager:DescribeSecret"
       ]
@@ -74,7 +74,7 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
-      ASPNETCORE_ENVIRONMENT  = "Production"
+      ASPNETCORE_ENVIRONMENT   = "Production"
       AwsSettings__DbSecretArn = aws_secretsmanager_secret.db.arn
     }
   }

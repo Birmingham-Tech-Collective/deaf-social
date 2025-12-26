@@ -1,13 +1,13 @@
+using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints;
 using DeafSocial.Application.Users;
 using DeafSocial.Infrastructure.Aws;
 using DeafSocial.Infrastructure.Development;
 using DeafSocial.Infrastructure.Postgres;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
 
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -30,6 +30,8 @@ else
 
 builder.Services.AddPostgresModule(builder.Configuration);
 
+builder.Services.RegisterAuth(builder.Configuration);
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -41,6 +43,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapUserEndpoints();

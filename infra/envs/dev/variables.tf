@@ -38,3 +38,40 @@ variable "enable_nat_gateway" {
   type    = bool
   default = true
 }
+
+variable "oauth_callback_urls" {
+  type = list(string)
+  # For React Native deep link; change later if needed
+  default = ["deafsocial://auth/callback"]
+}
+
+variable "oauth_logout_urls" {
+  type    = list(string)
+  default = ["deafsocial://auth/logout"]
+}
+
+# Google OAuth client
+variable "google_client_id" {
+  type      = string
+  sensitive = true
+}
+variable "google_client_secret" {
+  type      = string
+  sensitive = true
+}
+
+# Facebook OAuth app
+variable "facebook_app_id" {
+  type      = string
+  sensitive = true
+}
+variable "facebook_app_secret" {
+  type      = string
+  sensitive = true
+}
+
+# Hosted UI domain prefix must be globally unique within the region
+variable "cognito_domain_prefix" {
+  type = string
+  # e.g. "deaf-social-dev-1234"
+}

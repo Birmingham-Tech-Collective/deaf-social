@@ -180,6 +180,9 @@ resource "random_password" "db_password" {
   length  = 24
   special = true
 
+  # Exclude characters that commonly break connection strings / shells
+  override_special = "!#$%&()*+,-.:<=>?@[]^_{|}~"
+
   keepers = {
     stable = "v1"
   }

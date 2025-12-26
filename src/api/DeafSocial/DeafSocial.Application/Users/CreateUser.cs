@@ -19,8 +19,12 @@ public static class CreateUser
 
         public async Task<Response> Handle(Command request, CancellationToken cancellationToken)
         {
-            var response = await _userRepository.AddUser(request.Name, request.Email);
-            return new Response(response);
+            var response = await _userRepository.AddUser(
+                request.Name, 
+                request.Email,
+                "test",
+                request.Name);
+            return new Response(response.Id);
         }
     }
 }

@@ -29,6 +29,19 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid>("CognitoSub")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cognito_sub");
+
+                    b.Property<DateTimeOffset>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("display_name");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text")
@@ -43,8 +56,16 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
+                    b.Property<DateTimeOffset>("UpdatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_utc");
+
                     b.HasKey("Id")
                         .HasName("pk_users");
+
+                    b.HasIndex("CognitoSub")
+                        .IsUnique()
+                        .HasDatabaseName("ix_users_cognito_sub");
 
                     b.HasIndex("Email")
                         .IsUnique()

@@ -11,5 +11,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Email).IsRequired();
         builder.HasIndex(x => x.Email).IsUnique();
+
+        builder.Property(x => x.CognitoSub).HasColumnName("cognito_sub").IsRequired();
+        builder.HasIndex(x => x.CognitoSub).IsUnique();
+        
+        builder.Property(x => x.CreatedUtc).IsRequired();
+        builder.Property(x => x.UpdatedUtc).IsRequired();
     }
 }

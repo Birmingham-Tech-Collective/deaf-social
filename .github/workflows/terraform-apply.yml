@@ -14,8 +14,8 @@ permissions:
 
 env:
   TF_VAR_google_client_id: ${{ secrets.TF_VAR_GOOGLE_CLIENT_ID }}
-  TF_VAR_GOOGLE_CLIENT_SECRET: ${{ secrets.TF_VAR_GOOGLE_CLIENT_SECRET }}
-  TF_VAR_COGNITO_DOMAIN_PREFIX: ${{ secrets.TF_VAR_COGNITO_DOMAIN_PREFIX }}
+  TF_VAR_google_client_secret: ${{ secrets.TF_VAR_GOOGLE_CLIENT_SECRET }}
+  TF_VAR_cognito_domain_prefix: ${{ secrets.TF_VAR_COGNITO_DOMAIN_PREFIX }}
 
 jobs:
   apply:

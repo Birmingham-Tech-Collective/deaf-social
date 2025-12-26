@@ -25,6 +25,9 @@ resource "aws_apigatewayv2_route" "any" {
   api_id    = aws_apigatewayv2_api.http_api.id
   route_key = "ANY /{proxy+}"
   target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
 }
 
 # Allow API Gateway to invoke Lambda
@@ -40,4 +43,23 @@ resource "aws_apigatewayv2_route" "root" {
   api_id    = aws_apigatewayv2_api.http_api.id
   route_key = "ANY /"
   target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
+}
+
+resource "aws_apigatewayv2_route" "health" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /health"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "db_health" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /db-health"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
 }

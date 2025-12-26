@@ -179,6 +179,10 @@ resource "aws_security_group" "lambda" {
 resource "random_password" "db_password" {
   length  = 24
   special = true
+
+  keepers = {
+    stable = "v1"
+  }
 }
 
 resource "aws_db_instance" "postgres" {

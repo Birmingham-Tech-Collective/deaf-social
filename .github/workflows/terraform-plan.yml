@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "infra/**"
+      - "src/DeafSocial.Backend/**"
 
 permissions:
   id-token: write

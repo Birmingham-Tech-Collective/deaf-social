@@ -6,7 +6,7 @@ on:
     branches: ["main"]
     paths:
       - "infra/**"
-      - "src/api/**"
+      - "src/DeafSocial.Backend/**"
 
 permissions:
   id-token: write

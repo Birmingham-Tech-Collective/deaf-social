@@ -15,10 +15,6 @@ public sealed class DevAuthHandler : AuthenticationHandler<AuthenticationSchemeO
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        // Optional: allow overriding via headers for quick testing
-        // e.g. X-Dev-Sub: "11111111-1111-1111-1111-111111111111"
-        //      X-Dev-Email: "shyam@example.com"
-        //      X-Dev-Name: "Shyam"
         var sub = Request.Headers["X-Dev-Sub"].ToString();
         if (string.IsNullOrWhiteSpace(sub))
             sub = "11111111-1111-1111-1111-111111111111";
@@ -41,7 +37,7 @@ public sealed class DevAuthHandler : AuthenticationHandler<AuthenticationSchemeO
 
         var identity = new ClaimsIdentity(claims, authenticationType: "DevAuth");
         var principal = new ClaimsPrincipal(identity);
-        var ticket = new AuthenticationTicket(principal, scheme: "DevAuth");
+        var ticket = new AuthenticationTicket(principal, "DevAuth");
 
         return Task.FromResult(AuthenticateResult.Success(ticket));
     }

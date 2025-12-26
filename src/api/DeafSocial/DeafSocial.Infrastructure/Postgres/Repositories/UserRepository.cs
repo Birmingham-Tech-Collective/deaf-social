@@ -1,6 +1,7 @@
 ﻿using Ardalis.Specification.EntityFrameworkCore;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 
 namespace DeafSocial.Infrastructure.Postgres.Repositories;
 
@@ -29,8 +30,9 @@ internal class UserRepository : RepositoryBase<User>, IUserRepository
         return saved.Entity;
     }
 
-    public Task<User> GetByCognitoSub(string sub)
+    public async Task<User?> GetByCognitoSub(string sub)
     {
-        throw new NotImplementedException();
+        var existing = await _dbContext.Users.SingleOrDefaultAsync(x => x.CognitoSub == sub);
+        return existing;
     }
 }

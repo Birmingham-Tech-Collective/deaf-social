@@ -50,8 +50,13 @@ resource "aws_cognito_user_pool_client" "mobile" {
   allowed_oauth_flows                  = ["code"] # PKCE
   allowed_oauth_scopes                 = ["openid", "email", "profile"]
 
-  callback_urls = var.oauth_callback_urls
-  logout_urls   = var.oauth_logout_urls
+  callback_urls = [
+    "http://localhost:3000/callback"
+  ]
+
+  logout_urls = [
+    "http://localhost:3000/"
+  ]
 
   # Only allow social providers in the Hosted UI
   supported_identity_providers = [

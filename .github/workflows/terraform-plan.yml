@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "infra/**"
+      - "src/DeafSocial.Backend/**"
 
 permissions:
   id-token: write
@@ -30,7 +31,7 @@ jobs:
 
       - name: Build Lambda
         run: |
-          dotnet publish "${{ github.workspace }}/src/api/DeafSocial/DeafSocial/DeafSocial.Api.csproj" \
+          dotnet publish "${{ github.workspace }}/src/DeafSocial.Backend/DeafSocial.API/DeafSocial.Api.csproj" \
             -c Release \
             -r linux-x64 \
             --self-contained false \

@@ -51,11 +51,13 @@ resource "aws_cognito_user_pool_client" "mobile" {
   allowed_oauth_scopes                 = ["openid", "email", "profile"]
 
   callback_urls = [
-    "http://localhost:3000/callback"
+    "http://localhost:3000/callback",
+    "http://localhost:8081/auth"
   ]
 
   logout_urls = [
-    "http://localhost:3000/"
+    "http://localhost:3000/",
+    "http://localhost:8081/"
   ]
 
   # Only allow social providers in the Hosted UI

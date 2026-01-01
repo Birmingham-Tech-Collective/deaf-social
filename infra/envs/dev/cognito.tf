@@ -52,12 +52,14 @@ resource "aws_cognito_user_pool_client" "mobile" {
 
   callback_urls = [
     "http://localhost:3000/callback",
-    "http://localhost:8081/auth"
+    "http://localhost:8081/auth",
+    "deafsocialmobile://auth"
   ]
 
   logout_urls = [
     "http://localhost:3000/",
-    "http://localhost:8081/"
+    "http://localhost:8081/",
+    "deafsocialmobile://auth"
   ]
 
   # Only allow social providers in the Hosted UI

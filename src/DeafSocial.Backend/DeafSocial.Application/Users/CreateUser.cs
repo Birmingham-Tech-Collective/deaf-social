@@ -12,10 +12,7 @@ public static class CreateUser
     {
         private readonly IUserRepository _userRepository;
 
-        public Handler(IUserRepository userRepository)
-        {
-            _userRepository = userRepository;
-        }
+        public Handler(IUserRepository userRepository) => _userRepository = userRepository;
 
         public async Task<Response> Handle(Command request, CancellationToken cancellationToken)
         {

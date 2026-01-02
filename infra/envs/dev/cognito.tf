@@ -25,15 +25,15 @@ resource "aws_cognito_identity_provider" "google" {
   provider_type = "Google"
 
   attribute_mapping = {
-    username = "sub"   # add this back if you want stable plans
+    username = "sub" # add this back if you want stable plans
     email    = "email"
     name     = "name"
   }
 
   provider_details = {
-    client_id                     = var.google_client_id
-    client_secret                 = var.google_client_secret
-    authorize_scopes              = "openid email profile"
+    client_id        = var.google_client_id
+    client_secret    = var.google_client_secret
+    authorize_scopes = "openid email profile"
 
     # add these back to match what AWS is persisting
     authorize_url                 = "https://accounts.google.com/o/oauth2/v2/auth"

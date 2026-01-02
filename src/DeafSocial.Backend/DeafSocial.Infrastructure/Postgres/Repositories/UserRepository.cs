@@ -14,7 +14,7 @@ internal class UserRepository : RepositoryBase<User>, IUserRepository
         _dbContext = dbContext;
     }
 
-    public async Task<User> AddUser(string name, string email, string sub, string displayName)
+    public async Task<User> AddUser(string name, string email, Guid sub, string displayName)
     {
         var saved = await _dbContext.Users.AddAsync(new User
         {
@@ -30,9 +30,9 @@ internal class UserRepository : RepositoryBase<User>, IUserRepository
         return saved.Entity;
     }
 
-    public async Task<User?> GetByCognitoSub(string sub)
+    public async Task<User?> GetByCognitoSub(Guid sub)
     {
-        var existing = await _dbContext.Users.SingleOrDefaultAsync(x => x.CognitoSub == sub);
+        var existing = await _dbContext.Users.FirstOrDefaultAsync(x => x.CognitoSub == sub);
         return existing;
     }
 }

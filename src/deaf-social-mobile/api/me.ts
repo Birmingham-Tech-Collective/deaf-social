@@ -1,14 +1,15 @@
 const apiBase = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
 export type MeResponse = {
-    userId: string;
+    id: string;
     email?: string;
-    displayName?: string;
+    name?: string;
 };
 
 export async function fetchMe(accessToken: string): Promise<MeResponse> {
     if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
 
+    console.log(`${apiBase}`);
     const res = await fetch(`${apiBase}/me`, {
         headers: { Authorization: `Bearer ${accessToken}` },
     });

@@ -19,7 +19,7 @@ public static class CreateUser
             var response = await _userRepository.AddUser(
                 request.Name, 
                 request.Email,
-                "test",
+                Guid.Empty,
                 request.Name);
             return new Response(response.Id);
         }

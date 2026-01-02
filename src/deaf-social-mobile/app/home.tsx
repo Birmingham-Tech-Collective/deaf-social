@@ -23,6 +23,7 @@ export default function Home() {
                 const data = await fetchMe(tokens!.accessToken);
                 setMe(data);
             } catch (e: any) {
+                console.log("Error getting access token", e);
                 setError(e?.message ?? "Failed to load /me");
             }
         })();
@@ -35,7 +36,7 @@ export default function Home() {
 
             {mode === "auth" && (
                 <>
-                    {me && <Text>Signed in as: {me.displayName ?? me.email ?? me.userId}</Text>}
+                    {me && <Text>Signed in as: {me.name ?? me.email ?? me.id}</Text>}
                     {error && <Text style={{ color: "crimson" }}>{error}</Text>}
 
                     <Pressable

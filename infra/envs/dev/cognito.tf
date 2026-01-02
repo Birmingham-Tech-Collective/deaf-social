@@ -24,15 +24,24 @@ resource "aws_cognito_identity_provider" "google" {
   provider_name = "Google"
   provider_type = "Google"
 
-  provider_details = {
-    authorize_scopes = "openid email profile"
-    client_id        = var.google_client_id
-    client_secret    = var.google_client_secret
+  attribute_mapping = {
+    username = "sub" # add this back if you want stable plans
+    email    = "email"
+    name     = "name"
   }
 
-  attribute_mapping = {
-    email = "email"
-    name  = "name"
+  provider_details = {
+    client_id        = var.google_client_id
+    client_secret    = var.google_client_secret
+    authorize_scopes = "openid email profile"
+
+    # add these back to match what AWS is persisting
+    authorize_url                 = "https://accounts.google.com/o/oauth2/v2/auth"
+    token_url                     = "https://www.googleapis.com/oauth2/v4/token"
+    attributes_url                = "https://people.googleapis.com/v1/people/me?personFields="
+    attributes_url_add_attributes = "true"
+    oidc_issuer                   = "https://accounts.google.com"
+    token_request_method          = "POST"
   }
 }
 

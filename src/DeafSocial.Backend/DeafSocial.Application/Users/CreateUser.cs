@@ -12,17 +12,14 @@ public static class CreateUser
     {
         private readonly IUserRepository _userRepository;
 
-        public Handler(IUserRepository userRepository)
-        {
-            _userRepository = userRepository;
-        }
+        public Handler(IUserRepository userRepository) => _userRepository = userRepository;
 
         public async Task<Response> Handle(Command request, CancellationToken cancellationToken)
         {
             var response = await _userRepository.AddUser(
                 request.Name, 
                 request.Email,
-                "test",
+                Guid.Empty,
                 request.Name);
             return new Response(response.Id);
         }

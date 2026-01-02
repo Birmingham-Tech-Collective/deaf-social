@@ -4,7 +4,6 @@ using DeafSocial.Application.Users;
 using DeafSocial.Infrastructure.Aws;
 using DeafSocial.Infrastructure.Development;
 using DeafSocial.Infrastructure.Postgres;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +30,10 @@ else
 builder.Services.AddPostgresModule(builder.Configuration);
 
 builder.Services.RegisterAuth(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient("CognitoUserInfo", 
+    c => c.BaseAddress = new Uri(builder.Configuration["ExternalApi:CognitoUser"]
+        ?? throw new ArgumentNullException("ExternalApi:CognitoUser missing from config")));
 
 var app = builder.Build();
 
@@ -47,6 +50,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapUserEndpoints();
+app.MapMeEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/db-health", async (AppDbContext dbContext) =>

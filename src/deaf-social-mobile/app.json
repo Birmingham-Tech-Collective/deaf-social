@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "deaf-social-mobile",
+    "slug": "deaf-social-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "deafsocialmobile",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.anonymous.deafsocialmobile"
+    },
+    "web": {
+      "output": "static",
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          }
+        }
+      ],
+      "expo-secure-store",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

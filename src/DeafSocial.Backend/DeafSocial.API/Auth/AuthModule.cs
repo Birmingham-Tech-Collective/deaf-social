@@ -7,33 +7,20 @@ public static class AuthModule
 {
     public static IServiceCollection RegisterAuth(this IServiceCollection services, IConfiguration configuration)
     {
-        var authMode = configuration["Auth:Mode"] ?? "Cognito";
-
-        if(authMode == "dev")
-        {
-            services
-                .AddAuthentication("DevAuth")
-                .AddScheme<AuthenticationSchemeOptions, DevAuthHandler>("DevAuth", _ => { });
-            services.AddAuthorization();
-        }
-        else
-        {
-
-            services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-                .AddJwtBearer(options =>
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                var issuer = configuration["Auth:Issuer"];
+                options.Authority = issuer;
+                options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
                 {
-                    options.Authority = configuration["Auth:Issuer"];
-                    options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
-                    {
-                        ValidateIssuer = true,
-                        ValidateAudience = true,
-                        ValidAudience = configuration["Auth:Audience"],
-                        ValidateLifetime = true
-                    };
-                });
-            services.AddAuthorization();
-
-        }
+                    ValidateIssuer = true,
+                    ValidIssuer = issuer,
+                    ValidateAudience = false,
+                    ValidateLifetime = true
+                };
+            });
+        services.AddAuthorization();
         return services;
     }
 }

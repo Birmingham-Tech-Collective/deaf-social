@@ -62,13 +62,13 @@ resource "aws_cognito_user_pool_client" "mobile" {
   callback_urls = [
     "http://localhost:3000/callback",
     "http://localhost:8081/auth",
-    "exp://w8qgw2u-anonymous-8081.exp.direct/--/auth"
+    "exp://ag-seqw-anonymous-8081.exp.direct/--/auth"
   ]
 
   logout_urls = [
     "http://localhost:3000/",
     "http://localhost:8081/",
-    "exp://w8qgw2u-anonymous-8081.exp.direct/--/auth"
+    "exp://ag-seqw-anonymous-8081.exp.direct/--/auth"
   ]
 
   # Only allow social providers in the Hosted UI

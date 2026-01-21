@@ -16,6 +16,7 @@ internal class UserRepository : RepositoryBase<User>, IUserRepository
 
     public async Task<User> AddUser(string name, string email, Guid sub, string displayName)
     {
+        var now = DateTimeOffset.UtcNow;
         var saved = await _dbContext.Users.AddAsync(new User
         {
             Id = Guid.NewGuid(),
@@ -23,7 +24,9 @@ internal class UserRepository : RepositoryBase<User>, IUserRepository
             Email = email,
             IsActive = true,
             CognitoSub = sub,
-            DisplayName = displayName
+            DisplayName = displayName,
+            CreatedUtc = now,
+            UpdatedUtc = now
         });
         await _dbContext.SaveChangesAsync();
 

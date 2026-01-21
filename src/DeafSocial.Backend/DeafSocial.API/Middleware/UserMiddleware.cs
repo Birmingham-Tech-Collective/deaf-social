@@ -1,0 +1,70 @@
+﻿using DeafSocial.Api.Endpoints.EndpointAttributes;
+using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+using DeafSocial.Domain.Models;
+using System.Security.Claims;
+
+namespace DeafSocial.Api.Middleware;
+
+public sealed class UserMiddleware(CurrentUser currentUser, IUserRepository userRepository) : IMiddleware
+{
+    public async Task InvokeAsync(HttpContext context, RequestDelegate next)
+    {
+        var endpoint = context.GetEndpoint();
+        if (endpoint?.Metadata.GetMetadata<ExcludeUserMiddlewareAttribute>() is not null)
+        {
+            await next(context);
+            return;
+        }
+
+        var principal = context.User;
+
+        if (principal?.Identity?.IsAuthenticated != true)
+        {
+            SetGuest();
+            await next(context);
+            return;
+        }
+
+        // Prefer Cognito "sub" (stable UUID). Fallback to NameIdentifier only if it looks like a Guid.
+        var sub = principal.FindFirstValue("sub");
+        var nameId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var userIdClaim = sub
+            ?? (Guid.TryParse(nameId, out _) ? nameId : null);
+
+        if (userIdClaim is null)
+        {
+            // choose your behavior: throw, SetGuest(), or 401.
+            throw new ArgumentException("No suitable user id claim found (expected 'sub' or guid-like NameIdentifier).");
+        }
+
+        if (!Guid.TryParse(userIdClaim, out var cognitoSub))
+        {
+            throw new ArgumentException($"User id claim was not a Guid: '{userIdClaim}'.");
+        }
+
+        var user = await userRepository.GetByCognitoSub(cognitoSub);
+
+        if (user is null)
+        {
+            SetGuest();
+        }
+        else
+        {
+            currentUser.IsAuthenticated = true;
+            currentUser.UserId = user.Id;
+            currentUser.Name = user.Name;
+            currentUser.Email = user.Email;
+        }
+
+        await next(context);
+    }
+
+    private void SetGuest()
+    {
+        currentUser.IsAuthenticated = false;
+        currentUser.Name = "Guest";
+        currentUser.UserId = Guid.Empty;
+        currentUser.Email = null;
+    }
+}

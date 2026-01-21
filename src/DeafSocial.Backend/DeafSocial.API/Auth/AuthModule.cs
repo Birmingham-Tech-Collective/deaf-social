@@ -5,7 +5,7 @@ namespace DeafSocial.Api.Auth;
 
 public static class AuthModule
 {
-    public static IServiceCollection RegisterAuth(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddAuth(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>

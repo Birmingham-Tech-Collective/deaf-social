@@ -11,7 +11,8 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.anonymous.deafsocialmobile"
+      "package": "com.anonymous.deafsocialmobile",
+      "usesCleartextTraffic": true
     },
     "web": {
       "output": "static",

@@ -1,4 +1,6 @@
 ﻿using Ardalis.GuardClauses;
+using DeafSocial.Api.Endpoints.EndpointAttributes;
+using DeafSocial.Domain.Abstractions.Infrastructure.ExternalApi;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication;
 using System.Net.Http.Headers;
@@ -14,7 +16,7 @@ public static class MeEndpoints
         app.MapGet("/me", async (
             ClaimsPrincipal principal,
             HttpContext http,
-            IHttpClientFactory httpClientFactory,
+            ICognitoService cognitoService,
             IUserRepository userRepository) =>
         {
             var sub = principal.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -30,7 +32,7 @@ public static class MeEndpoints
 
             if (existing is null)
             {
-                var userInfo = await RetrieveCognitoUserInfo(httpClientFactory, accessToken);
+                var userInfo = await cognitoService.GetUserInfo(accessToken);
 
                 var email = userInfo.Email ?? "";
                 var name = userInfo.Name ?? userInfo.GivenName ?? "";
@@ -41,35 +43,9 @@ public static class MeEndpoints
             }
 
             return Results.Ok(new { existing.Id, existing.Name, existing.Email });
-        }).RequireAuthorization();
-    }
-
-    private static async Task<CognitoUserInfoResponse> RetrieveCognitoUserInfo(
-        IHttpClientFactory httpClientFactory, 
-        string accessToken)
-    {
-        // Call Cognito userInfo
-        var client = httpClientFactory.CreateClient("CognitoUserInfo");
-        var req = new HttpRequestMessage(HttpMethod.Get, "oauth2/userInfo");
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-
-        var resp = await client.SendAsync(req);
-        resp.EnsureSuccessStatusCode();
-
-        var userInfo = await resp.Content.ReadFromJsonAsync<CognitoUserInfoResponse>()
-                      ?? throw new Exception("Failed to parse userInfo");
-
-        return userInfo;
+        })
+        .RequireAuthorization()
+        .WithMetadata(new ExcludeUserMiddlewareAttribute());
     }
 }
 
-public sealed class CognitoUserInfoResponse
-{
-    public string? Sub { get; set; }
-    public string? Email { get; set; }
-    public bool? EmailVerified { get; set; }
-    public string? Name { get; set; }
-    public string? GivenName { get; set; }
-    public string? FamilyName { get; set; }
-    public string? PreferredUsername { get; set; }
-}

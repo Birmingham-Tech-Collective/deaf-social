@@ -1,8 +1,10 @@
 using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints;
 using DeafSocial.Application.Users;
+using DeafSocial.Domain;
 using DeafSocial.Infrastructure.Aws;
 using DeafSocial.Infrastructure.Development;
+using DeafSocial.Infrastructure.ExternalApi;
 using DeafSocial.Infrastructure.Postgres;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +14,7 @@ builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
 
 // CORS for development (mobile app)
 builder.Services.AddCors(options =>
@@ -38,13 +41,12 @@ else
     builder.Services.AddAwsModule(builder.Configuration);
 }
 
+builder.Services.AddDomain();
+builder.Services.AddExternalApis(builder.Configuration);
 builder.Services.AddPostgresModule(builder.Configuration);
 
-builder.Services.RegisterAuth(builder.Configuration);
+builder.Services.AddAuth(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddHttpClient("CognitoUserInfo", 
-    c => c.BaseAddress = new Uri(builder.Configuration["ExternalApi:CognitoUser"]
-        ?? throw new ArgumentNullException("ExternalApi:CognitoUser missing from config")));
 
 var app = builder.Build();
 

@@ -4,6 +4,7 @@ using DeafSocial.Infrastructure.Postgres.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace DeafSocial.Infrastructure.Postgres;
 
@@ -16,7 +17,10 @@ public static class PostgresModule
             var cs = sp.GetRequiredService<ISecretsManagerClient>()
                 .GetDbConnectionString();
             options
-                .UseNpgsql(cs)
+                .UseNpgsql(cs, opt =>
+                {
+                    opt.UseNetTopologySuite();
+                })
                 .UseSnakeCaseNamingConvention();
         });
 

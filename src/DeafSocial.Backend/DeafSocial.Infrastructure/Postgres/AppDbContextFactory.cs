@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using NetTopologySuite;
 
 namespace DeafSocial.Infrastructure.Postgres;
 
@@ -14,7 +15,7 @@ public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
                  ?? "Host=localhost;Port=5432;Database=app;Username=postgres;Password=postgres";
 
         optionsBuilder
-            .UseNpgsql(cs)
+            .UseNpgsql(cs, opt => opt.UseNetTopologySuite())
             .UseSnakeCaseNamingConvention();
 
         return new AppDbContext(optionsBuilder.Options);

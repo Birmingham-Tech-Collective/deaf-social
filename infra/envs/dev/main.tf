@@ -189,6 +189,8 @@ resource "random_password" "db_password" {
 }
 
 resource "aws_db_instance" "postgres" {
+  count = var.enable_db ? 1 : 0
+
   identifier = "${local.name_prefix}-postgres"
 
   engine         = "postgres"
@@ -231,6 +233,7 @@ resource "aws_secretsmanager_secret" "db" {
 }
 
 resource "aws_secretsmanager_secret_version" "db" {
+  count     = var.enable_db ? 1 : 0
   secret_id = aws_secretsmanager_secret.db.id
 
   secret_string = jsonencode({

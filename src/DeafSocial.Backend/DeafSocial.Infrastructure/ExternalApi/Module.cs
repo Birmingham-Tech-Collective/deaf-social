@@ -1,15 +1,10 @@
 ﻿using DeafSocial.Domain.Abstractions.Infrastructure.ExternalApi;
+using DeafSocial.Infrastructure.ExternalApi.Cognito;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Refit;
 
 namespace DeafSocial.Infrastructure.ExternalApi;
-
-internal interface ICognitoClient
-{
-    [Get("/oauth2/userInfo")]
-    Task<IApiResponse<CognitoUserInfoResponse>> GetUserInfo([Header("Authorization")] string authorization);
-}
 
 public static class Module
 {
@@ -26,7 +21,3 @@ public static class Module
         return services;
     }
 }
-
-public record ExternalApiOptions(
-    string CognitoUser
-);

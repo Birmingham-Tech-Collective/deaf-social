@@ -1,4 +1,4 @@
-﻿using DeafSocial.Domain.Abstractions.Infrastructure;
+using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Infrastructure.Postgres.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +25,7 @@ public static class PostgresModule
         });
 
         services.AddTransient<IUserRepository, UserRepository>();
+        services.AddTransient<IEventRepository, EventRepository>();
         return services;
     }
 }

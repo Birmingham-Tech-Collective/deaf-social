@@ -3,7 +3,6 @@ using DeafSocial.Api.Endpoints.EndpointAttributes;
 using DeafSocial.Domain.Abstractions.Infrastructure.ExternalApi;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication;
-using System.Net.Http.Headers;
 using System.Security.Claims;
 
 namespace DeafSocial.Api.Endpoints;

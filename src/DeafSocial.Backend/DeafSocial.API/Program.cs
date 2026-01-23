@@ -70,6 +70,7 @@ app.UseAuthorization();
 
 app.MapUserEndpoints();
 app.MapMeEndpoints();
+app.MapEventEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/db-health", async (AppDbContext dbContext) =>

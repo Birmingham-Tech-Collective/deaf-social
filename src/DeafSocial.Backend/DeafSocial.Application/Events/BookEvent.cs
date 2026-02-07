@@ -60,6 +60,7 @@ public static class BookEvent
                     CancellationReason = null
                 };
 
+                evt.GuestCount += 1;
                 await bookingRepository.AddBooking(existing);
             }
             else
@@ -68,10 +69,9 @@ public static class BookEvent
                 existing.CancellationReason = null;
                 existing.BookedAt = now;
                 existing.BookingConfirmed = true;
+                evt.GuestCount += 1;
                 await bookingRepository.UpdateBooking(existing);
             }
-
-            evt.GuestCount += 1;
 
             return Result.Success(new Response(
                 existing.EventId,

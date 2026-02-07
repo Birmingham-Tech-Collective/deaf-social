@@ -1,3 +1,4 @@
+using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using MediatR;
@@ -6,7 +7,7 @@ namespace DeafSocial.Application.Events;
 
 public static class SearchEvents
 {
-    public sealed record Command(SearchEventsRequest Request) : IRequest<Response>;
+    public sealed record Command(SearchEventsRequest Request) : IRequest<Result<Response>>;
 
     public sealed record SearchEventsRequest(
         double? Latitude,
@@ -41,22 +42,19 @@ public static class SearchEvents
         Location Location,
         string Timezone);
 
-    public sealed class Handler : IRequestHandler<Command, Response>
+    public sealed class Handler(IEventRepository eventRepository) 
+        : IRequestHandler<Command, Result<Response>>
     {
-        private readonly IEventRepository _eventRepository;
-
-        public Handler(IEventRepository eventRepository) => _eventRepository = eventRepository;
-
-        public async Task<Response> Handle(Command command, CancellationToken cancellationToken)
+        public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {
             var request = command.Request;
-            
+
             // Validate and normalize pagination parameters
             var page = request.Page < 1 ? 1 : request.Page;
             var pageSize = request.PageSize < 1 ? 20 : request.PageSize;
             if (pageSize > 100) pageSize = 100; // Cap at 100 items per page
 
-            var result = await _eventRepository.SearchEvents(
+            var result = await eventRepository.SearchEvents(
                 request.Latitude,
                 request.Longitude,
                 request.RadiusKm,
@@ -84,12 +82,12 @@ public static class SearchEvents
 
             var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
 
-            return new Response(
+            return Result.Success(new Response(
                 eventDtos,
                 page,
                 pageSize,
                 result.TotalCount,
-                totalPages);
+                totalPages));
         }
     }
 }

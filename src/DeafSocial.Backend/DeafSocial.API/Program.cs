@@ -16,7 +16,6 @@ builder.Services.AddSwaggerGen(x =>
     x.SwaggerDoc("v1", new OpenApiInfo { Title = "DeafSocial API", Version = "v1" })
 );
 
-
 // CORS for development (mobile app)
 builder.Services.AddCors(options =>
 {

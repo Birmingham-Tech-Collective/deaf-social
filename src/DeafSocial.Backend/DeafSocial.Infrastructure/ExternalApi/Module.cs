@@ -17,7 +17,7 @@ public static class Module
             .AddRefitClient<ICognitoClient>()
             .ConfigureHttpClient(x => x.BaseAddress = new Uri(externalApi.CognitoUser));
 
-        services.AddSingleton<ICognitoService, CognitoService>();
+        services.AddScoped<ICognitoService, CognitoService>();
         return services;
     }
 }

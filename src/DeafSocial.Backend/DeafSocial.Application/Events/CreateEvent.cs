@@ -3,6 +3,8 @@ using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using MediatR;
 using NetTopologySuite.Geometries;
+using Ardalis.Result;
+using DeafSocial.Domain.Support;
 
 namespace DeafSocial.Application.Events;
 
@@ -10,9 +12,7 @@ public static class CreateEvent
 {
     public sealed record Command(
         CreateEventRequest Request,
-        CurrentUser CurrentUser) : IRequest<Response>;
-
-    public sealed record Response(Guid Id);
+        CurrentUser CurrentUser) : IRequest<Result<Guid>>;
 
     public sealed record CreateEventRequest(
         string Title,
@@ -34,17 +34,17 @@ public static class CreateEvent
         double? Latitude,
         double? Longitude);
 
-    public sealed class Handler : IRequestHandler<Command, Response>
+    public sealed class Handler : IRequestHandler<Command, Result<Guid>>
     {
         private readonly IEventRepository _eventRepository;
 
         public Handler(IEventRepository eventRepository) => _eventRepository = eventRepository;
 
-        public async Task<Response> Handle(Command command, CancellationToken cancellationToken)
+        public async Task<Result<Guid>> Handle(Command command, CancellationToken cancellationToken)
         {
             if (!command.CurrentUser.IsAuthenticated)
             {
-                throw new UnauthorizedAccessException("User must be authenticated to create events");
+                return Result.Unauthorized();
             }
 
             var request = command.Request;
@@ -56,10 +56,9 @@ public static class CreateEvent
                 OnlineUrl = request.Location.OnlineUrl,
                 Postcode = request.Location.Postcode,
                 Coordinates = request.Location.Latitude.HasValue && request.Location.Longitude.HasValue
-                    ? new Point(
+                    ? PointHelpers.CreatePoint(
                         request.Location.Longitude.Value,
                         request.Location.Latitude.Value)
-                    { SRID = 4326 }
                     : null
             };
 
@@ -75,7 +74,7 @@ public static class CreateEvent
                 location,
                 request.Timezone ?? "Europe/London");
 
-            return new Response(evt.Id);
+            return Result.Created(evt.Id);
         }
     }
 }

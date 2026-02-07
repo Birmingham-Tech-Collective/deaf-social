@@ -4,13 +4,13 @@ using DeafSocial.Infrastructure.Postgres.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace DeafSocial.Infrastructure.Postgres;
 
 public static class PostgresModule
 {
-    public static IServiceCollection AddPostgresModule(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddPostgresModule(this IServiceCollection services, 
+        IConfiguration config)
     {
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
@@ -24,8 +24,8 @@ public static class PostgresModule
                 .UseSnakeCaseNamingConvention();
         });
 
-        services.AddTransient<IUserRepository, UserRepository>();
-        services.AddTransient<IEventRepository, EventRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IEventRepository, EventRepository>();
         return services;
     }
 }

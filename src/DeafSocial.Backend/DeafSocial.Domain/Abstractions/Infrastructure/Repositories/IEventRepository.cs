@@ -8,6 +8,8 @@ public sealed record SearchEventsResult(
 
 public interface IEventRepository
 {
+    Task<Event?> GetById(Guid eventId);
+
     Task<Event> CreateEvent(
         Guid organiserUserId,
         string title,

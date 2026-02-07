@@ -24,6 +24,21 @@ public static class EventEndpoints
         group.MapPost("/search", SearchEvents)
         .WithName("SearchEvents")
         .Produces<SearchEvents.Response>();
+
+        group.MapPost("/{eventId:guid}/bookings", BookEvent)
+        .RequireAuthorization()
+        .WithName("BookEvent")
+        .Produces<BookEvent.Response>(201)
+        .Produces(401)
+        .Produces(404)
+        .Produces(409);
+
+        group.MapPost("/{eventId:guid}/bookings/cancel", CancelEventBooking)
+        .RequireAuthorization()
+        .WithName("CancelEventBooking")
+        .Produces(204)
+        .Produces(401)
+        .Produces(404);
     }
 
     private static async Task<Result<Guid>> CreateEvent(
@@ -36,4 +51,19 @@ public static class EventEndpoints
         [FromBody] SearchEvents.SearchEventsRequest request,
         [FromServices] ISender sender) 
     => await sender.Send(new SearchEvents.Command(request));
+
+    private static async Task<Result<BookEvent.Response>> BookEvent(
+        Guid eventId,
+        [FromServices] CurrentUser currentUser,
+        [FromServices] ISender sender)
+    => await sender.Send(new BookEvent.Command(eventId, currentUser));
+
+    private static async Task<Result> CancelEventBooking(
+        Guid eventId,
+        [FromBody] CancelEventBookingRequest request,
+        [FromServices] CurrentUser currentUser,
+        [FromServices] ISender sender)
+    => await sender.Send(new CancelBooking.Command(eventId, request.Reason, currentUser));
 }
+
+public sealed record CancelEventBookingRequest(string? Reason);

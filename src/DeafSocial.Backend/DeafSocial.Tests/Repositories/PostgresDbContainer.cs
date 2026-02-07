@@ -4,7 +4,7 @@ using Testcontainers.PostgreSql;
 
 namespace DeafSocial.Tests.Repositories;
 
-public sealed class PostgresDbContainer
+public sealed class PostgresDbContainer : IAsyncDisposable
 {
     private readonly PostgreSqlContainer _container;
 
@@ -25,7 +25,7 @@ public sealed class PostgresDbContainer
         await _container.StartAsync();
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         await _container.DisposeAsync();
     }

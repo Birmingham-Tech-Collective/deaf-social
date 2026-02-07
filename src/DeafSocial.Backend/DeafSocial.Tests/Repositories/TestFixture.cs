@@ -33,6 +33,11 @@ public sealed class TestFixture : IAsyncLifetime
         await ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
     }
 
+    public IServiceScope CreateScope()
+    {
+        return ServiceProvider.CreateScope();
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _postgresDbFixture.DisposeAsync();

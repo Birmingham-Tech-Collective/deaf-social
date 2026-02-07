@@ -7,7 +7,7 @@ using Shouldly;
 namespace DeafSocial.Tests.Repositories;
 
 [Collection(nameof(RepositoryTestCollection))]
-public class UserRepositoryTests(TestFixture testFixture) : IAsyncDisposable
+public class UserRepositoryTests(TestFixture testFixture) : RepositoryTestBase(testFixture)
 {
     
     [Fact]
@@ -55,13 +55,6 @@ public class UserRepositoryTests(TestFixture testFixture) : IAsyncDisposable
         fetched.Email.ShouldBe(created.Email);
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        using var scope = testFixture.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        await dbContext.Users.ExecuteDeleteAsync(TestContext.Current.CancellationToken);
-    }
 }
 
 

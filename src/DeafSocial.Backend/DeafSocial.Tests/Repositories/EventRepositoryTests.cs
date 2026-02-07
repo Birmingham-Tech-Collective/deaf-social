@@ -9,7 +9,7 @@ using Shouldly;
 namespace DeafSocial.Tests.Repositories;
 
 [Collection(nameof(RepositoryTestCollection))]
-public class EventRepositoryTests(TestFixture testFixture) : IAsyncDisposable
+public class EventRepositoryTests(TestFixture testFixture) : RepositoryTestBase(testFixture)
 {
     [Fact]
     public async Task CreateEventPersists()
@@ -115,13 +115,4 @@ public class EventRepositoryTests(TestFixture testFixture) : IAsyncDisposable
         result.Events.ShouldContain(e => e.Id == matching.Id);
     }
 
-    public async ValueTask DisposeAsync()
-    {
-        using var scope = testFixture.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-
-        await dbContext.EventBookings.ExecuteDeleteAsync();
-        await dbContext.Events.ExecuteDeleteAsync();
-        await dbContext.Users.ExecuteDeleteAsync();
-    }
 }

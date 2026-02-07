@@ -48,7 +48,7 @@ public static class CreateEvent
             }
 
             var request = command.Request;
-            var location = new Location
+            var location = new Domain.Entities.Location
             {
                 LocationType = request.Location.LocationType,
                 LocationName = request.Location.LocationName,

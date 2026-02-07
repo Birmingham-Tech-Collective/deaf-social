@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Packages.props" />
+  </Folder>
   <Project Path="DeafSocial.API/DeafSocial.Api.csproj" />
   <Project Path="DeafSocial.Application/DeafSocial.Application.csproj" Id="591f4f92-f4c5-42a7-8b22-d1a67acd52cf" />
   <Project Path="DeafSocial.Domain/DeafSocial.Domain.csproj" Id="28ab5697-870d-40a7-998a-3e81cfada581" />

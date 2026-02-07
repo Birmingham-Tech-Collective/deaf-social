@@ -1,0 +1,103 @@
+import { StyleSheet, View } from "react-native";
+import { Avatar, Button, Drawer, Modal, Portal, Switch, Text, useTheme } from "react-native-paper";
+
+type SideMenuProps = {
+    visible: boolean;
+    userName: string;
+    onDismiss: () => void;
+    onSignOut?: () => void;
+    isDark: boolean;
+    onToggleTheme: () => void;
+};
+
+export function SideMenu({
+    visible,
+    userName,
+    onDismiss,
+    onSignOut,
+    isDark,
+    onToggleTheme,
+}: SideMenuProps) {
+    const theme = useTheme();
+    const labelColor = theme.colors.onSurface;
+    return (
+        <Portal>
+            <Modal
+                visible={visible}
+                onDismiss={onDismiss}
+                contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.surface }]}
+            >
+                <View style={styles.header}>
+                    <Avatar.Text
+                        size={40}
+                        label={userName.slice(0, 1).toUpperCase()}
+                        style={[styles.avatar, { backgroundColor: theme.colors.tertiary }]}
+                        labelStyle={[styles.avatarLabel, { color: theme.colors.onSurface }]}
+                    />
+                    <Text variant="titleMedium" style={[styles.title, { color: labelColor }]}>
+                        {userName}
+                    </Text>
+                    <Text variant="labelSmall" style={[styles.subtitle, { color: theme.colors.primary }]}>
+                        Signed in
+                    </Text>
+                </View>
+
+                <Drawer.Section>
+                    <Drawer.Item
+                        label="Settings"
+                        onPress={() => {}}
+                        labelStyle={[styles.itemLabel, { color: labelColor }]}
+                        style={[styles.item, { backgroundColor: theme.colors.surfaceVariant }]}
+                    />
+                    {onSignOut && (
+                        <Drawer.Item
+                            label="Sign out"
+                            onPress={onSignOut}
+                            labelStyle={[styles.itemLabel, { color: labelColor }]}
+                            style={[styles.item, { backgroundColor: theme.colors.surfaceVariant }]}
+                        />
+                    )}
+                </Drawer.Section>
+
+                <View style={styles.toggleRow}>
+                    <Text variant="bodyMedium" style={[styles.itemLabel, { color: labelColor }]}>
+                        Dark mode
+                    </Text>
+                    <Switch value={isDark} onValueChange={onToggleTheme} />
+                </View>
+
+                <Button mode="text" onPress={onDismiss} textColor={labelColor}>
+                    Close
+                </Button>
+            </Modal>
+        </Portal>
+    );
+}
+
+const styles = StyleSheet.create({
+    modal: {
+        width: 280,
+        height: "100%",
+        padding: 20,
+        alignSelf: "flex-start",
+    },
+    header: {
+        gap: 6,
+        marginBottom: 24,
+    },
+    avatar: {},
+    avatarLabel: {},
+    title: {},
+    subtitle: {},
+    item: {
+        borderRadius: 10,
+    },
+    itemLabel: {},
+    toggleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingVertical: 8,
+        paddingHorizontal: 4,
+    },
+});

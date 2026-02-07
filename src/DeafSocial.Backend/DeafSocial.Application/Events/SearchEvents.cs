@@ -39,8 +39,17 @@ public static class SearchEvents
         string[]? Tags,
         string AccessibilityInformation,
         int GuestCount,
-        Location Location,
+        LocationDto Location,
         string Timezone);
+
+    public sealed record LocationDto(
+        LocationType LocationType,
+        string LocationName,
+        string? LocationDescription,
+        string? OnlineUrl,
+        string? Postcode,
+        double? Latitude,
+        double? Longitude);
 
     public sealed class Handler(IEventRepository eventRepository) 
         : IRequestHandler<Command, Result<Response>>
@@ -77,7 +86,14 @@ public static class SearchEvents
                 e.Tags,
                 e.AccessibilityInformation,
                 e.GuestCount,
-                e.Location,
+                new LocationDto(
+                    e.Location.LocationType,
+                    e.Location.LocationName,
+                    e.Location.LocationDescription,
+                    e.Location.OnlineUrl,
+                    e.Location.Postcode,
+                    e.Location.Coordinates?.Y,
+                    e.Location.Coordinates?.X),
                 e.Timezone));
 
             var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);

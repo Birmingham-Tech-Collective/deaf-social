@@ -65,8 +65,3 @@ variable "cognito_domain_prefix" {
   type = string
   # e.g. "deaf-social-dev-1234"
 }
-
-variable "enable_db" {
-  type    = bool
-  default = true
-}

@@ -1,4 +1,3 @@
-using Ardalis.Specification.EntityFrameworkCore;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -6,11 +5,11 @@ using NetTopologySuite.Geometries;
 
 namespace DeafSocial.Infrastructure.Postgres.Repositories;
 
-internal class EventRepository : RepositoryBase<Event>, IEventRepository
+internal class EventRepository : IEventRepository
 {
     private readonly AppDbContext _dbContext;
 
-    public EventRepository(AppDbContext dbContext) : base(dbContext)
+    public EventRepository(AppDbContext dbContext)
     {
         _dbContext = dbContext;
     }

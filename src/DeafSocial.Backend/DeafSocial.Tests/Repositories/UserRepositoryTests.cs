@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 
 namespace DeafSocial.Tests.Repositories;
 
-internal class UserRepositoryTests
+public class UserRepositoryTests
 {
 }
+

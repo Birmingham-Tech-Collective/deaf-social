@@ -9,8 +9,7 @@ public static class EventEndpoints
     public static void MapEventEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/events")
-            .WithTags("Events")
-            .WithOpenApi();
+            .WithTags("Events");
 
         group.MapPost("/", async (
             CreateEvent.CreateEventRequest request,

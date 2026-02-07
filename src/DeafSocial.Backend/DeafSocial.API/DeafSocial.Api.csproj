@@ -26,6 +26,7 @@
     <ProjectReference Include="..\DeafSocial.Application\DeafSocial.Application.csproj" />
     <ProjectReference Include="..\DeafSocial.Domain\DeafSocial.Domain.csproj" />
     <ProjectReference Include="..\DeafSocial.Infrastructure\DeafSocial.Infrastructure.csproj" />
+    <ProjectReference Include="..\DeafSocial.Backend.ServiceDefaults\DeafSocial.Backend.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

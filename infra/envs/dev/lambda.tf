@@ -60,7 +60,7 @@ resource "aws_lambda_function" "api" {
   filename         = "${path.module}/artifacts/api.zip"
   source_code_hash = filebase64sha256("${path.module}/artifacts/api.zip")
 
-  runtime = "dotnet8"
+  runtime = "dotnet10"
   handler = "DeafSocial.Api"
 
   timeout     = 30

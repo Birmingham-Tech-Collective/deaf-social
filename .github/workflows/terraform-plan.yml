@@ -37,6 +37,11 @@ jobs:
             --self-contained false \
             -o "${{ github.workspace }}/infra/envs/dev/artifacts/publish"
 
+      - name: Run Tests
+        run: |
+          dotnet test "${{ github.workspace }}/src/DeafSocial.Backend/DeafSocial.Backend.slnx" \
+            -c Release
+
       - name: Zip Lambda
         run: |
           cd "${{ github.workspace }}/infra/envs/dev/artifacts/publish"

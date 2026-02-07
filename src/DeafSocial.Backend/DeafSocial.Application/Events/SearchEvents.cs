@@ -1,0 +1,109 @@
+using Ardalis.Result;
+using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+using DeafSocial.Domain.Entities;
+using MediatR;
+
+namespace DeafSocial.Application.Events;
+
+public static class SearchEvents
+{
+    public sealed record Command(SearchEventsRequest Request) : IRequest<Result<Response>>;
+
+    public sealed record SearchEventsRequest(
+        double? Latitude,
+        double? Longitude,
+        double? RadiusKm,
+        DateTimeOffset? StartAfter,
+        DateTimeOffset? StartBefore,
+        string[]? Tags,
+        string? SearchText,
+        int Page = 1,
+        int PageSize = 20);
+
+    public sealed record Response(
+        IEnumerable<EventDto> Events,
+        int Page,
+        int PageSize,
+        int TotalCount,
+        int TotalPages);
+
+    public sealed record EventDto(
+        Guid Id,
+        Guid OrganiserUserId,
+        string OrganiserName,
+        string Title,
+        string? Description,
+        DateTimeOffset StartAtUtc,
+        TimeSpan Duration,
+        int? MaxCapacity,
+        string[]? Tags,
+        string AccessibilityInformation,
+        int GuestCount,
+        LocationDto Location,
+        string Timezone);
+
+    public sealed record LocationDto(
+        LocationType LocationType,
+        string LocationName,
+        string? LocationDescription,
+        string? OnlineUrl,
+        string? Postcode,
+        double? Latitude,
+        double? Longitude);
+
+    public sealed class Handler(IEventRepository eventRepository) 
+        : IRequestHandler<Command, Result<Response>>
+    {
+        public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
+        {
+            var request = command.Request;
+
+            // Validate and normalize pagination parameters
+            var page = request.Page < 1 ? 1 : request.Page;
+            var pageSize = request.PageSize < 1 ? 20 : request.PageSize;
+            if (pageSize > 100) pageSize = 100; // Cap at 100 items per page
+
+            var result = await eventRepository.SearchEvents(
+                request.Latitude,
+                request.Longitude,
+                request.RadiusKm,
+                request.StartAfter,
+                request.StartBefore,
+                request.Tags,
+                request.SearchText,
+                page,
+                pageSize);
+
+            var eventDtos = result.Events.Select(e => new EventDto(
+                e.Id,
+                e.OrganiserUserId,
+                e.Organiser.Name,
+                e.Title,
+                e.Description,
+                e.StartAtUtc,
+                e.Duration,
+                e.MaxCapacity,
+                e.Tags,
+                e.AccessibilityInformation,
+                e.GuestCount,
+                new LocationDto(
+                    e.Location.LocationType,
+                    e.Location.LocationName,
+                    e.Location.LocationDescription,
+                    e.Location.OnlineUrl,
+                    e.Location.Postcode,
+                    e.Location.Coordinates?.Y,
+                    e.Location.Coordinates?.X),
+                e.Timezone));
+
+            var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
+
+            return Result.Success(new Response(
+                eventDtos,
+                page,
+                pageSize,
+                result.TotalCount,
+                totalPages));
+        }
+    }
+}

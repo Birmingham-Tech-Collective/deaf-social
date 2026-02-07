@@ -7,14 +7,14 @@ using DeafSocial.Infrastructure.Development;
 using DeafSocial.Infrastructure.ExternalApi;
 using DeafSocial.Infrastructure.Postgres;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
+builder.Services.AddSwaggerGen(x => 
+    x.SwaggerDoc("v1", new OpenApiInfo { Title = "DeafSocial API", Version = "v1" })
+);
 
 // CORS for development (mobile app)
 builder.Services.AddCors(options =>
@@ -53,9 +53,16 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-    app.UseCors(); // Enable CORS in development
+    app.UseSwagger(c =>
+    {
+        c.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
+    });
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("./v1/swagger.json", "DeafSocial API v1");
+    });
+    // Enable CORS in development
+    app.UseCors(); 
     // In development, allow both HTTP and HTTPS
     // HTTPS redirection is optional - uncomment if you want to force HTTPS
     // app.UseHttpsRedirection();
@@ -70,6 +77,7 @@ app.UseAuthorization();
 
 app.MapUserEndpoints();
 app.MapMeEndpoints();
+app.MapEventEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/db-health", async (AppDbContext dbContext) =>
@@ -81,5 +89,11 @@ app.MapGet("/db-health", async (AppDbContext dbContext) =>
 using var scope = app.Services.CreateScope();
 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 await db.Database.MigrateAsync();
+
+if (app.Environment.IsDevelopment())
+{
+    var seeder = scope.ServiceProvider.GetRequiredService<DevEventSeeder>();
+    await seeder.SeedAsync();
+}
 
 app.Run();

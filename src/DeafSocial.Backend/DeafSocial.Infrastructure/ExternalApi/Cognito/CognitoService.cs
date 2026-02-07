@@ -1,6 +1,6 @@
 ﻿using DeafSocial.Domain.Abstractions.Infrastructure.ExternalApi;
 
-namespace DeafSocial.Infrastructure.ExternalApi;
+namespace DeafSocial.Infrastructure.ExternalApi.Cognito;
 
 internal class CognitoService(ICognitoClient cognitoClient) : ICognitoService
 {

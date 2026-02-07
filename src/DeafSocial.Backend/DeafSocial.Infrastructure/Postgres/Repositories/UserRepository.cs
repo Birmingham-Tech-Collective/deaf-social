@@ -1,15 +1,14 @@
-﻿using Ardalis.Specification.EntityFrameworkCore;
-using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+﻿using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeafSocial.Infrastructure.Postgres.Repositories;
 
-internal class UserRepository : RepositoryBase<User>, IUserRepository
+internal class UserRepository : IUserRepository
 {
     private readonly AppDbContext _dbContext;
 
-    public UserRepository(AppDbContext dbContext) : base(dbContext)
+    public UserRepository(AppDbContext dbContext)
     {
         _dbContext = dbContext;
     }

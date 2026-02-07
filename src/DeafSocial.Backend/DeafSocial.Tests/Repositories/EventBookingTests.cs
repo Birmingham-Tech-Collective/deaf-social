@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NetTopologySuite.Geometries;
 using Shouldly;
+using Location = DeafSocial.Domain.Entities.Location;
 
 namespace DeafSocial.Tests.Repositories;
 

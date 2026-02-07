@@ -40,7 +40,8 @@ jobs:
       - name: Run Tests
         run: |
           dotnet test "${{ github.workspace }}/src/DeafSocial.Backend/DeafSocial.Backend.slnx" \
-            -c Release
+            -c Release \
+            --no-restore
 
       - name: Zip Lambda
         run: |

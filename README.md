@@ -4,10 +4,9 @@ A social platform application with a React Native mobile app and .NET backend AP
 
 ## Prerequisites
 
-- Docker and Docker Compose
+- Docker (for Aspire containers)
 - .NET SDK
 - Node.js and npm
-- [Just](https://github.com/casey/just) command runner
 - Terraform (for infrastructure setup)
 - AWS CLI configured (for Terraform)
 
@@ -53,26 +52,12 @@ EXPO_PUBLIC_API_BASE_URL=https://<your-local-ip>:7077
 - **Note:** Make sure your phone and computer are on the same network
 - **HTTPS Certificate Warning:** If using HTTPS, your phone may show a certificate warning since the local development certificate is self-signed. You may need to accept the certificate on your device, or use HTTP (`http://<your-local-ip>:5075`) if certificate issues persist
 
-### 2. Start the Database
+### 2. Start Backend (Aspire)
 
-Start the PostgreSQL database using Docker Compose:
-
-```bash
-just db-up
-```
-
-This will start a PostgreSQL container on port 5432 with:
-- Database: `deaf_social`
-- User: `postgres`
-- Password: `postgres`
-
-### 3. Start the API
-
-Navigate to the API project and run it with the HTTPS launch profile:
+Start the backend stack (Postgres + API + migrator) with Aspire:
 
 ```bash
-cd src/DeafSocial.Backend/DeafSocial.API
-dotnet run --launch-profile https
+dotnet run --project src/DeafSocial.Backend/DeafSocial.Backend.AppHost
 ```
 
 The API will be available at:
@@ -95,17 +80,10 @@ The `-c` flag clears the cache, and `--tunnel` uses Expo's tunnel mode for bette
 
 - `src/deaf-social-mobile/` - React Native mobile application (Expo)
 - `src/DeafSocial.Backend/` - .NET backend API
+- `src/DeafSocial.Backend/DeafSocial.Backend.AppHost/` - Aspire AppHost (runs Postgres + API + migrator)
 - `infra/` - Terraform infrastructure as code
   - `infra/bootstrap/` - Bootstrap Terraform configuration
   - `infra/envs/dev/` - Development environment configuration
-- `docker-compose.yml` - Local development database setup
-
-## Additional Commands
-
-### Database Management
-
-- Start database: `just db-up`
-- Stop database: `just db-down`
 
 ### Infrastructure
 

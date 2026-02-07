@@ -172,7 +172,6 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .HasDatabaseName("ix_users_cognito_sub");
 
                     b.HasIndex("Email")
-                        .IsUnique()
                         .HasDatabaseName("ix_users_email");
 
                     b.ToTable("users", (string)null);

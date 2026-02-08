@@ -33,7 +33,7 @@ resource "aws_cognito_identity_provider" "google" {
   provider_details = {
     client_id        = var.google_client_id
     client_secret    = var.google_client_secret
-    authorize_scopes = "openid email profile"
+    authorize_scopes = "openid email profile offline_access"
 
     # add these back to match what AWS is persisting
     authorize_url                 = "https://accounts.google.com/o/oauth2/v2/auth"
@@ -57,7 +57,7 @@ resource "aws_cognito_user_pool_client" "mobile" {
   # Hosted UI / OAuth
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"] # PKCE
-  allowed_oauth_scopes                 = ["openid", "email", "profile"]
+  allowed_oauth_scopes                 = ["openid", "email", "profile", "offline_access"]
 
   callback_urls = [
     "http://localhost:3000/callback",

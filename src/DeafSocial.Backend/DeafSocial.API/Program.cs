@@ -1,5 +1,6 @@
 using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints;
+using DeafSocial.Api.Middleware;
 using DeafSocial.Application.Users;
 using DeafSocial.Domain;
 using DeafSocial.Infrastructure.Aws;
@@ -11,10 +12,14 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(x => 
     x.SwaggerDoc("v1", new OpenApiInfo { Title = "DeafSocial API", Version = "v1" })
 );
+
+builder.Services.AddTransient<UserMiddleware>();
 
 // CORS for development (mobile app)
 builder.Services.AddCors(options =>
@@ -78,6 +83,9 @@ app.UseAuthorization();
 app.MapUserEndpoints();
 app.MapMeEndpoints();
 app.MapEventEndpoints();
+app.MapLocationEndpoints();
+
+app.UseMiddleware<UserMiddleware>();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/db-health", async (AppDbContext dbContext) =>
@@ -85,6 +93,8 @@ app.MapGet("/db-health", async (AppDbContext dbContext) =>
     var canConnect = await dbContext.Database.CanConnectAsync();
     return Results.Ok(new { canConnect });
 });
+
+app.MapDefaultEndpoints();
 
 using var scope = app.Services.CreateScope();
 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

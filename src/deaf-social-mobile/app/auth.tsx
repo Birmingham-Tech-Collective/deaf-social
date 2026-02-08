@@ -2,7 +2,7 @@ import * as AuthSession from "expo-auth-session";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 import { View, Text } from "react-native";
-import { getAuthConfig, saveTokens } from "@/auth/auth";
+import { getAuthConfig, saveTokens, setSessionAccessToken } from "@/auth/auth";
 import * as pkceStorageHelpers from "@/auth/pkceStorageHelpers";
 
 function nowSeconds() {
@@ -10,17 +10,24 @@ function nowSeconds() {
 }
 
 export default function AuthCallback() {
-    const { code } = useLocalSearchParams<{ code?: string }>();
+    const { code, error, error_description } = useLocalSearchParams<{
+        code?: string;
+        error?: string;
+        error_description?: string;
+    }>();
 
     useEffect(() => {
         (async () => {
             try {
                 const { domain, clientId } = getAuthConfig();
-                if (!code) throw new Error("Missing auth code");
+                if (!code) {
+                    const detail = error_description ? `: ${error_description}` : "";
+                    throw new Error(error ? `${error}${detail}` : "Missing auth code");
+                }
 
                 const redirectUri = AuthSession.makeRedirectUri({
                     scheme: "deafsocialmobile",
-                    path: "auth"
+                    path: "auth",
                 });
 
                 // IMPORTANT:
@@ -51,13 +58,14 @@ export default function AuthCallback() {
 
                 const tokenJson = await tokenRes.json();
                 const expiresIn = Number(tokenJson.expires_in ?? 3600);
+                const expiresAt = nowSeconds() + expiresIn;
 
                 await saveTokens({
                     accessToken: tokenJson.access_token,
-                    idToken: tokenJson.id_token,
                     refreshToken: tokenJson.refresh_token,
-                    expiresAt: nowSeconds() + expiresIn,
+                    expiresAt,
                 });
+                setSessionAccessToken(tokenJson.access_token, expiresAt);
 
                 await pkceStorageHelpers.clearCodeVerifier();
                 router.replace({ pathname: "/home", params: { mode: "auth" } });

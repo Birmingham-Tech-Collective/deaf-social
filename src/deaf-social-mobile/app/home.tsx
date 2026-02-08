@@ -1,8 +1,8 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
-import { FlatList, SafeAreaView, StyleSheet, View } from "react-native";
+import { FlatList, RefreshControl, SafeAreaView, StyleSheet, View } from "react-native";
 import { Appbar, Text, useTheme } from "react-native-paper";
-import { clearTokens, getStoredTokens, isTokenValid } from "@/auth/auth";
+import { clearTokens, getValidAccessToken } from "@/auth/auth";
 import { fetchMe, MeResponse } from "@/api/me";
 import { EventCard } from "@/components/EventCard";
 import { SideMenu } from "@/components/SideMenu";
@@ -22,14 +22,14 @@ export default function Home() {
         (async () => {
             if (mode !== "auth") return;
 
-            const tokens = await getStoredTokens();
-            if (!isTokenValid(tokens)) {
+            const accessToken = await getValidAccessToken();
+            if (!accessToken) {
                 setError("Session expired. Please sign in again.");
                 return;
             }
 
             try {
-                const data = await fetchMe(tokens!.accessToken);
+                const data = await fetchMe(accessToken);
                 setMe(data);
             } catch (e: any) {
                 console.log("Error getting access token", e);
@@ -59,6 +59,8 @@ export default function Home() {
     const {
         data: events = [],
         isLoading: isLoadingEvents,
+        isFetching: isFetchingEvents,
+        refetch: refetchEvents,
         error: eventsError,
     } = useQuery<EventListItem[], Error>({
         queryKey: ["events"],
@@ -73,6 +75,7 @@ export default function Home() {
             <Appbar.Header>
                 <Appbar.Action icon="menu" onPress={() => setMenuOpen(true)} />
                 <Appbar.Content title="Events" subtitle="Find your next meetup" />
+                <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />
                 <Appbar.Action icon="filter-variant" onPress={() => {}} />
             </Appbar.Header>
 
@@ -113,6 +116,14 @@ export default function Home() {
                                 peopleGoing={item.peopleGoing}
                             />
                         )}
+                        refreshControl={
+                            <RefreshControl
+                                refreshing={isFetchingEvents}
+                                onRefresh={() => refetchEvents()}
+                                tintColor={theme.colors.primary}
+                                colors={[theme.colors.primary]}
+                            />
+                        }
                     />
                 )}
 
@@ -124,6 +135,10 @@ export default function Home() {
                 onDismiss={() => setMenuOpen(false)}
                 isDark={isDark}
                 onToggleTheme={toggleTheme}
+                onCreateEvent={() => {
+                    setMenuOpen(false);
+                    router.push("/create-event");
+                }}
                 onSignOut={
                     mode === "auth"
                         ? async () => {

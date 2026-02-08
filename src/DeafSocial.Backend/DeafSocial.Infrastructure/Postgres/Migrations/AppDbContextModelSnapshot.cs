@@ -201,6 +201,11 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                                 .HasColumnType("character varying(2000)")
                                 .HasColumnName("location_location_description");
 
+                            b1.Property<string>("PlaceId")
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("location_place_id");
+
                             b1.Property<string>("LocationName")
                                 .IsRequired()
                                 .HasMaxLength(200)

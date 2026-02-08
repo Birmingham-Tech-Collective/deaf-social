@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/autocomplete/json"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "OK",
+      "predictions": [
+        {
+          "description": "Soho, London, UK",
+          "place_id": "mock-place-soho",
+          "structured_formatting": {
+            "main_text": "Soho",
+            "secondary_text": "London, UK"
+          }
+        },
+        {
+          "description": "Camden, London, UK",
+          "place_id": "mock-place-camden",
+          "structured_formatting": {
+            "main_text": "Camden",
+            "secondary_text": "London, UK"
+          }
+        }
+      ]
+    }
+  }
+}

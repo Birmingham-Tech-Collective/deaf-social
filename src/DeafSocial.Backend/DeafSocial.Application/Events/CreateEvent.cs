@@ -29,6 +29,7 @@ public static class CreateEvent
         LocationType LocationType,
         string LocationName,
         string? LocationDescription,
+        string? PlaceId,
         string? OnlineUrl,
         string? Postcode,
         double? Latitude,
@@ -53,6 +54,7 @@ public static class CreateEvent
                 LocationType = request.Location.LocationType,
                 LocationName = request.Location.LocationName,
                 LocationDescription = request.Location.LocationDescription,
+                PlaceId = request.Location.PlaceId,
                 OnlineUrl = request.Location.OnlineUrl,
                 Postcode = request.Location.Postcode,
                 Coordinates = request.Location.Latitude.HasValue && request.Location.Longitude.HasValue

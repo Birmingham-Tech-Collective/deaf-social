@@ -1,0 +1,472 @@
+import { useEffect, useMemo, useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
+import * as Crypto from "expo-crypto";
+import { createEvent } from "@/api/events";
+import { fetchPlaceDetails, PlaceDetails, PlacePrediction, searchPlaces } from "@/api/places";
+import { getValidAccessToken } from "@/auth/auth";
+import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+
+type LocationType = 0 | 1;
+
+const LOCATION_IN_PERSON: LocationType = 0;
+const LOCATION_ONLINE: LocationType = 1;
+
+function toDurationString(totalMinutes: number) {
+    const safeMinutes = Number.isFinite(totalMinutes) ? Math.max(1, Math.round(totalMinutes)) : 60;
+    const hours = Math.floor(safeMinutes / 60);
+    const minutes = safeMinutes % 60;
+    return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:00`;
+}
+
+function getTimezone() {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
+    } catch {
+        return "UTC";
+    }
+}
+
+export default function CreateEvent() {
+    const theme = useTheme();
+    const queryClient = useQueryClient();
+    const isWeb = Platform.OS === "web";
+    const isAndroid = Platform.OS === "android";
+    const DateTimePicker = isWeb || isAndroid
+        ? null
+        : require("@react-native-community/datetimepicker").default;
+    const DateTimePickerAndroid = isAndroid
+        ? require("@react-native-community/datetimepicker").DateTimePickerAndroid
+        : null;
+    const [title, setTitle] = useState("");
+    const [description, setDescription] = useState("");
+    const [startAt, setStartAt] = useState<Date | null>(null);
+    const [startAtText, setStartAtText] = useState("");
+    const [showDatePicker, setShowDatePicker] = useState(false);
+    const [durationMinutes, setDurationMinutes] = useState("90");
+    const [maxCapacity, setMaxCapacity] = useState("");
+    const [tags, setTags] = useState("");
+    const [accessibilityInfo, setAccessibilityInfo] = useState("");
+    const [locationType, setLocationType] = useState<LocationType>(LOCATION_IN_PERSON);
+    const [locationQuery, setLocationQuery] = useState("");
+    const [onlineUrl, setOnlineUrl] = useState("");
+    const [locationResults, setLocationResults] = useState<PlacePrediction[]>([]);
+    const [selectedLocation, setSelectedLocation] = useState<PlaceDetails | null>(null);
+    const [locationModalOpen, setLocationModalOpen] = useState(false);
+    const [sessionToken, setSessionToken] = useState(() => Crypto.randomUUID());
+    const [loadingPlaces, setLoadingPlaces] = useState(false);
+    const [loadingDetails, setLoadingDetails] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const locationName = useMemo(() => {
+        if (selectedLocation?.name) return selectedLocation.name;
+        return locationQuery.trim();
+    }, [locationQuery, selectedLocation]);
+
+    useEffect(() => {
+        if (locationType !== LOCATION_IN_PERSON) {
+            setLocationResults([]);
+            setSelectedLocation(null);
+            return;
+        }
+
+        if (!locationModalOpen) return;
+
+        const trimmed = locationQuery.trim();
+        if (trimmed.length < 3) {
+            setLocationResults([]);
+            return;
+        }
+
+        const handle = setTimeout(async () => {
+            try {
+                setLoadingPlaces(true);
+                const results = await searchPlaces(trimmed, sessionToken);
+                setLocationResults(results);
+            } catch (e: any) {
+                setError(e?.message ?? "Failed to search places");
+            } finally {
+                setLoadingPlaces(false);
+            }
+        }, 350);
+
+        return () => clearTimeout(handle);
+    }, [locationQuery, locationType, sessionToken]);
+
+    const onSelectPlace = async (prediction: PlacePrediction) => {
+        try {
+            setLoadingDetails(true);
+            const details = await fetchPlaceDetails(prediction.placeId, sessionToken);
+            setSelectedLocation(details);
+            setLocationQuery(details.name || prediction.description);
+            setLocationResults([]);
+            setSessionToken(Crypto.randomUUID());
+            setLocationModalOpen(false);
+        } catch (e: any) {
+            setError(e?.message ?? "Failed to load place details");
+        } finally {
+            setLoadingDetails(false);
+        }
+    };
+
+    const validateForm = () => {
+        if (!title.trim()) return "Title is required.";
+        if (!accessibilityInfo.trim()) return "Accessibility information is required.";
+        const parsedStartAt = startAt ?? (startAtText ? new Date(startAtText) : null);
+        if (!parsedStartAt || Number.isNaN(parsedStartAt.getTime())) {
+            return "Start date/time is required.";
+        }
+        if (!durationMinutes.trim() || Number.isNaN(Number(durationMinutes))) {
+            return "Duration must be a number of minutes.";
+        }
+        if (locationType === LOCATION_IN_PERSON && !locationName) {
+            return "Please select or enter a location.";
+        }
+        if (locationType === LOCATION_ONLINE && !onlineUrl.trim()) {
+            return "Online URL is required for online events.";
+        }
+        return null;
+    };
+
+    const openAndroidDateTimePicker = async () => {
+        if (!DateTimePickerAndroid) return;
+        const current = startAt ?? new Date();
+        await new Promise<void>((resolve) => {
+            DateTimePickerAndroid.open({
+                value: current,
+                mode: "date",
+                onChange: (_, date) => {
+                    if (date) {
+                        const next = new Date(date);
+                        next.setHours(current.getHours(), current.getMinutes(), 0, 0);
+                        setStartAt(next);
+                    }
+                    resolve();
+                },
+            });
+        });
+        await new Promise<void>((resolve) => {
+            DateTimePickerAndroid.open({
+                value: startAt ?? current,
+                mode: "time",
+                onChange: (_, time) => {
+                    if (time) {
+                        const next = new Date(startAt ?? current);
+                        next.setHours(time.getHours(), time.getMinutes(), 0, 0);
+                        setStartAt(next);
+                    }
+                    resolve();
+                },
+            });
+        });
+    };
+
+    const onSubmit = async () => {
+        setError(null);
+        const validationError = validateForm();
+        if (validationError) {
+            setError(validationError);
+            return;
+        }
+
+        const accessToken = await getValidAccessToken();
+        if (!accessToken) {
+            setError("Session expired. Please sign in again.");
+            return;
+        }
+
+        const resolvedStartAt = startAt ?? new Date(startAtText);
+        const request = {
+            title: title.trim(),
+            description: description.trim() || null,
+            startAtUtc: resolvedStartAt.toISOString(),
+            duration: toDurationString(Number(durationMinutes)),
+            maxCapacity: maxCapacity.trim() ? Number(maxCapacity) : null,
+            tags: tags.trim()
+                ? tags
+                      .split(",")
+                      .map((tag) => tag.trim())
+                      .filter(Boolean)
+                : null,
+            accessibilityInformation: accessibilityInfo.trim(),
+            location:
+                locationType === LOCATION_ONLINE
+                    ? {
+                          locationType: LOCATION_ONLINE,
+                          locationName: "Online",
+                          locationDescription: null,
+                          placeId: null,
+                          onlineUrl: onlineUrl.trim(),
+                          postcode: null,
+                          latitude: null,
+                          longitude: null,
+                      }
+                    : {
+                          locationType: LOCATION_IN_PERSON,
+                          locationName,
+                          locationDescription: selectedLocation?.formattedAddress ?? null,
+                          placeId: selectedLocation?.placeId ?? null,
+                          onlineUrl: null,
+                          postcode: selectedLocation?.postcode ?? null,
+                          latitude: selectedLocation?.latitude ?? null,
+                          longitude: selectedLocation?.longitude ?? null,
+                      },
+            timezone: getTimezone(),
+        };
+
+        try {
+            setSubmitting(true);
+            await createEvent(accessToken, request);
+            await queryClient.invalidateQueries({ queryKey: ["events"] });
+            router.replace("/home");
+        } catch (e: any) {
+            setError(e?.message ?? "Failed to create event.");
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    return (
+    <KeyboardAvoidingView
+            style={[styles.safe, { backgroundColor: theme.colors.background }]}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
+        >
+            <ScrollView
+                contentContainerStyle={styles.container}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                automaticallyAdjustKeyboardInsets
+            >
+                <Text variant="headlineMedium">Create Event</Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                    Share the details so others can join.
+                </Text>
+
+                {error && (
+                    <Text style={[styles.errorText, { color: theme.colors.error }]}>{error}</Text>
+                )}
+
+                <TextInput
+                    label="Title"
+                    mode="outlined"
+                    value={title}
+                    onChangeText={setTitle}
+                />
+
+                <TextInput
+                    label="Description"
+                    mode="outlined"
+                    value={description}
+                    onChangeText={setDescription}
+                    multiline
+                />
+
+                {isWeb ? (
+                    <>
+                        <TextInput
+                            label="Start date/time (local)"
+                            mode="outlined"
+                            placeholder="2026-02-08T18:00"
+                            value={startAtText}
+                            onChangeText={setStartAtText}
+                        />
+                        <HelperText type="info" visible>
+                            Use local time in ISO format without timezone.
+                        </HelperText>
+                    </>
+                ) : (
+                    <>
+                        <View style={styles.dateTimeRow}>
+                            <View style={styles.dateTimeInfo}>
+                                <Text variant="labelLarge">Start date/time</Text>
+                                <Text variant="bodyMedium">
+                                    {startAt ? startAt.toLocaleString() : "Select date and time"}
+                                </Text>
+                            </View>
+                            <Button
+                                mode="outlined"
+                                onPress={() =>
+                                    isAndroid ? openAndroidDateTimePicker() : setShowDatePicker(true)
+                                }
+                            >
+                                Pick
+                            </Button>
+                        </View>
+                        <HelperText type="info" visible>
+                            Time will be saved in UTC with your local timezone.
+                        </HelperText>
+                        {showDatePicker && DateTimePicker && (
+                            <DateTimePicker
+                                value={startAt ?? new Date()}
+                                mode="datetime"
+                                display={Platform.OS === "ios" ? "spinner" : "default"}
+                                onChange={(_, date) => {
+                                    setShowDatePicker(false);
+                                    if (date) {
+                                        setStartAt(date);
+                                        setStartAtText(date.toISOString().slice(0, 16));
+                                    }
+                                }}
+                            />
+                        )}
+                    </>
+                )}
+
+                <TextInput
+                    label="Duration (minutes)"
+                    mode="outlined"
+                    keyboardType="numeric"
+                    value={durationMinutes}
+                    onChangeText={setDurationMinutes}
+                />
+
+                <TextInput
+                    label="Max capacity (optional)"
+                    mode="outlined"
+                    keyboardType="numeric"
+                    value={maxCapacity}
+                    onChangeText={setMaxCapacity}
+                />
+
+                <TextInput
+                    label="Tags (comma-separated)"
+                    mode="outlined"
+                    value={tags}
+                    onChangeText={setTags}
+                />
+
+                <TextInput
+                    label="Accessibility information"
+                    mode="outlined"
+                    value={accessibilityInfo}
+                    onChangeText={setAccessibilityInfo}
+                    multiline
+                />
+
+                <SegmentedButtons
+                    value={String(locationType)}
+                    onValueChange={(value) => {
+                        const next = Number(value) as LocationType;
+                        setLocationType(next);
+                        setError(null);
+                    }}
+                    buttons={[
+                        { value: String(LOCATION_IN_PERSON), label: "In-person" },
+                        { value: String(LOCATION_ONLINE), label: "Online" },
+                    ]}
+                />
+
+                {locationType === LOCATION_IN_PERSON ? (
+                    <View style={styles.locationSection}>
+                        {selectedLocation && (
+                            <List.Item
+                                title={selectedLocation.name}
+                                description={selectedLocation.formattedAddress}
+                                left={(props) => <List.Icon {...props} icon="map-marker" />}
+                            />
+                        )}
+                        <Button mode="outlined" onPress={() => setLocationModalOpen(true)}>
+                            {selectedLocation ? "Change location" : "Search location"}
+                        </Button>
+                    </View>
+                ) : (
+                    <TextInput
+                        label="Online meeting URL"
+                        mode="outlined"
+                        value={onlineUrl}
+                        onChangeText={setOnlineUrl}
+                    />
+                )}
+
+                <Button
+                    mode="contained"
+                    onPress={onSubmit}
+                    loading={submitting}
+                    disabled={submitting}
+                >
+                    Create event
+                </Button>
+            </ScrollView>
+
+            <Portal>
+                <Modal
+                    visible={locationModalOpen}
+                    onDismiss={() => setLocationModalOpen(false)}
+                    contentContainerStyle={[
+                        styles.locationModal,
+                        { backgroundColor: theme.colors.surface },
+                    ]}
+                >
+                    <Text variant="titleLarge">Search location</Text>
+                    <TextInput
+                        label="Search"
+                        mode="outlined"
+                        autoFocus
+                        value={locationQuery}
+                        onChangeText={(value) => {
+                            setLocationQuery(value);
+                            setSelectedLocation(null);
+                        }}
+                    />
+                    {loadingPlaces && <Text variant="bodySmall">Searching locations...</Text>}
+                    {loadingDetails && <Text variant="bodySmall">Loading location details...</Text>}
+                    <ScrollView keyboardShouldPersistTaps="handled" style={styles.locationResults}>
+                        {locationResults.map((result) => (
+                            <List.Item
+                                key={result.placeId}
+                                title={result.mainText ?? result.description}
+                                description={result.secondaryText ?? result.description}
+                                onPress={() => onSelectPlace(result)}
+                                left={(props) => <List.Icon {...props} icon="map-marker" />}
+                            />
+                        ))}
+                    </ScrollView>
+                    <Button mode="text" onPress={() => setLocationModalOpen(false)}>
+                        Close
+                    </Button>
+                </Modal>
+            </Portal>
+        </KeyboardAvoidingView>
+    );
+}
+
+const styles = StyleSheet.create({
+    safe: {
+        flex: 1,
+    },
+    container: {
+        padding: 16,
+        gap: 12,
+        flexGrow: 1,
+        paddingBottom: 32,
+    },
+    errorText: {
+        paddingVertical: 4,
+    },
+    locationSection: {
+        gap: 8,
+    },
+    locationModal: {
+        margin: 16,
+        padding: 16,
+        borderRadius: 16,
+        maxHeight: "85%",
+        gap: 12,
+    },
+    locationResults: {
+        flexGrow: 0,
+    },
+    dateTimeRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+    },
+    dateTimeInfo: {
+        flex: 1,
+        gap: 4,
+    },
+});

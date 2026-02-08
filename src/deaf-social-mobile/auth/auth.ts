@@ -1,13 +1,16 @@
 import * as SecureStore from "expo-secure-store";
 
 export type Tokens = {
-    accessToken: string;
-    idToken?: string;
+    accessToken?: string;
     refreshToken?: string;
-    expiresAt: number; // epoch seconds
+    expiresAt?: number; // epoch seconds
 };
 
 const TOKENS_KEY = "auth_tokens_v1";
+const ACCESS_TOKEN_CHUNK_PREFIX = "auth_access_token_chunk_";
+const ACCESS_TOKEN_CHUNK_SIZE = 1800;
+let sessionAccessToken: string | null = null;
+let sessionExpiresAt = 0;
 
 export function getAuthConfig() {
     const domain = (process.env.EXPO_PUBLIC_COGNITO_DOMAIN ?? "").replace(/\/$/, "");
@@ -30,18 +33,99 @@ export function nowSeconds() {
 }
 
 export function isTokenValid(tokens: Tokens | null) {
-    return !!tokens && tokens.expiresAt > nowSeconds() + 30;
+    return !!tokens && (tokens.expiresAt ?? 0) > nowSeconds() + 30;
 }
 
 export async function getStoredTokens(): Promise<Tokens | null> {
     const raw = await SecureStore.getItemAsync(TOKENS_KEY);
-    return raw ? (JSON.parse(raw) as Tokens) : null;
+    if (!raw) return null;
+    const stored = JSON.parse(raw) as Tokens & { accessTokenChunks?: number };
+    if (stored.accessTokenChunks && stored.accessTokenChunks > 0) {
+        const chunks: string[] = [];
+        for (let i = 0; i < stored.accessTokenChunks; i += 1) {
+            const chunk = await SecureStore.getItemAsync(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`);
+            if (!chunk) return stored;
+            chunks.push(chunk);
+        }
+        stored.accessToken = chunks.join("");
+    }
+    return stored;
 }
 
 export async function saveTokens(tokens: Tokens) {
-    await SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(tokens));
+    const meta: Tokens & { accessTokenChunks?: number } = {
+        refreshToken: tokens.refreshToken,
+        expiresAt: tokens.expiresAt,
+    };
+
+    if (tokens.accessToken) {
+        const chunks: string[] = [];
+        for (let i = 0; i < tokens.accessToken.length; i += ACCESS_TOKEN_CHUNK_SIZE) {
+            chunks.push(tokens.accessToken.slice(i, i + ACCESS_TOKEN_CHUNK_SIZE));
+        }
+        for (let i = 0; i < chunks.length; i += 1) {
+            await SecureStore.setItemAsync(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`, chunks[i]);
+        }
+        meta.accessTokenChunks = chunks.length;
+        sessionAccessToken = tokens.accessToken;
+        sessionExpiresAt = tokens.expiresAt ?? 0;
+    }
+
+    await SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(meta));
 }
 
 export async function clearTokens() {
+    const stored = await getStoredTokens();
+    const chunkCount = (stored as { accessTokenChunks?: number } | null)?.accessTokenChunks ?? 0;
+    for (let i = 0; i < chunkCount; i += 1) {
+        await SecureStore.deleteItemAsync(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`);
+    }
     await SecureStore.deleteItemAsync(TOKENS_KEY);
+    sessionAccessToken = null;
+    sessionExpiresAt = 0;
+}
+
+export function setSessionAccessToken(accessToken: string, expiresAt: number) {
+    sessionAccessToken = accessToken;
+    sessionExpiresAt = expiresAt;
+}
+
+export async function getValidAccessToken(): Promise<string | null> {
+    if (sessionAccessToken && sessionExpiresAt > nowSeconds() + 30) {
+        return sessionAccessToken;
+    }
+
+    const stored = await getStoredTokens();
+    if (stored?.accessToken && (stored.expiresAt ?? 0) > nowSeconds() + 30) {
+        sessionAccessToken = stored.accessToken;
+        sessionExpiresAt = stored.expiresAt ?? 0;
+        return sessionAccessToken;
+    }
+    if (!stored?.refreshToken) return null;
+
+    const { domain, clientId } = getAuthConfig();
+    const tokenRes = await fetch(`${domain}/oauth2/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+            grant_type: "refresh_token",
+            client_id: clientId,
+            refresh_token: stored.refreshToken,
+        }).toString(),
+    });
+
+    if (!tokenRes.ok) {
+        return null;
+    }
+
+    const tokenJson = await tokenRes.json();
+    const expiresIn = Number(tokenJson.expires_in ?? 3600);
+    sessionAccessToken = tokenJson.access_token;
+    sessionExpiresAt = nowSeconds() + expiresIn;
+
+    if (tokenJson.refresh_token) {
+        await saveTokens({ refreshToken: tokenJson.refresh_token });
+    }
+
+    return sessionAccessToken;
 }

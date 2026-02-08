@@ -64,6 +64,9 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
             nav.Property(l => l.LocationDescription)
                 .HasMaxLength(2000);
 
+            nav.Property(l => l.PlaceId)
+                .HasMaxLength(255);
+
             nav.Property(l => l.OnlineUrl)
                 .HasMaxLength(2000);
 

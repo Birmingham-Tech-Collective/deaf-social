@@ -8,7 +8,7 @@ export function useCognitoAuth() {
 
     const redirectUri = AuthSession.makeRedirectUri({
         scheme: "deafsocialmobile",
-        path: "auth"
+        path: "auth",
     });
 
     console.log(redirectUri);

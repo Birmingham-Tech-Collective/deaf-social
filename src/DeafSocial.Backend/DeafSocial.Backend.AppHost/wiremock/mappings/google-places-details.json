@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/details/json"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "OK",
+      "result": {
+        "place_id": "mock-place-soho",
+        "name": "Soho",
+        "formatted_address": "Soho, London W1D, UK",
+        "geometry": {
+          "location": {
+            "lat": 51.5136,
+            "lng": -0.1365
+          }
+        },
+        "address_components": [
+          {
+            "long_name": "W1D",
+            "types": ["postal_code"]
+          },
+          {
+            "long_name": "London",
+            "types": ["locality"]
+          }
+        ]
+      }
+    }
+  }
+}

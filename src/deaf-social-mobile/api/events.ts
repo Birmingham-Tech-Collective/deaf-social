@@ -27,6 +27,12 @@ export type EventDto = {
     timezone: string;
 };
 
+export type EventDetailResponse = {
+    event: EventDto;
+    isOrganiser: boolean;
+    isGoing: boolean;
+};
+
 export type SearchEventsResponse = {
     events: EventDto[];
     page: number;
@@ -72,6 +78,28 @@ export async function searchEvents(): Promise<SearchEventsResponse> {
     return data as SearchEventsResponse;
 }
 
+export async function getEvent(eventId: string, accessToken?: string | null): Promise<EventDetailResponse> {
+    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
+
+    const url = `${apiBase}/events/${eventId}`;
+    const headers: Record<string, string> = {};
+    if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+    }
+
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`GET /events/${eventId} failed: ${res.status} ${text}`);
+    }
+
+    const data = await res.json();
+    if (data && typeof data === "object" && "value" in data) {
+        return (data as { value: EventDetailResponse }).value;
+    }
+    return data as EventDetailResponse;
+}
+
 export async function createEvent(accessToken: string, request: CreateEventRequest): Promise<string> {
     if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
 
@@ -95,4 +123,44 @@ export async function createEvent(accessToken: string, request: CreateEventReque
         return (data as { value: string }).value;
     }
     return data as string;
+}
+
+export async function bookEvent(accessToken: string, eventId: string): Promise<void> {
+    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
+
+    const url = `${apiBase}/events/${eventId}/bookings`;
+    const res = await fetch(url, {
+        method: "POST",
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+        },
+    });
+
+    if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`POST /events/${eventId}/bookings failed: ${res.status} ${text}`);
+    }
+}
+
+export async function cancelEventBooking(
+    accessToken: string,
+    eventId: string,
+    reason?: string | null
+): Promise<void> {
+    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
+
+    const url = `${apiBase}/events/${eventId}/bookings/cancel`;
+    const res = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ reason: reason ?? null }),
+    });
+
+    if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`POST /events/${eventId}/bookings/cancel failed: ${res.status} ${text}`);
+    }
 }

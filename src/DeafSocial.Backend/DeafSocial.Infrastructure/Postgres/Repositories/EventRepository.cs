@@ -17,6 +17,7 @@ internal class EventRepository : IEventRepository
     public async Task<Event?> GetById(Guid eventId)
     {
         return await _dbContext.Events
+            .Include(e => e.Organiser)
             .FirstOrDefaultAsync(e => e.Id == eventId);
     }
 

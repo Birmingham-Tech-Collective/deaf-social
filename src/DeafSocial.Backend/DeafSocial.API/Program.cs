@@ -83,7 +83,7 @@ app.UseAuthorization();
 app.MapUserEndpoints();
 app.MapMeEndpoints();
 app.MapEventEndpoints();
-//app.MapLocationEndpoints();
+app.MapLocationEndpoints();
 
 app.UseMiddleware<UserMiddleware>();
 

@@ -154,6 +154,7 @@ internal sealed class GooglePlacesService(
 
         [JsonPropertyName("address_components")]
         public List<AddressComponent>? AddressComponents { get; set; }
+
     }
 
     internal sealed class Geometry
@@ -179,4 +180,5 @@ internal sealed class GooglePlacesService(
         [JsonPropertyName("types")]
         public List<string>? Types { get; set; }
     }
+
 }

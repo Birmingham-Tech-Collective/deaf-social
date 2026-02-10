@@ -1,7 +1,13 @@
 {
+  "priority": 1,
   "request": {
     "method": "GET",
-    "urlPath": "/details/json"
+    "urlPath": "/details/json",
+    "queryParameters": {
+      "place_id": {
+        "equalTo": "mock-place-soho"
+      }
+    }
   },
   "response": {
     "status": 200,

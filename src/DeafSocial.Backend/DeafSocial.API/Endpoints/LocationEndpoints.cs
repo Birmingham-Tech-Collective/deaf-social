@@ -49,4 +49,5 @@ public static class LocationEndpoints
         var result = await googlePlaces.GetDetails(placeId, sessionToken, cancellationToken);
         return result is null ? Results.NotFound() : Results.Ok(result);
     }
+
 }

@@ -6,12 +6,13 @@ type EventCardProps = {
     when: string;
     where: string;
     peopleGoing: number;
+    onPress?: () => void;
 };
 
-export function EventCard({ title, when, where, peopleGoing }: EventCardProps) {
+export function EventCard({ title, when, where, peopleGoing, onPress }: EventCardProps) {
     const theme = useTheme();
     return (
-        <Card mode="elevated" style={styles.card}>
+        <Card mode="elevated" style={styles.card} onPress={onPress}>
             <View style={[styles.cover, { backgroundColor: theme.colors.tertiary }]} />
             <Card.Content style={styles.content}>
                 <Text variant="titleMedium">{title}</Text>

@@ -114,6 +114,7 @@ export default function Home() {
                                 when={item.when}
                                 where={item.where}
                                 peopleGoing={item.peopleGoing}
+                                onPress={() => router.push(`/events/${item.id}`)}
                             />
                         )}
                         refreshControl={

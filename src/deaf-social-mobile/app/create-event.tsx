@@ -218,7 +218,7 @@ export default function CreateEvent() {
 
         try {
             setSubmitting(true);
-            await createEvent(accessToken, request);
+            await createEvent(request);
             await queryClient.invalidateQueries({ queryKey: ["events"] });
             router.replace("/home");
         } catch (e: any) {

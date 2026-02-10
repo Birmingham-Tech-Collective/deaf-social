@@ -1,4 +1,4 @@
-const apiBase = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+import { apiFetch } from "@/api/client";
 
 export type EventLocation = {
     locationType: number;
@@ -41,6 +41,23 @@ export type SearchEventsResponse = {
     totalPages: number;
 };
 
+export type SearchEventsRequest = {
+    latitude?: number | null;
+    longitude?: number | null;
+    radiusKm?: number | null;
+    startAfter?: string | null;
+    startBefore?: string | null;
+    tags?: string[] | null;
+    searchText?: string | null;
+    page?: number;
+    pageSize?: number;
+};
+
+export type Attendee = {
+    id: string;
+    name: string;
+};
+
 export type CreateEventRequest = {
     title: string;
     description?: string | null;
@@ -53,114 +70,50 @@ export type CreateEventRequest = {
     timezone?: string | null;
 };
 
-export async function searchEvents(): Promise<SearchEventsResponse> {
-    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
-
-    const url = `${apiBase}/events/search`;
-    const res = await fetch(url, {
+export async function searchEvents(request: SearchEventsRequest = {}): Promise<SearchEventsResponse> {
+    return apiFetch<SearchEventsResponse>("/events/search", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({}),
+        body: request,
     });
-
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`POST /events/search failed: ${res.status} ${text}`);
-    }
-
-    const data = await res.json();
-    // Support Ardalis.Result wrapper: { value: { events: ... } }
-    if (data && typeof data === "object" && "value" in data) {
-        return (data as { value: SearchEventsResponse }).value;
-    }
-    return data as SearchEventsResponse;
 }
 
-export async function getEvent(eventId: string, accessToken?: string | null): Promise<EventDetailResponse> {
-    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
-
-    const url = `${apiBase}/events/${eventId}`;
-    const headers: Record<string, string> = {};
-    if (accessToken) {
-        headers.Authorization = `Bearer ${accessToken}`;
-    }
-
-    const res = await fetch(url, { headers });
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`GET /events/${eventId} failed: ${res.status} ${text}`);
-    }
-
-    const data = await res.json();
-    if (data && typeof data === "object" && "value" in data) {
-        return (data as { value: EventDetailResponse }).value;
-    }
-    return data as EventDetailResponse;
+export async function getEvent(eventId: string): Promise<EventDetailResponse> {
+    return apiFetch<EventDetailResponse>(`/events/${eventId}`, {
+        auth: "optional",
+    });
 }
 
-export async function createEvent(accessToken: string, request: CreateEventRequest): Promise<string> {
-    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
-
-    const url = `${apiBase}/events`;
-    const res = await fetch(url, {
+export async function createEvent(request: CreateEventRequest): Promise<string> {
+    return apiFetch<string>("/events", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify(request),
+        auth: "required",
+        body: request,
     });
-
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`POST /events failed: ${res.status} ${text}`);
-    }
-
-    const data = await res.json();
-    if (data && typeof data === "object" && "value" in data) {
-        return (data as { value: string }).value;
-    }
-    return data as string;
 }
 
-export async function bookEvent(accessToken: string, eventId: string): Promise<void> {
-    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
-
-    const url = `${apiBase}/events/${eventId}/bookings`;
-    const res = await fetch(url, {
+export async function bookEvent(eventId: string): Promise<void> {
+    await apiFetch<void>(`/events/${eventId}/bookings`, {
         method: "POST",
-        headers: {
-            Authorization: `Bearer ${accessToken}`,
-        },
+        auth: "required",
     });
-
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`POST /events/${eventId}/bookings failed: ${res.status} ${text}`);
-    }
 }
 
 export async function cancelEventBooking(
-    accessToken: string,
     eventId: string,
     reason?: string | null
 ): Promise<void> {
-    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
-
-    const url = `${apiBase}/events/${eventId}/bookings/cancel`;
-    const res = await fetch(url, {
+    await apiFetch<void>(`/events/${eventId}/bookings/cancel`, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({ reason: reason ?? null }),
+        auth: "required",
+        body: { reason: reason ?? null },
     });
+}
 
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`POST /events/${eventId}/bookings/cancel failed: ${res.status} ${text}`);
-    }
+export async function getEventAttendees(
+    eventId: string
+): Promise<Attendee[]> {
+    const data = await apiFetch<{ attendees: Attendee[] }>(`/events/${eventId}/attendees`, {
+        auth: "required",
+    });
+    return data.attendees;
 }

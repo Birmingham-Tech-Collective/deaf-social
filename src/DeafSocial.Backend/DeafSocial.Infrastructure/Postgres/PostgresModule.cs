@@ -21,7 +21,8 @@ public static class PostgresModule
                 {
                     opt.UseNetTopologySuite();
                 })
-                .UseSnakeCaseNamingConvention();
+                .UseSnakeCaseNamingConvention()
+                .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
         });
 
         services.AddScoped<IUserRepository, UserRepository>();

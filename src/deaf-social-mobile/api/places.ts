@@ -1,4 +1,4 @@
-const apiBase = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+import { apiFetch } from "@/api/client";
 
 export type PlacePrediction = {
     placeId: string;
@@ -20,36 +20,16 @@ export async function searchPlaces(
     input: string,
     sessionToken?: string
 ): Promise<PlacePrediction[]> {
-    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
-
-    const params = new URLSearchParams({ input });
-    if (sessionToken) params.set("sessionToken", sessionToken);
-    const url = `${apiBase}/locations/autocomplete?${params.toString()}`;
-
-    const res = await fetch(url);
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`GET /locations/autocomplete failed: ${res.status} ${text}`);
-    }
-
-    return (await res.json()) as PlacePrediction[];
+    return apiFetch<PlacePrediction[]>("/locations/autocomplete", {
+        query: { input, sessionToken },
+    });
 }
 
 export async function fetchPlaceDetails(
     placeId: string,
     sessionToken?: string
 ): Promise<PlaceDetails> {
-    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
-
-    const params = new URLSearchParams({ placeId });
-    if (sessionToken) params.set("sessionToken", sessionToken);
-    const url = `${apiBase}/locations/details?${params.toString()}`;
-
-    const res = await fetch(url);
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`GET /locations/details failed: ${res.status} ${text}`);
-    }
-
-    return (await res.json()) as PlaceDetails;
+    return apiFetch<PlaceDetails>("/locations/details", {
+        query: { placeId, sessionToken },
+    });
 }

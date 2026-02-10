@@ -26,6 +26,14 @@ public static class EventEndpoints
         .Produces<GetEvent.Response>()
         .Produces(404);
 
+        group.MapGet("/{eventId:guid}/attendees", GetEventAttendees)
+        .RequireAuthorization()
+        .WithName("GetEventAttendees")
+        .Produces<GetEventAttendees.Response>()
+        .Produces(401)
+        .Produces(403)
+        .Produces(404);
+
         group.MapPost("/search", SearchEvents)
         .WithName("SearchEvents")
         .Produces<SearchEvents.Response>();
@@ -62,6 +70,12 @@ public static class EventEndpoints
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
     => await sender.Send(new GetEvent.Query(eventId, currentUser));
+
+    private static async Task<Result<GetEventAttendees.Response>> GetEventAttendees(
+        Guid eventId,
+        [FromServices] CurrentUser currentUser,
+        [FromServices] ISender sender)
+    => await sender.Send(new GetEventAttendees.Query(eventId, currentUser));
 
     private static async Task<Result<BookEvent.Response>> BookEvent(
         Guid eventId,

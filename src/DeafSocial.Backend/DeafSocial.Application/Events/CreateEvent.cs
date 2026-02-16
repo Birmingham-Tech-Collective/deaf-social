@@ -65,16 +65,17 @@ public static class CreateEvent
             };
 
             var evt = await _eventRepository.CreateEvent(
-                command.CurrentUser.UserId,
-                request.Title,
-                request.Description,
-                request.StartAtUtc,
-                request.Duration,
-                request.MaxCapacity,
-                request.Tags,
-                request.AccessibilityInformation,
-                location,
-                request.Timezone ?? "Europe/London");
+                new CreateEventData(
+                    command.CurrentUser.UserId,
+                    request.Title,
+                    request.Description,
+                    request.StartAtUtc,
+                    request.Duration,
+                    request.MaxCapacity,
+                    request.Tags,
+                    request.AccessibilityInformation,
+                    location,
+                    request.Timezone ?? "Europe/London"));
 
             return Result.Created(evt.Id);
         }

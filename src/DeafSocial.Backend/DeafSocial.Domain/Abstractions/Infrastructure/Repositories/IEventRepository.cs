@@ -6,30 +6,34 @@ public sealed record SearchEventsResult(
     IEnumerable<Event> Events,
     int TotalCount);
 
+public sealed record CreateEventData(
+    Guid OrganiserUserId,
+    string Title,
+    string? Description,
+    DateTimeOffset StartAtUtc,
+    TimeSpan Duration,
+    int? MaxCapacity,
+    string[]? Tags,
+    string AccessibilityInformation,
+    Location Location,
+    string Timezone);
+
+public sealed record SearchEventsData(
+    double? Latitude,
+    double? Longitude,
+    double? RadiusKm,
+    DateTimeOffset? StartAfter,
+    DateTimeOffset? StartBefore,
+    string[]? Tags,
+    string? SearchText,
+    int Page,
+    int PageSize);
+
 public interface IEventRepository
 {
     Task<Event?> GetById(Guid eventId);
 
-    Task<Event> CreateEvent(
-        Guid organiserUserId,
-        string title,
-        string? description,
-        DateTimeOffset startAtUtc,
-        TimeSpan duration,
-        int? maxCapacity,
-        string[]? tags,
-        string accessibilityInformation,
-        Location location,
-        string timezone);
+    Task<Event> CreateEvent(CreateEventData data);
 
-    Task<SearchEventsResult> SearchEvents(
-        double? latitude,
-        double? longitude,
-        double? radiusKm,
-        DateTimeOffset? startAfter,
-        DateTimeOffset? startBefore,
-        string[]? tags,
-        string? searchText,
-        int page,
-        int pageSize);
+    Task<SearchEventsResult> SearchEvents(SearchEventsData data);
 }

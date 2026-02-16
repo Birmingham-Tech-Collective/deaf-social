@@ -64,7 +64,7 @@ public static class SearchEvents
             var pageSize = request.PageSize < 1 ? 20 : request.PageSize;
             if (pageSize > 100) pageSize = 100; // Cap at 100 items per page
 
-            var result = await eventRepository.SearchEvents(
+            var result = await eventRepository.SearchEvents(new SearchEventsData(
                 request.Latitude,
                 request.Longitude,
                 request.RadiusKm,
@@ -73,7 +73,7 @@ public static class SearchEvents
                 request.Tags,
                 request.SearchText,
                 page,
-                pageSize);
+                pageSize));
 
             var eventDtos = result.Events.Select(e => new EventDto(
                 e.Id,

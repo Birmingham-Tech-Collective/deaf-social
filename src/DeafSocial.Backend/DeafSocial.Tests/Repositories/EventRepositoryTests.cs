@@ -32,17 +32,17 @@ public class EventRepositoryTests(TestFixture testFixture) : RepositoryTestBase(
             Coordinates = new Point(-0.1276, 51.5072) { SRID = 4326 }
         };
 
-        var created = await eventRepository.CreateEvent(
-            organiserUserId: organiser.Id,
-            title: "Test Event",
-            description: "Desc",
-            startAtUtc: DateTimeOffset.UtcNow.AddDays(1),
-            duration: TimeSpan.FromHours(2),
-            maxCapacity: 10,
-            tags: new[] { "social" },
-            accessibilityInformation: "Accessible",
-            location: location,
-            timezone: "Europe/London");
+        var created = await eventRepository.CreateEvent(new CreateEventData(
+            organiser.Id,
+            "Test Event",
+            "Desc",
+            DateTimeOffset.UtcNow.AddDays(1),
+            TimeSpan.FromHours(2),
+            10,
+            new[] { "social" },
+            "Accessible",
+            location,
+            "Europe/London"));
 
         var saved = await dbContext.Events
             .Include(e => e.Organiser)
@@ -66,50 +66,50 @@ public class EventRepositoryTests(TestFixture testFixture) : RepositoryTestBase(
             sub: Guid.NewGuid(),
             displayName: "organiser");
 
-        var matching = await eventRepository.CreateEvent(
-            organiserUserId: organiser.Id,
-            title: "Chess Meetup",
-            description: "Board games",
-            startAtUtc: DateTimeOffset.UtcNow.AddDays(2),
-            duration: TimeSpan.FromHours(1),
-            maxCapacity: null,
-            tags: new[] { "games", "social" },
-            accessibilityInformation: "Accessible",
-            location: new Domain.Entities.Location
+        var matching = await eventRepository.CreateEvent(new CreateEventData(
+            organiser.Id,
+            "Chess Meetup",
+            "Board games",
+            DateTimeOffset.UtcNow.AddDays(2),
+            TimeSpan.FromHours(1),
+            null,
+            new[] { "games", "social" },
+            "Accessible",
+            new Domain.Entities.Location
             {
                 LocationType = LocationType.InPerson,
                 LocationName = "Test Venue",
                 Coordinates = new Point(-0.1276, 51.5072) { SRID = 4326 }
             },
-            timezone: "Europe/London");
+            "Europe/London"));
 
-        await eventRepository.CreateEvent(
-            organiserUserId: organiser.Id,
-            title: "Cooking Class",
-            description: "Food",
-            startAtUtc: DateTimeOffset.UtcNow.AddDays(3),
-            duration: TimeSpan.FromHours(1),
-            maxCapacity: null,
-            tags: new[] { "cooking" },
-            accessibilityInformation: "Accessible",
-            location: new Domain.Entities.Location
+        await eventRepository.CreateEvent(new CreateEventData(
+            organiser.Id,
+            "Cooking Class",
+            "Food",
+            DateTimeOffset.UtcNow.AddDays(3),
+            TimeSpan.FromHours(1),
+            null,
+            new[] { "cooking" },
+            "Accessible",
+            new Domain.Entities.Location
             {
                 LocationType = LocationType.InPerson,
                 LocationName = "Test Venue",
                 Coordinates = new Point(-0.1276, 51.5072) { SRID = 4326 }
             },
-            timezone: "Europe/London");
+            "Europe/London"));
 
-        var result = await eventRepository.SearchEvents(
-            latitude: 51.5072,
-            longitude: -0.1276,
-            radiusKm: 10,
-            startAfter: DateTimeOffset.UtcNow.AddDays(1),
-            startBefore: DateTimeOffset.UtcNow.AddDays(4),
-            tags: new[] { "games" },
-            searchText: "chess",
-            page: 1,
-            pageSize: 10);
+        var result = await eventRepository.SearchEvents(new SearchEventsData(
+            51.5072,
+            -0.1276,
+            10,
+            DateTimeOffset.UtcNow.AddDays(1),
+            DateTimeOffset.UtcNow.AddDays(4),
+            new[] { "games" },
+            "chess",
+            1,
+            10));
 
         result.TotalCount.ShouldBe(1);
         result.Events.ShouldContain(e => e.Id == matching.Id);

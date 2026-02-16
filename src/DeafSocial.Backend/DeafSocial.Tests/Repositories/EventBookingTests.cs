@@ -101,22 +101,22 @@ public class EventBookingTests(TestFixture testFixture) : RepositoryTestBase(tes
             sub: Guid.NewGuid(),
             displayName: "attendee");
 
-        var evt = await eventRepository.CreateEvent(
-            organiserUserId: organiser.Id,
-            title: "Booking Event",
-            description: "Test",
-            startAtUtc: DateTimeOffset.UtcNow.AddDays(1),
-            duration: TimeSpan.FromHours(1),
-            maxCapacity: 5,
-            tags: new[] { "test" },
-            accessibilityInformation: "Accessible",
-            location: new Location
+        var evt = await eventRepository.CreateEvent(new CreateEventData(
+            organiser.Id,
+            "Booking Event",
+            "Test",
+            DateTimeOffset.UtcNow.AddDays(1),
+            TimeSpan.FromHours(1),
+            5,
+            new[] { "test" },
+            "Accessible",
+            new Location
             {
                 LocationType = LocationType.InPerson,
                 LocationName = "Test Venue",
                 Coordinates = new Point(-0.1276, 51.5072) { SRID = 4326 }
             },
-            timezone: "Europe/London");
+            "Europe/London"));
         return (attendee, evt);
     }
 

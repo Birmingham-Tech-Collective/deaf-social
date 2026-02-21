@@ -3,7 +3,6 @@ using DeafSocial.Application.Events;
 using DeafSocial.Domain.Models;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using System.Reflection;
 using static DeafSocial.Application.Events.CreateEvent;
 
 namespace DeafSocial.Api.Endpoints;
@@ -54,41 +53,59 @@ public static class EventEndpoints
         .Produces(404);
     }
 
-    private static async Task<Result<Guid>> CreateEvent(
+    private static async Task<Microsoft.AspNetCore.Http.IResult> CreateEvent(
         [FromBody] CreateEventRequest request,
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
-     => await sender.Send(new CreateEvent.Command(request, currentUser));
+    {
+        var result = await sender.Send(new CreateEvent.Command(request, currentUser));
+        return result.ToHttpResult(x => $"/events/{x}");
+    }
 
-    private static async Task<Result<SearchEvents.Response>> SearchEvents(
+    private static async Task<Microsoft.AspNetCore.Http.IResult> SearchEvents(
         [FromBody] SearchEvents.SearchEventsRequest request,
         [FromServices] ISender sender) 
-    => await sender.Send(new SearchEvents.Command(request));
+    {
+        var result = await sender.Send(new SearchEvents.Command(request));
+        return result.ToHttpResult();
+    }
 
-    private static async Task<Result<GetEvent.Response>> GetEvent(
+    private static async Task<Microsoft.AspNetCore.Http.IResult> GetEvent(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
-    => await sender.Send(new GetEvent.Query(eventId, currentUser));
+    {
+        var result = await sender.Send(new GetEvent.Query(eventId, currentUser));
+        return result.ToHttpResult();
+    }
 
-    private static async Task<Result<GetEventAttendees.Response>> GetEventAttendees(
+    private static async Task<Microsoft.AspNetCore.Http.IResult> GetEventAttendees(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
-    => await sender.Send(new GetEventAttendees.Query(eventId, currentUser));
+    {
+        var result = await sender.Send(new GetEventAttendees.Query(eventId, currentUser));
+        return result.ToHttpResult();
+    }
 
-    private static async Task<Result<BookEvent.Response>> BookEvent(
+    private static async Task<Microsoft.AspNetCore.Http.IResult> BookEvent(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
-    => await sender.Send(new BookEvent.Command(eventId, currentUser));
+    {
+        var result = await sender.Send(new BookEvent.Command(eventId, currentUser));
+        return result.ToHttpResult();
+    }
 
-    private static async Task<Result> CancelEventBooking(
+    private static async Task<Microsoft.AspNetCore.Http.IResult> CancelEventBooking(
         Guid eventId,
         [FromBody] CancelEventBookingRequest request,
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
-    => await sender.Send(new CancelBooking.Command(eventId, request.Reason, currentUser));
+    {
+        var result = await sender.Send(new CancelBooking.Command(eventId, request.Reason, currentUser));
+        return result.ToHttpResult();
+    }
 }
 
 public sealed record CancelEventBookingRequest(string? Reason);

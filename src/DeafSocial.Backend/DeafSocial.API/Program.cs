@@ -1,7 +1,7 @@
 using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints;
 using DeafSocial.Api.Middleware;
-using DeafSocial.Application.Users;
+using DeafSocial.Application.Events;
 using DeafSocial.Domain;
 using DeafSocial.Infrastructure.Aws;
 using DeafSocial.Infrastructure.Development;
@@ -32,7 +32,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddMediatR(c => c.RegisterServicesFromAssemblyContaining<CreateUser.Handler>());
+builder.Services.AddMediatR(c => c.RegisterServicesFromAssemblyContaining<CreateEvent.Handler>());
 
 // AWS services
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
@@ -80,7 +80,6 @@ else
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapUserEndpoints();
 app.MapMeEndpoints();
 app.MapEventEndpoints();
 app.MapLocationEndpoints();

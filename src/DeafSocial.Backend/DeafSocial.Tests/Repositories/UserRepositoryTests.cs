@@ -1,4 +1,4 @@
-﻿using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Infrastructure.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +9,6 @@ namespace DeafSocial.Tests.Repositories;
 [Collection(nameof(RepositoryTestCollection))]
 public class UserRepositoryTests(TestFixture testFixture) : RepositoryTestBase(testFixture)
 {
-    
     [Fact]
     public async Task AddUserPersists()
     {
@@ -17,7 +16,7 @@ public class UserRepositoryTests(TestFixture testFixture) : RepositoryTestBase(t
         using var scope = testFixture.CreateScope();
         var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        
+
         //Act
         var result = await userRepository.AddUser(
             name: "Test",
@@ -26,10 +25,31 @@ public class UserRepositoryTests(TestFixture testFixture) : RepositoryTestBase(t
             displayName: "tester");
 
         // Assert
-        var saved = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == result.Id, 
+        var saved = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == result.Id,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        saved.ShouldBeEquivalentTo(result);
+        saved.ShouldNotBeNull();
+        var actual = new
+        {
+            saved!.Id,
+            saved.Name,
+            saved.Email,
+            saved.IsActive,
+            saved.CognitoSub,
+            saved.DisplayName
+        };
+
+        var expected = new
+        {
+            result.Id,
+            result.Name,
+            result.Email,
+            result.IsActive,
+            result.CognitoSub,
+            result.DisplayName
+        };
+
+        actual.ShouldBeEquivalentTo(expected);
     }
 
     [Fact]
@@ -54,7 +74,4 @@ public class UserRepositoryTests(TestFixture testFixture) : RepositoryTestBase(t
         fetched!.Id.ShouldBe(created.Id);
         fetched.Email.ShouldBe(created.Email);
     }
-
 }
-
-

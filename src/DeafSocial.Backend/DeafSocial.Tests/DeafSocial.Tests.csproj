@@ -16,6 +16,7 @@
     </PackageReference>
     <PackageReference Include="AutoFixture" />
     <PackageReference Include="AutoFixture.AutoMoq" />
+    <PackageReference Include="Aspire.Hosting.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="Testcontainers.PostgreSql" />
@@ -28,8 +29,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DeafSocial.Application\DeafSocial.Application.csproj" />
+    <ProjectReference Include="..\DeafSocial.API\DeafSocial.Api.csproj" />
+    <ProjectReference Include="..\DeafSocial.Backend.AppHost\DeafSocial.Backend.AppHost.csproj" />
     <ProjectReference Include="..\DeafSocial.Domain\DeafSocial.Domain.csproj" />
     <ProjectReference Include="..\DeafSocial.Infrastructure\DeafSocial.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,7 +44,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Endpoints\" />
     <Folder Include="Handlers\" />
   </ItemGroup>
 

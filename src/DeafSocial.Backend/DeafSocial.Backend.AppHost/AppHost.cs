@@ -11,10 +11,16 @@ var db = builder.AddPostgres("appdb")
 
 var appDb = db.AddDatabase("Postgres");
 
-builder.AddProject<Projects.DeafSocial_Api>("api")
+var api = builder.AddProject<Projects.DeafSocial_Api>("api")
     .WithReference(appDb)
     .WithEnvironment("ExternalApi__GooglePlacesBaseUrl", wiremock.GetEndpoint("http"))
     .WithEnvironment("ExternalApi__GooglePlacesApiKey", "wiremock-dev-key")
     .WithHttpHealthCheck("/health");
+
+var authMode = builder.Configuration["Auth:Mode"];
+if (!string.IsNullOrWhiteSpace(authMode))
+{
+    api = api.WithEnvironment("Auth__Mode", authMode);
+}
 
 builder.Build().Run();

@@ -22,16 +22,14 @@ export default function Home() {
     const [startAfterText, setStartAfterText] = useState("");
     const [startBeforeText, setStartBeforeText] = useState("");
     const [viewPastEvents, setViewPastEvents] = useState(false);
+    const [onlyMyEvents, setOnlyMyEvents] = useState(false);
     const { isDark, toggleTheme } = useContext(ThemeContext);
     const theme = useTheme();
 
     useEffect(() => {
         (async () => {
-            if (mode !== "auth") return;
-
             const accessToken = await getValidAccessToken();
             if (!accessToken) {
-                setError("Session expired. Please sign in again.");
                 return;
             }
 
@@ -39,11 +37,13 @@ export default function Home() {
                 const data = await fetchMe();
                 setMe(data);
             } catch (e: any) {
-                console.log("Error getting access token", e);
-                setError(e?.message ?? "Failed to load /me");
+                console.log("Error loading /me", e);
+                if (mode === "auth" || onlyMyEvents) {
+                    setError(e?.message ?? "Failed to load /me");
+                }
             }
         })();
-    }, [mode]);
+    }, [mode, onlyMyEvents]);
 
     const displayName = me?.name ?? me?.email ?? "Guest";
 
@@ -99,7 +99,7 @@ export default function Home() {
         refetch: refetchEvents,
         error: eventsError,
     } = useQuery<EventListItem[], Error>({
-        queryKey: ["events", searchText, locationText, startAfterText, startBeforeText, viewPastEvents],
+        queryKey: ["events", searchText, locationText, startAfterText, startBeforeText, viewPastEvents, onlyMyEvents],
         queryFn: async () => {
             const parsedStartAfter = parseDateInput(startAfterText);
             const parsedStartBefore = parseDateInput(startBeforeText);
@@ -110,6 +110,7 @@ export default function Home() {
                 searchText: searchText.trim() || null,
                 startAfter: effectiveStartAfter ?? null,
                 startBefore: parsedStartBefore ?? null,
+                onlyMyEvents,
             });
 
             let items = (response?.events ?? []).map(mapEvent);
@@ -247,6 +248,11 @@ export default function Home() {
                     <View style={styles.toggleRow}>
                         <Text variant="bodyMedium">View past events</Text>
                         <Switch value={viewPastEvents} onValueChange={setViewPastEvents} />
+                    </View>
+
+                    <View style={styles.toggleRow}>
+                        <Text variant="bodyMedium">Only my events</Text>
+                        <Switch value={onlyMyEvents} onValueChange={setOnlyMyEvents} />
                     </View>
 
                     <View style={styles.filterActions}>

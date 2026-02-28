@@ -16,7 +16,8 @@ public sealed record CreateEventData(
     string[]? Tags,
     string AccessibilityInformation,
     Location Location,
-    string Timezone);
+    string Timezone,
+    Guid? SourceEventId = null);
 
 public sealed record SearchEventsData(
     double? Latitude,
@@ -27,13 +28,29 @@ public sealed record SearchEventsData(
     string[]? Tags,
     string? SearchText,
     int Page,
-    int PageSize);
+    int PageSize,
+    Guid? OrganiserUserId = null);
+
+public sealed record CloneEventData(
+    Guid SourceEventId,
+    Guid OrganiserUserId,
+    DateTimeOffset StartAtUtc,
+    string? Title = null,
+    string? Description = null,
+    TimeSpan? Duration = null,
+    int? MaxCapacity = null,
+    string[]? Tags = null,
+    string? AccessibilityInformation = null,
+    Location? Location = null,
+    string? Timezone = null);
 
 public interface IEventRepository
 {
     Task<Event?> GetById(Guid eventId);
 
     Task<Event> CreateEvent(CreateEventData data);
+
+    Task<Event?> CloneEvent(CloneEventData data);
 
     Task<SearchEventsResult> SearchEvents(SearchEventsData data);
 }

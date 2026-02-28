@@ -58,6 +58,10 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organiser_user_id");
 
+                    b.Property<Guid?>("SourceEventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_event_id");
+
                     b.Property<DateTimeOffset>("StartAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_at_utc");
@@ -83,6 +87,9 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
 
                     b.HasIndex("OrganiserUserId")
                         .HasDatabaseName("ix_events_organiser_user_id");
+
+                    b.HasIndex("SourceEventId")
+                        .HasDatabaseName("ix_events_source_event_id");
 
                     b.HasIndex("StartAtUtc")
                         .HasDatabaseName("ix_events_start_at_utc");

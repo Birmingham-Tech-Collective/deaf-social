@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import * as Crypto from "expo-crypto";
@@ -59,6 +59,7 @@ export default function CreateEvent() {
     const [loadingDetails, setLoadingDetails] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const deferredLocationQuery = useDeferredValue(locationQuery);
 
     const locationName = useMemo(() => {
         if (selectedLocation?.name) return selectedLocation.name;
@@ -74,7 +75,7 @@ export default function CreateEvent() {
 
         if (!locationModalOpen) return;
 
-        const trimmed = locationQuery.trim();
+        const trimmed = deferredLocationQuery.trim();
         if (trimmed.length < 3) {
             setLocationResults([]);
             return;
@@ -93,7 +94,7 @@ export default function CreateEvent() {
         }, 350);
 
         return () => clearTimeout(handle);
-    }, [locationQuery, locationType, sessionToken]);
+    }, [deferredLocationQuery, locationType, sessionToken, locationModalOpen]);
 
     const onSelectPlace = async (prediction: PlacePrediction) => {
         try {
@@ -133,6 +134,7 @@ export default function CreateEvent() {
     const openAndroidDateTimePicker = async () => {
         if (!DateTimePickerAndroid) return;
         const current = startAt ?? new Date();
+        let selectedDate = current;
         await new Promise<void>((resolve) => {
             DateTimePickerAndroid.open({
                 value: current,
@@ -141,7 +143,9 @@ export default function CreateEvent() {
                     if (date) {
                         const next = new Date(date);
                         next.setHours(current.getHours(), current.getMinutes(), 0, 0);
+                        selectedDate = next;
                         setStartAt(next);
+                        setStartAtText(next.toISOString().slice(0, 16));
                     }
                     resolve();
                 },
@@ -149,13 +153,15 @@ export default function CreateEvent() {
         });
         await new Promise<void>((resolve) => {
             DateTimePickerAndroid.open({
-                value: startAt ?? current,
+                value: selectedDate,
                 mode: "time",
                 onChange: (_, time) => {
                     if (time) {
-                        const next = new Date(startAt ?? current);
+                        const next = new Date(selectedDate);
                         next.setHours(time.getHours(), time.getMinutes(), 0, 0);
+                        selectedDate = next;
                         setStartAt(next);
+                        setStartAtText(next.toISOString().slice(0, 16));
                     }
                     resolve();
                 },

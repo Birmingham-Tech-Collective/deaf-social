@@ -49,6 +49,7 @@ export type SearchEventsRequest = {
     startBefore?: string | null;
     tags?: string[] | null;
     searchText?: string | null;
+    onlyMyEvents?: boolean;
     page?: number;
     pageSize?: number;
 };
@@ -70,9 +71,22 @@ export type CreateEventRequest = {
     timezone?: string | null;
 };
 
+export type CloneEventRequest = {
+    startAtUtc: string;
+    title?: string | null;
+    description?: string | null;
+    duration?: string | null;
+    maxCapacity?: number | null;
+    tags?: string[] | null;
+    accessibilityInformation?: string | null;
+    location?: EventLocation | null;
+    timezone?: string | null;
+};
+
 export async function searchEvents(request: SearchEventsRequest = {}): Promise<SearchEventsResponse> {
     return apiFetch<SearchEventsResponse>("/events/search", {
         method: "POST",
+        auth: request.onlyMyEvents ? "required" : "optional",
         body: request,
     });
 }
@@ -85,6 +99,14 @@ export async function getEvent(eventId: string): Promise<EventDetailResponse> {
 
 export async function createEvent(request: CreateEventRequest): Promise<string> {
     return apiFetch<string>("/events", {
+        method: "POST",
+        auth: "required",
+        body: request,
+    });
+}
+
+export async function cloneEvent(eventId: string, request: CloneEventRequest): Promise<string> {
+    return apiFetch<string>(`/events/${eventId}/clone`, {
         method: "POST",
         auth: "required",
         body: request,

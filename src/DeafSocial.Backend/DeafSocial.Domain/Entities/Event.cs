@@ -3,6 +3,7 @@
 public class Event 
 { 
     public Guid Id { get; set; } 
+    public Guid? SourceEventId { get; set; }
     public Guid OrganiserUserId { get; set; } 
     public string Title { get; set; } = ""; 
     public string? Description { get; set; } 

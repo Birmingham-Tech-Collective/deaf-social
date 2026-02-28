@@ -1,14 +1,18 @@
+using AutoFixture;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Infrastructure.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using DeafSocial.Tests.Support;
 
 namespace DeafSocial.Tests.Repositories;
 
 [Collection(nameof(RepositoryTestCollection))]
 public class UserRepositoryTests(TestFixture testFixture) : RepositoryTestBase(testFixture)
 {
+    private readonly IFixture _fixture = TestFixtureFactory.Create();
+
     [Fact]
     public async Task AddUserPersists()
     {
@@ -16,13 +20,14 @@ public class UserRepositoryTests(TestFixture testFixture) : RepositoryTestBase(t
         using var scope = testFixture.CreateScope();
         var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = _fixture.CreatePersistedUser();
 
         //Act
         var result = await userRepository.AddUser(
-            name: "Test",
-            email: "email@gmail.com",
-            sub: Guid.NewGuid(),
-            displayName: "tester");
+            name: user.Name,
+            email: user.Email,
+            sub: user.CognitoSub,
+            displayName: user.DisplayName);
 
         // Assert
         var saved = await dbContext.Users.FirstOrDefaultAsync(x => x.Id == result.Id,
@@ -58,16 +63,16 @@ public class UserRepositoryTests(TestFixture testFixture) : RepositoryTestBase(t
         // Arrange
         using var scope = testFixture.CreateScope();
         var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
-        var sub = Guid.NewGuid();
+        var user = _fixture.CreatePersistedUser();
 
         var created = await userRepository.AddUser(
-            name: "Test",
-            email: "email2@gmail.com",
-            sub: sub,
-            displayName: "tester");
+            name: user.Name,
+            email: user.Email,
+            sub: user.CognitoSub,
+            displayName: user.DisplayName);
 
         // Act
-        var fetched = await userRepository.GetByCognitoSub(sub);
+        var fetched = await userRepository.GetByCognitoSub(user.CognitoSub);
 
         // Assert
         fetched.ShouldNotBeNull();

@@ -37,6 +37,14 @@ public static class EventEndpoints
         .WithName("SearchEvents")
         .Produces<SearchEvents.Response>();
 
+        group.MapPost("/{eventId:guid}/clone", CloneEvent)
+        .RequireAuthorization()
+        .WithName("CloneEvent")
+        .Produces<Guid>(201)
+        .Produces(401)
+        .Produces(403)
+        .Produces(404);
+
         group.MapPost("/{eventId:guid}/bookings", BookEvent)
         .RequireAuthorization()
         .WithName("BookEvent")
@@ -64,10 +72,21 @@ public static class EventEndpoints
 
     private static async Task<Microsoft.AspNetCore.Http.IResult> SearchEvents(
         [FromBody] SearchEvents.SearchEventsRequest request,
+        [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender) 
     {
-        var result = await sender.Send(new SearchEvents.Command(request));
+        var result = await sender.Send(new SearchEvents.Command(request, currentUser));
         return result.ToHttpResult();
+    }
+
+    private static async Task<Microsoft.AspNetCore.Http.IResult> CloneEvent(
+        Guid eventId,
+        [FromBody] DeafSocial.Application.Events.CloneEvent.CloneEventRequest request,
+        [FromServices] CurrentUser currentUser,
+        [FromServices] ISender sender)
+    {
+        var result = await sender.Send(new DeafSocial.Application.Events.CloneEvent.Command(eventId, request, currentUser));
+        return result.ToHttpResult(x => $"/events/{x}");
     }
 
     private static async Task<Microsoft.AspNetCore.Http.IResult> GetEvent(

@@ -1,4 +1,5 @@
 using DeafSocial.Application.Events;
+using DeafSocial.Api.Auth;
 using Shouldly;
 using System.Net;
 using System.Net.Http.Json;
@@ -65,6 +66,58 @@ public class EventEndpointTests(AppHostFixture fixture)
         cancelResponse.IsSuccessStatusCode.ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task Events_CloneForOrganiser_ReturnsCreated()
+    {
+        var (eventId, title) = await CreateEventAsync();
+        var cloneStart = DateTimeOffset.UtcNow.AddDays(10);
+
+        var response = await fixture.ApiClient.PostAsJsonAsync(
+            $"/events/{eventId}/clone",
+            new
+            {
+                startAtUtc = cloneStart,
+                title = $"{title} Clone"
+            },
+            TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var searchResponse = await fixture.ApiClient.PostAsJsonAsync(
+            "/events/search",
+            new { searchText = $"{title} Clone", page = 1, pageSize = 20, onlyMyEvents = true },
+            TestContext.Current.CancellationToken);
+
+        searchResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var payload = await searchResponse.Content.ReadFromJsonAsync<SearchEvents.Response>(TestContext.Current.CancellationToken);
+        payload.ShouldNotBeNull();
+        payload!.Events.ShouldContain(x => x.Title == $"{title} Clone");
+    }
+
+    [Fact]
+    public async Task Events_SearchOnlyMyEvents_ReturnsOnlyCurrentUsersEvents()
+    {
+        await UseTestUserAsync(AppHostFixture.TestUserSub);
+        var (_, ownTitle) = await CreateEventAsync();
+
+        var otherUserSub = Guid.NewGuid();
+        await UseTestUserAsync(otherUserSub);
+        var (_, otherTitle) = await CreateEventAsync();
+
+        await UseTestUserAsync(AppHostFixture.TestUserSub);
+
+        var response = await fixture.ApiClient.PostAsJsonAsync(
+            "/events/search",
+            new { onlyMyEvents = true, page = 1, pageSize = 20 },
+            TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var payload = await response.Content.ReadFromJsonAsync<SearchEvents.Response>(TestContext.Current.CancellationToken);
+        payload.ShouldNotBeNull();
+        payload!.Events.Select(x => x.Title).ShouldContain(ownTitle);
+        payload.Events.Select(x => x.Title).ShouldNotContain(otherTitle);
+    }
+
     private async Task<(Guid EventId, string Title)> CreateEventAsync()
     {
         var title = $"Endpoint Event {Guid.NewGuid():N}";
@@ -107,5 +160,14 @@ public class EventEndpointTests(AppHostFixture fixture)
         createdEvent.ShouldNotBeNull();
 
         return (createdEvent!.Id, title);
+    }
+
+    private async Task UseTestUserAsync(Guid sub)
+    {
+        fixture.ApiClient.DefaultRequestHeaders.Remove(TestAuthHandler.SubHeader);
+        fixture.ApiClient.DefaultRequestHeaders.Add(TestAuthHandler.SubHeader, sub.ToString());
+
+        var meResponse = await fixture.ApiClient.GetAsync("/me", TestContext.Current.CancellationToken);
+        meResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 }

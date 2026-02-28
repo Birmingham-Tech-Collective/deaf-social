@@ -1,13 +1,12 @@
 using Ardalis.Result;
 using AutoFixture;
-using AutoFixture.AutoMoq;
 using DeafSocial.Application.Events;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using Moq;
-using NetTopologySuite.Geometries;
 using Shouldly;
+using DeafSocial.Tests.Support;
 
 namespace DeafSocial.Tests.Handlers;
 
@@ -19,12 +18,7 @@ public class CreateEventTests
 
     public CreateEventTests()
     {
-        _fixture = new Fixture().Customize(new AutoMoqCustomization { ConfigureMembers = true });
-        _fixture.Behaviors.OfType<ThrowingRecursionBehavior>().ToList()
-            .ForEach(b => _fixture.Behaviors.Remove(b));
-        _fixture.Behaviors.Add(new OmitOnRecursionBehavior());
-        _fixture.Customize<Coordinate>(_ => _.FromFactory(() => new Coordinate(0, 0)));
-        _fixture.Customize<Point>(_ => _.FromFactory(() => new Point(0, 0) { SRID = 4326 }));
+        _fixture = TestFixtureFactory.CreateAutoMoq();
         _repository = _fixture.Freeze<Mock<IEventRepository>>();
         _sut = _fixture.Create<CreateEvent.Handler>();
     }

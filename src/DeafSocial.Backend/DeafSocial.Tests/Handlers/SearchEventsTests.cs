@@ -1,11 +1,11 @@
 using Ardalis.Result;
 using AutoFixture;
-using AutoFixture.AutoMoq;
 using DeafSocial.Application.Events;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
+using DeafSocial.Domain.Models;
+using DeafSocial.Tests.Support;
 using Moq;
-using NetTopologySuite.Geometries;
 using Shouldly;
 
 namespace DeafSocial.Tests.Handlers;
@@ -18,12 +18,7 @@ public class SearchEventsTests
 
     public SearchEventsTests()
     {
-        _fixture = new Fixture().Customize(new AutoMoqCustomization { ConfigureMembers = true });
-        _fixture.Behaviors.OfType<ThrowingRecursionBehavior>().ToList()
-            .ForEach(b => _fixture.Behaviors.Remove(b));
-        _fixture.Behaviors.Add(new OmitOnRecursionBehavior());
-        _fixture.Customize<Coordinate>(_ => _.FromFactory(() => new Coordinate(0, 0)));
-        _fixture.Customize<Point>(_ => _.FromFactory(() => new Point(0, 0) { SRID = 4326 }));
+        _fixture = TestFixtureFactory.CreateAutoMoq();
         _eventRepository = _fixture.Freeze<Mock<IEventRepository>>();
         _sut = _fixture.Create<SearchEvents.Handler>();
     }
@@ -40,9 +35,13 @@ public class SearchEventsTests
         _eventRepository.Setup(repo => repo.SearchEvents(It.IsAny<SearchEventsData>()))
             .Callback<SearchEventsData>(data => captured = data)
             .ReturnsAsync(new SearchEventsResult(Array.Empty<Event>(), 0));
+        var currentUser = _fixture.Build<CurrentUser>()
+            .With(user => user.IsAuthenticated, true)
+            .With(user => user.UserId, Guid.NewGuid())
+            .Create();
 
         var result = await _sut.Handle(
-            new SearchEvents.Command(request),
+            new SearchEvents.Command(request, currentUser),
             CancellationToken.None);
 
         result.Status.ShouldBe(ResultStatus.Ok);
@@ -52,5 +51,47 @@ public class SearchEventsTests
         captured.ShouldNotBeNull();
         captured!.Page.ShouldBe(1);
         captured.PageSize.ShouldBe(100);
+    }
+
+    [Fact]
+    public async Task Handle_WhenOnlyMyEventsAndUserNotAuthenticated_ReturnsUnauthorized()
+    {
+        var request = _fixture.Build<SearchEvents.SearchEventsRequest>()
+            .With(r => r.OnlyMyEvents, true)
+            .Create();
+        var currentUser = _fixture.Build<CurrentUser>()
+            .With(user => user.IsAuthenticated, false)
+            .Create();
+
+        var result = await _sut.Handle(
+            new SearchEvents.Command(request, currentUser),
+            CancellationToken.None);
+
+        result.Status.ShouldBe(ResultStatus.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Handle_WhenOnlyMyEvents_PassesCurrentUserIdToRepository()
+    {
+        var currentUser = _fixture.Build<CurrentUser>()
+            .With(user => user.IsAuthenticated, true)
+            .With(user => user.UserId, Guid.NewGuid())
+            .Create();
+        var request = _fixture.Build<SearchEvents.SearchEventsRequest>()
+            .With(r => r.OnlyMyEvents, true)
+            .Create();
+        SearchEventsData? captured = null;
+
+        _eventRepository.Setup(repo => repo.SearchEvents(It.IsAny<SearchEventsData>()))
+            .Callback<SearchEventsData>(data => captured = data)
+            .ReturnsAsync(new SearchEventsResult(Array.Empty<Event>(), 0));
+
+        var result = await _sut.Handle(
+            new SearchEvents.Command(request, currentUser),
+            CancellationToken.None);
+
+        result.Status.ShouldBe(ResultStatus.Ok);
+        captured.ShouldNotBeNull();
+        captured!.OrganiserUserId.ShouldBe(currentUser.UserId);
     }
 }

@@ -26,6 +26,7 @@ internal class EventRepository : IEventRepository
         var evt = new Event
         {
             Id = Guid.NewGuid(),
+            SourceEventId = data.SourceEventId,
             OrganiserUserId = data.OrganiserUserId,
             Title = data.Title,
             Description = data.Description,
@@ -43,6 +44,43 @@ internal class EventRepository : IEventRepository
         await _dbContext.SaveChangesAsync();
 
         // Load the organiser relationship
+        await _dbContext.Entry(evt)
+            .Reference(e => e.Organiser)
+            .LoadAsync();
+
+        return saved.Entity;
+    }
+
+    public async Task<Event?> CloneEvent(CloneEventData data)
+    {
+        var source = await _dbContext.Events
+            .Include(e => e.Organiser)
+            .FirstOrDefaultAsync(e => e.Id == data.SourceEventId);
+        if (source is null)
+        {
+            return null;
+        }
+
+        var evt = new Event
+        {
+            Id = Guid.NewGuid(),
+            SourceEventId = source.Id,
+            OrganiserUserId = data.OrganiserUserId,
+            Title = data.Title ?? source.Title,
+            Description = data.Description ?? source.Description,
+            StartAtUtc = data.StartAtUtc,
+            Duration = data.Duration ?? source.Duration,
+            MaxCapacity = data.MaxCapacity ?? source.MaxCapacity,
+            Tags = data.Tags ?? source.Tags,
+            AccessibilityInformation = data.AccessibilityInformation ?? source.AccessibilityInformation,
+            GuestCount = 0,
+            Timezone = data.Timezone ?? source.Timezone,
+            Location = CloneLocation(data.Location ?? source.Location)
+        };
+
+        var saved = await _dbContext.Events.AddAsync(evt);
+        await _dbContext.SaveChangesAsync();
+
         await _dbContext.Entry(evt)
             .Reference(e => e.Organiser)
             .LoadAsync();
@@ -78,6 +116,11 @@ internal class EventRepository : IEventRepository
             query = query.Where(e => e.StartAtUtc <= data.StartBefore.Value);
         }
 
+        if (data.OrganiserUserId.HasValue)
+        {
+            query = query.Where(e => e.OrganiserUserId == data.OrganiserUserId.Value);
+        }
+
         // Tags filtering (PostgreSQL array contains)
         if (data.Tags != null && data.Tags.Length > 0)
         {
@@ -107,5 +150,21 @@ internal class EventRepository : IEventRepository
             .ToListAsync();
 
         return new SearchEventsResult(events, totalCount);
+    }
+
+    private static Domain.Entities.Location CloneLocation(Domain.Entities.Location source)
+    {
+        return new Domain.Entities.Location
+        {
+            LocationType = source.LocationType,
+            LocationName = source.LocationName,
+            LocationDescription = source.LocationDescription,
+            PlaceId = source.PlaceId,
+            OnlineUrl = source.OnlineUrl,
+            Postcode = source.Postcode,
+            Coordinates = source.Coordinates is null
+                ? null
+                : (Point)source.Coordinates.Copy()
+        };
     }
 }

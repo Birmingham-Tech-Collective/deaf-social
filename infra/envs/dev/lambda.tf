@@ -27,27 +27,23 @@ resource "aws_iam_role_policy_attachment" "lambda_vpc_access" {
 }
 
 
-# Allow Lambda to read exactly your DB secret
-resource "aws_iam_policy" "lambda_read_db_secret" {
-  name = "${local.name_prefix}-lambda-read-db-secret"
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "secretsmanager:GetSecretValue",
-        "secretsmanager:DescribeSecret"
-      ]
-      Resource = "${aws_secretsmanager_secret.db.arn}*"
-    }]
-  })
-}
-
-resource "aws_iam_role_policy_attachment" "lambda_read_db_secret_attach" {
-  role       = aws_iam_role.api_lambda.name
-  policy_arn = aws_iam_policy.lambda_read_db_secret.arn
-}
+# Allow Lambda to read exactly your DB secret — commented out (no DB secret)
+# Restore when RDS/Secrets Manager is uncommented in main.tf.
+# resource "aws_iam_policy" "lambda_read_db_secret" {
+#   name = "${local.name_prefix}-lambda-read-db-secret"
+#   policy = jsonencode({
+#     Version = "2012-10-17"
+#     Statement = [{
+#       Effect = "Allow"
+#       Action = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+#       Resource = "${aws_secretsmanager_secret.db.arn}*"
+#     }]
+#   })
+# }
+# resource "aws_iam_role_policy_attachment" "lambda_read_db_secret_attach" {
+#   role       = aws_iam_role.api_lambda.name
+#   policy_arn = aws_iam_policy.lambda_read_db_secret.arn
+# }
 
 # ----------------------------
 # Lambda function (placeholder)
@@ -74,10 +70,10 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
-      ASPNETCORE_ENVIRONMENT   = "Production"
-      AwsSettings__DbSecretArn = aws_secretsmanager_secret.db.arn
-      Auth__Issuer             = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.user_pool.id}"
-      Auth__Audience           = aws_cognito_user_pool_client.mobile.id
+      ASPNETCORE_ENVIRONMENT = "Production"
+      # AwsSettings__DbSecretArn = aws_secretsmanager_secret.db.arn # commented out — no DB
+      Auth__Issuer   = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.user_pool.id}"
+      Auth__Audience = aws_cognito_user_pool_client.mobile.id
     }
   }
 }

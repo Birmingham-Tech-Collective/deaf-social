@@ -117,3 +117,4 @@ src/api/DeafSocial/.vs/DeafSocial.slnx/copilot-chat
 src/api/DeafSocial/.vs
 /infra/envs/dev/dev.auto.tfvars
 src/DeafSocial.Backend/.vs
+.claude/settings.local.json

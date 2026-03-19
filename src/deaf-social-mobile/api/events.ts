@@ -11,6 +11,13 @@ export type EventLocation = {
     longitude?: number | null;
 };
 
+export type EventImageDto = {
+    id: string;
+    url: string;
+    isCover: boolean;
+    sortOrder: number;
+};
+
 export type EventDto = {
     id: string;
     organiserUserId: string;
@@ -25,6 +32,8 @@ export type EventDto = {
     guestCount: number;
     location: EventLocation;
     timezone: string;
+    images: EventImageDto[];
+    coverImageUrl?: string | null;
 };
 
 export type EventDetailResponse = {
@@ -138,4 +147,43 @@ export async function getEventAttendees(
         auth: "required",
     });
     return data.attendees;
+}
+
+export type PresignResponse = {
+    intentId: string;
+    uploadUrl: string;
+    publicUrl: string;
+    expiresInSeconds: number;
+};
+
+export type FinalizeImageResponse = {
+    id: string;
+    eventId: string;
+    url: string;
+    isCover: boolean;
+    sortOrder: number;
+};
+
+export async function presignEventImage(
+    eventId: string,
+    fileName: string,
+    contentType: string,
+    fileSizeBytes: number
+): Promise<PresignResponse> {
+    return apiFetch<PresignResponse>(`/events/${eventId}/images/presign`, {
+        method: "POST",
+        auth: "required",
+        body: { fileName, contentType, fileSizeBytes },
+    });
+}
+
+export async function finalizeEventImage(
+    eventId: string,
+    intentId: string
+): Promise<FinalizeImageResponse> {
+    return apiFetch<FinalizeImageResponse>(`/events/${eventId}/images`, {
+        method: "POST",
+        auth: "required",
+        body: { intentId },
+    });
 }

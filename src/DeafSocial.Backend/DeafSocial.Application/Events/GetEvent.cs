@@ -28,7 +28,15 @@ public static class GetEvent
         string AccessibilityInformation,
         int GuestCount,
         LocationDto Location,
-        string Timezone);
+        string Timezone,
+        IEnumerable<EventImageDto> Images,
+        string? CoverImageUrl);
+
+    public sealed record EventImageDto(
+        Guid Id,
+        string Url,
+        bool IsCover,
+        int SortOrder);
 
     public sealed record LocationDto(
         LocationType LocationType,
@@ -64,6 +72,10 @@ public static class GetEvent
                 }
             }
 
+            var imageDtos = evt.Images
+                .Select(i => new EventImageDto(i.Id, i.Url, i.IsCover, i.SortOrder))
+                .ToList();
+
             var dto = new EventDto(
                 evt.Id,
                 evt.OrganiserUserId,
@@ -85,7 +97,9 @@ public static class GetEvent
                     evt.Location.Postcode,
                     evt.Location.Coordinates?.Y,
                     evt.Location.Coordinates?.X),
-                evt.Timezone);
+                evt.Timezone,
+                imageDtos,
+                imageDtos.FirstOrDefault(i => i.IsCover)?.Url ?? imageDtos.FirstOrDefault()?.Url);
 
             return Result.Success(new Response(dto, isOrganiser, isGoing));
         }

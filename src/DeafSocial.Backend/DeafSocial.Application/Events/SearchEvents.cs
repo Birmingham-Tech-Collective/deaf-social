@@ -44,7 +44,8 @@ public static class SearchEvents
         string AccessibilityInformation,
         int GuestCount,
         LocationDto Location,
-        string Timezone);
+        string Timezone,
+        string? CoverImageUrl);
 
     public sealed record LocationDto(
         LocationType LocationType,
@@ -85,28 +86,33 @@ public static class SearchEvents
                 pageSize,
                 request.OnlyMyEvents ? command.CurrentUser.UserId : null));
 
-            var eventDtos = result.Events.Select(e => new EventDto(
-                e.Id,
-                e.OrganiserUserId,
-                e.Organiser.Name,
-                e.Title,
-                e.Description,
-                e.StartAtUtc,
-                e.Duration,
-                e.MaxCapacity,
-                e.Tags,
-                e.AccessibilityInformation,
-                e.GuestCount,
-                new LocationDto(
-                    e.Location.LocationType,
-                    e.Location.LocationName,
-                    e.Location.LocationDescription,
-                    e.Location.PlaceId,
-                    e.Location.OnlineUrl,
-                    e.Location.Postcode,
-                    e.Location.Coordinates?.Y,
-                    e.Location.Coordinates?.X),
-                e.Timezone));
+            var eventDtos = result.Events.Select(e =>
+            {
+                var cover = e.Images.FirstOrDefault(i => i.IsCover) ?? e.Images.FirstOrDefault();
+                return new EventDto(
+                    e.Id,
+                    e.OrganiserUserId,
+                    e.Organiser.Name,
+                    e.Title,
+                    e.Description,
+                    e.StartAtUtc,
+                    e.Duration,
+                    e.MaxCapacity,
+                    e.Tags,
+                    e.AccessibilityInformation,
+                    e.GuestCount,
+                    new LocationDto(
+                        e.Location.LocationType,
+                        e.Location.LocationName,
+                        e.Location.LocationDescription,
+                        e.Location.PlaceId,
+                        e.Location.OnlineUrl,
+                        e.Location.Postcode,
+                        e.Location.Coordinates?.Y,
+                        e.Location.Coordinates?.X),
+                    e.Timezone,
+                    cover?.Url);
+            });
 
             var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
 

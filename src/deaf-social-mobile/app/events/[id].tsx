@@ -1,6 +1,6 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useState } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Image, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Card, Modal, Portal, Text, TextInput, useTheme } from "react-native-paper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
@@ -183,7 +183,15 @@ export default function EventDetails() {
                 {event && (
                     <>
                         <Card mode="elevated">
-                            <View style={[styles.cover, { backgroundColor: theme.colors.tertiary }]} />
+                            {event.coverImageUrl ? (
+                                <Image
+                                    source={{ uri: event.coverImageUrl }}
+                                    style={styles.cover}
+                                    resizeMode="cover"
+                                />
+                            ) : (
+                                <View style={[styles.cover, { backgroundColor: theme.colors.tertiary }]} />
+                            )}
                             <Card.Content style={styles.cardContent}>
                                 <Text variant="bodyMedium">
                                     {new Date(event.startAtUtc).toLocaleString()}

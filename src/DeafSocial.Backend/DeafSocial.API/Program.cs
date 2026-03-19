@@ -3,9 +3,11 @@ using DeafSocial.Api.Endpoints;
 using DeafSocial.Api.Middleware;
 using DeafSocial.Application.Events;
 using DeafSocial.Domain;
+using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Infrastructure.Aws;
 using DeafSocial.Infrastructure.Development;
 using DeafSocial.Infrastructure.ExternalApi;
+using DeafSocial.Infrastructure.MediaStorage;
 using DeafSocial.Infrastructure.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -49,6 +51,7 @@ else
 builder.Services.AddDomain();
 builder.Services.AddExternalApis(builder.Configuration);
 builder.Services.AddPostgresModule(builder.Configuration);
+builder.Services.AddMediaStorageModule(builder.Configuration);
 
 builder.Services.AddAuth(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
@@ -82,6 +85,7 @@ app.UseAuthorization();
 
 app.MapMeEndpoints();
 app.MapEventEndpoints();
+app.MapEventImageEndpoints();
 app.MapLocationEndpoints();
 
 app.UseMiddleware<UserMiddleware>();
@@ -98,6 +102,16 @@ app.MapDefaultEndpoints();
 using var scope = app.Services.CreateScope();
 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 await db.Database.MigrateAsync();
+
+try
+{
+    var imageStorage = scope.ServiceProvider.GetRequiredService<IEventImageStorageService>();
+    await imageStorage.EnsureBucketExistsAsync();
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "Media storage bucket could not be initialised. Image uploads will not work until storage is configured.");
+}
 
 if (app.Environment.IsDevelopment())
 {

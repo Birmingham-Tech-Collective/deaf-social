@@ -1,12 +1,64 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import * as Crypto from "expo-crypto";
-import { createEvent } from "@/api/events";
+import * as ImagePicker from "expo-image-picker";
+import { createEvent, finalizeEventImage, presignEventImage } from "@/api/events";
 import { fetchPlaceDetails, PlaceDetails, PlacePrediction, searchPlaces } from "@/api/places";
 import { getValidAccessToken } from "@/auth/auth";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
+
+const MAX_IMAGES = 3;
+
+async function uploadImage(
+    eventId: string,
+    asset: ImagePicker.ImagePickerAsset
+): Promise<void> {
+    const fileName = asset.fileName ?? `image-${Date.now()}.jpg`;
+    const contentType = asset.mimeType ?? "image/jpeg";
+    const fileSizeBytes = asset.fileSize ?? 0;
+
+    const { intentId, uploadUrl } = await presignEventImage(eventId, fileName, contentType, fileSizeBytes);
+
+    const response = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": contentType },
+        body: await fetch(asset.uri).then((r) => r.blob()),
+    });
+
+    if (!response.ok) {
+        throw new Error(`Upload failed with status ${response.status}`);
+    }
+
+    await finalizeEventImage(eventId, intentId);
+}
+
+async function uploadImagesParallel(
+    eventId: string,
+    assets: ImagePicker.ImagePickerAsset[]
+): Promise<{ succeeded: number; failed: number }> {
+    const CONCURRENCY = 2;
+    let succeeded = 0;
+    let failed = 0;
+    const queue = [...assets];
+
+    async function runWorker() {
+        while (queue.length > 0) {
+            const asset = queue.shift()!;
+            try {
+                await uploadImage(eventId, asset);
+                succeeded++;
+            } catch {
+                failed++;
+            }
+        }
+    }
+
+    const workers = Array.from({ length: Math.min(CONCURRENCY, assets.length) }, runWorker);
+    await Promise.all(workers);
+    return { succeeded, failed };
+}
 
 type LocationType = 0 | 1;
 
@@ -57,7 +109,9 @@ export default function CreateEvent() {
     const [sessionToken, setSessionToken] = useState(() => Crypto.randomUUID());
     const [loadingPlaces, setLoadingPlaces] = useState(false);
     const [loadingDetails, setLoadingDetails] = useState(false);
+    const [selectedImages, setSelectedImages] = useState<ImagePicker.ImagePickerAsset[]>([]);
     const [submitting, setSubmitting] = useState(false);
+    const [imageUploadWarning, setImageUploadWarning] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const deferredLocationQuery = useDeferredValue(locationQuery);
 
@@ -169,8 +223,25 @@ export default function CreateEvent() {
         });
     };
 
+    const pickImages = async () => {
+        const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            allowsMultipleSelection: true,
+            selectionLimit: MAX_IMAGES - selectedImages.length,
+            quality: 0.8,
+        });
+        if (!result.canceled) {
+            setSelectedImages((prev) => [...prev, ...result.assets].slice(0, MAX_IMAGES));
+        }
+    };
+
+    const removeImage = (index: number) => {
+        setSelectedImages((prev) => prev.filter((_, i) => i !== index));
+    };
+
     const onSubmit = async () => {
         setError(null);
+        setImageUploadWarning(null);
         const validationError = validateForm();
         if (validationError) {
             setError(validationError);
@@ -224,7 +295,17 @@ export default function CreateEvent() {
 
         try {
             setSubmitting(true);
-            await createEvent(request);
+            const eventId = await createEvent(request);
+
+            if (selectedImages.length > 0) {
+                const { failed } = await uploadImagesParallel(eventId, selectedImages);
+                if (failed > 0) {
+                    setImageUploadWarning(
+                        `${failed} image${failed > 1 ? "s" : ""} failed to upload. The event was created successfully.`
+                    );
+                }
+            }
+
             await queryClient.invalidateQueries({ queryKey: ["events"] });
             router.replace("/home");
         } catch (e: any) {
@@ -387,6 +468,36 @@ export default function CreateEvent() {
                     />
                 )}
 
+                <View style={styles.imagesSection}>
+                    <Text variant="labelLarge">Images (optional, up to {MAX_IMAGES})</Text>
+                    {selectedImages.length > 0 && (
+                        <View style={styles.imageRow}>
+                            {selectedImages.map((asset, index) => (
+                                <View key={asset.uri} style={styles.imageThumbWrapper}>
+                                    <Image source={{ uri: asset.uri }} style={styles.imageThumb} />
+                                    <Button
+                                        mode="text"
+                                        compact
+                                        onPress={() => removeImage(index)}
+                                    >
+                                        Remove
+                                    </Button>
+                                </View>
+                            ))}
+                        </View>
+                    )}
+                    {selectedImages.length < MAX_IMAGES && (
+                        <Button mode="outlined" onPress={pickImages} icon="image-plus">
+                            {selectedImages.length === 0 ? "Add images" : "Add more"}
+                        </Button>
+                    )}
+                    {imageUploadWarning && (
+                        <Text style={[styles.errorText, { color: theme.colors.error }]}>
+                            {imageUploadWarning}
+                        </Text>
+                    )}
+                </View>
+
                 <Button
                     mode="contained"
                     onPress={onSubmit}
@@ -464,6 +575,23 @@ const styles = StyleSheet.create({
     },
     locationResults: {
         flexGrow: 0,
+    },
+    imagesSection: {
+        gap: 8,
+    },
+    imageRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+    },
+    imageThumbWrapper: {
+        alignItems: "center",
+        gap: 2,
+    },
+    imageThumb: {
+        width: 80,
+        height: 80,
+        borderRadius: 8,
     },
     dateTimeRow: {
         flexDirection: "row",

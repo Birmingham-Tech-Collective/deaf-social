@@ -18,7 +18,7 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.22")
+                .HasAnnotation("ProductVersion", "10.0.2")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
@@ -66,7 +66,7 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("start_at_utc");
 
-                    b.Property<string[]>("Tags")
+                    b.PrimitiveCollection<string[]>("Tags")
                         .HasColumnType("text[]")
                         .HasColumnName("tags");
 
@@ -131,6 +131,122 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .HasDatabaseName("ix_event_bookings_user_id");
 
                     b.ToTable("event_bookings", (string)null);
+                });
+
+            modelBuilder.Entity("DeafSocial.Domain.Entities.EventImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<bool>("IsCover")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_cover");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("object_key");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_event_images");
+
+                    b.HasIndex("EventId", "SortOrder")
+                        .HasDatabaseName("ix_event_images_event_id_sort_order");
+
+                    b.ToTable("event_images", (string)null);
+                });
+
+            modelBuilder.Entity("DeafSocial.Domain.Entities.PendingImageUpload", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_utc");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTimeOffset>("ExpiresUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_utc");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("object_key");
+
+                    b.Property<string>("PublicUrl")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("public_url");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pending_image_uploads");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_pending_image_uploads_event_id");
+
+                    b.ToTable("pending_image_uploads", (string)null);
                 });
 
             modelBuilder.Entity("DeafSocial.Domain.Entities.User", b =>
@@ -208,11 +324,6 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                                 .HasColumnType("character varying(2000)")
                                 .HasColumnName("location_location_description");
 
-                            b1.Property<string>("PlaceId")
-                                .HasMaxLength(255)
-                                .HasColumnType("character varying(255)")
-                                .HasColumnName("location_place_id");
-
                             b1.Property<string>("LocationName")
                                 .IsRequired()
                                 .HasMaxLength(200)
@@ -229,6 +340,11 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                                 .HasMaxLength(2000)
                                 .HasColumnType("character varying(2000)")
                                 .HasColumnName("location_online_url");
+
+                            b1.Property<string>("PlaceId")
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("location_place_id");
 
                             b1.Property<string>("Postcode")
                                 .HasMaxLength(16)
@@ -276,9 +392,35 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DeafSocial.Domain.Entities.EventImage", b =>
+                {
+                    b.HasOne("DeafSocial.Domain.Entities.Event", "Event")
+                        .WithMany("Images")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_event_images_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("DeafSocial.Domain.Entities.PendingImageUpload", b =>
+                {
+                    b.HasOne("DeafSocial.Domain.Entities.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pending_image_uploads_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
             modelBuilder.Entity("DeafSocial.Domain.Entities.Event", b =>
                 {
                     b.Navigation("Bookings");
+
+                    b.Navigation("Images");
                 });
 #pragma warning restore 612, 618
         }

@@ -12,6 +12,8 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Event> Events => Set<Event>();
     public DbSet<EventBooking> EventBookings => Set<EventBooking>();
+    public DbSet<EventImage> EventImages => Set<EventImage>();
+    public DbSet<PendingImageUpload> PendingImageUploads => Set<PendingImageUpload>();
    
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

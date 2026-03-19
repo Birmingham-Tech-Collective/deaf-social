@@ -18,4 +18,5 @@ public class Event
     public User Organiser { get; set; } = null!;
 
     public ICollection<EventBooking> Bookings { get; set; } = new HashSet<EventBooking>();
+    public ICollection<EventImage> Images { get; set; } = new List<EventImage>();
 }

@@ -18,6 +18,7 @@ internal class EventRepository : IEventRepository
     {
         return await _dbContext.Events
             .Include(e => e.Organiser)
+            .Include(e => e.Images.OrderBy(i => i.SortOrder))
             .FirstOrDefaultAsync(e => e.Id == eventId);
     }
 
@@ -92,6 +93,7 @@ internal class EventRepository : IEventRepository
     {
         var query = _dbContext.Events
             .Include(e => e.Organiser)
+            .Include(e => e.Images.OrderBy(i => i.SortOrder))
             .AsQueryable();
 
         // Location-based search using PostGIS

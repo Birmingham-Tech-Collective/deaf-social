@@ -36,7 +36,9 @@ variable "db_allocated_storage_gb" {
 
 variable "enable_nat_gateway" {
   type    = bool
-  default = true
+  # COST: NAT Gateway = ~$23/mo. Set to false to use VPC endpoints instead (~$7/mo).
+  # To restore full NAT: set back to true (and VPC endpoints will auto-disable).
+  default = false
 }
 
 variable "oauth_callback_urls" {

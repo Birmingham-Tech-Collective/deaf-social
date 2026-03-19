@@ -27,8 +27,9 @@ await context.tracing.start({ screenshots: true, snapshots: true, sources: true 
 const page = await context.newPage();
 const networkErrors = [];
 page.on("response", res => {
-    if (!res.ok() && !res.url().includes("favicon") && !res.url().includes("hot-update"))
-        networkErrors.push(`${res.status()} ${res.url()}`);
+    const status = res.status();
+    if (status >= 400 && !res.url().includes("favicon") && !res.url().includes("hot-update"))
+        networkErrors.push(`${status} ${res.url()}`);
 });
 
 let shot = 1;
@@ -49,6 +50,10 @@ console.log("\n── Events list (guest) ────────────�
 await page.getByText(/continue as guest/i).click();
 await page.waitForURL(/home/, { timeout: 10000 });
 await page.getByText(/going/i).first().waitFor({ timeout: 10000 }).catch(() => {});
+// Wait for cover images to finish loading
+await page.waitForFunction(() =>
+    [...document.querySelectorAll("img")].every(img => img.complete)
+, { timeout: 5000 }).catch(() => {});
 await snap("events-list");
 const eventsBodyText = await page.locator("body").innerText();
 console.log(eventsBodyText.trim().slice(0, 600));

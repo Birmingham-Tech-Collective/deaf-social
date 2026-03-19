@@ -40,7 +40,7 @@ export function SideMenu({
                         {userName}
                     </Text>
                     <Text variant="labelSmall" style={[styles.subtitle, { color: theme.colors.primary }]}>
-                        Signed in
+                        {onSignOut ? "Signed in" : "Browsing as guest"}
                     </Text>
                 </View>
 

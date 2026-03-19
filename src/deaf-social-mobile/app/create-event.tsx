@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
+import { Appbar, Banner, Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import * as Crypto from "expo-crypto";
 import * as ImagePicker from "expo-image-picker";
 import { createEvent, finalizeEventImage, presignEventImage } from "@/api/events";
@@ -85,6 +85,7 @@ export default function CreateEvent() {
     const queryClient = useQueryClient();
     const isWeb = Platform.OS === "web";
     const isAndroid = Platform.OS === "android";
+    const [isGuest, setIsGuest] = useState(false);
     const DateTimePicker = isWeb || isAndroid
         ? null
         : require("@react-native-community/datetimepicker").default;
@@ -114,6 +115,12 @@ export default function CreateEvent() {
     const [imageUploadWarning, setImageUploadWarning] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const deferredLocationQuery = useDeferredValue(locationQuery);
+
+    useEffect(() => {
+        getValidAccessToken().then((token) => {
+            if (!token) setIsGuest(true);
+        });
+    }, []);
 
     const locationName = useMemo(() => {
         if (selectedLocation?.name) return selectedLocation.name;
@@ -321,6 +328,21 @@ export default function CreateEvent() {
             behavior={Platform.OS === "ios" ? "padding" : "height"}
             keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
         >
+            <Appbar.Header>
+                <Appbar.BackAction onPress={() => router.back()} />
+                <Appbar.Content title="Create Event" />
+            </Appbar.Header>
+
+            <Banner
+                visible={isGuest}
+                icon="account-lock"
+                actions={[
+                    { label: "Sign in", onPress: () => router.replace("/") },
+                ]}
+            >
+                You need to be signed in to create events.
+            </Banner>
+
             <ScrollView
                 contentContainerStyle={styles.container}
                 keyboardShouldPersistTaps="handled"
@@ -352,18 +374,32 @@ export default function CreateEvent() {
                 />
 
                 {isWeb ? (
-                    <>
-                        <TextInput
-                            label="Start date/time (local)"
-                            mode="outlined"
-                            placeholder="2026-02-08T18:00"
+                    <View style={styles.webDateWrapper}>
+                        <Text variant="labelSmall" style={[styles.webDateLabel, { color: theme.colors.onSurfaceVariant }]}>
+                            Start date/time
+                        </Text>
+                        {/* @ts-ignore — raw HTML input is valid on React Native Web */}
+                        <input
+                            type="datetime-local"
                             value={startAtText}
-                            onChangeText={setStartAtText}
+                            onChange={(e: any) => {
+                                const val = e.target.value;
+                                setStartAtText(val);
+                                const d = new Date(val);
+                                if (!Number.isNaN(d.getTime())) setStartAt(d);
+                            }}
+                            style={{
+                                width: "100%",
+                                padding: 14,
+                                fontSize: 16,
+                                borderRadius: 4,
+                                border: `1px solid ${theme.colors.outline}`,
+                                backgroundColor: theme.colors.surface,
+                                color: theme.colors.onSurface,
+                                boxSizing: "border-box",
+                            } as any}
                         />
-                        <HelperText type="info" visible>
-                            Use local time in ISO format without timezone.
-                        </HelperText>
-                    </>
+                    </View>
                 ) : (
                     <>
                         <View style={styles.dateTimeRow}>
@@ -602,5 +638,11 @@ const styles = StyleSheet.create({
     dateTimeInfo: {
         flex: 1,
         gap: 4,
+    },
+    webDateWrapper: {
+        gap: 6,
+    },
+    webDateLabel: {
+        paddingHorizontal: 2,
     },
 });

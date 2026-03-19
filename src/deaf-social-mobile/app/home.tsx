@@ -53,6 +53,7 @@ export default function Home() {
         when: string;
         where: string;
         peopleGoing: number;
+        coverImageUrl?: string | null;
     };
 
     const mapEvent = (evt: EventDto): EventListItem => ({
@@ -61,6 +62,7 @@ export default function Home() {
         when: new Date(evt.startAtUtc).toLocaleString(),
         where: evt.location?.locationName ?? "TBA",
         peopleGoing: evt.guestCount,
+        coverImageUrl: evt.coverImageUrl ?? null,
     });
 
     const parseDateInput = (value: string) => {
@@ -166,6 +168,7 @@ export default function Home() {
                                 when={item.when}
                                 where={item.where}
                                 peopleGoing={item.peopleGoing}
+                                coverImageUrl={item.coverImageUrl}
                                 onPress={() => router.push(`/events/${item.id}`)}
                             />
                         )}

@@ -1,4 +1,20 @@
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
+
+async function storageGet(key: string): Promise<string | null> {
+    if (Platform.OS === "web") return localStorage.getItem(key);
+    return SecureStore.getItemAsync(key);
+}
+
+async function storageSet(key: string, value: string): Promise<void> {
+    if (Platform.OS === "web") { localStorage.setItem(key, value); return; }
+    return SecureStore.setItemAsync(key, value);
+}
+
+async function storageDelete(key: string): Promise<void> {
+    if (Platform.OS === "web") { localStorage.removeItem(key); return; }
+    return SecureStore.deleteItemAsync(key);
+}
 
 export type Tokens = {
     accessToken?: string;
@@ -37,13 +53,13 @@ export function isTokenValid(tokens: Tokens | null) {
 }
 
 export async function getStoredTokens(): Promise<Tokens | null> {
-    const raw = await SecureStore.getItemAsync(TOKENS_KEY);
+    const raw = await storageGet(TOKENS_KEY);
     if (!raw) return null;
     const stored = JSON.parse(raw) as Tokens & { accessTokenChunks?: number };
     if (stored.accessTokenChunks && stored.accessTokenChunks > 0) {
         const chunks: string[] = [];
         for (let i = 0; i < stored.accessTokenChunks; i += 1) {
-            const chunk = await SecureStore.getItemAsync(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`);
+            const chunk = await storageGet(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`);
             if (!chunk) return stored;
             chunks.push(chunk);
         }
@@ -64,23 +80,23 @@ export async function saveTokens(tokens: Tokens) {
             chunks.push(tokens.accessToken.slice(i, i + ACCESS_TOKEN_CHUNK_SIZE));
         }
         for (let i = 0; i < chunks.length; i += 1) {
-            await SecureStore.setItemAsync(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`, chunks[i]);
+            await storageSet(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`, chunks[i]);
         }
         meta.accessTokenChunks = chunks.length;
         sessionAccessToken = tokens.accessToken;
         sessionExpiresAt = tokens.expiresAt ?? 0;
     }
 
-    await SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(meta));
+    await storageSet(TOKENS_KEY, JSON.stringify(meta));
 }
 
 export async function clearTokens() {
     const stored = await getStoredTokens();
     const chunkCount = (stored as { accessTokenChunks?: number } | null)?.accessTokenChunks ?? 0;
     for (let i = 0; i < chunkCount; i += 1) {
-        await SecureStore.deleteItemAsync(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`);
+        await storageDelete(`${ACCESS_TOKEN_CHUNK_PREFIX}${i}`);
     }
-    await SecureStore.deleteItemAsync(TOKENS_KEY);
+    await storageDelete(TOKENS_KEY);
     sessionAccessToken = null;
     sessionExpiresAt = 0;
 }

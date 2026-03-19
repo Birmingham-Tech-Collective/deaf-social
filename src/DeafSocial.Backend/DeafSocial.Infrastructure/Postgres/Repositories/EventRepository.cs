@@ -154,6 +154,13 @@ internal class EventRepository : IEventRepository
         return new SearchEventsResult(events, totalCount);
     }
 
+    public async Task IncrementGuestCount(Guid eventId)
+    {
+        await _dbContext.Events
+            .Where(e => e.Id == eventId)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.GuestCount, e => e.GuestCount + 1));
+    }
+
     private static Domain.Entities.Location CloneLocation(Domain.Entities.Location source)
     {
         return new Domain.Entities.Location

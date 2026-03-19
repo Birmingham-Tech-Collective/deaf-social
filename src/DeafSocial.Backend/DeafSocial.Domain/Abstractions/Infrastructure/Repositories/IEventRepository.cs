@@ -53,4 +53,6 @@ public interface IEventRepository
     Task<Event?> CloneEvent(CloneEventData data);
 
     Task<SearchEventsResult> SearchEvents(SearchEventsData data);
+
+    Task IncrementGuestCount(Guid eventId);
 }

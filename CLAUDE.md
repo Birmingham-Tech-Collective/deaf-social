@@ -2,7 +2,7 @@
 
 ## Running the application
 
-### 1. Backend (API + PostgreSQL + MinIO + WireMock) — start first
+### 1. Start everything
 
 ```bash
 bash scripts/start-backend.sh
@@ -10,25 +10,16 @@ bash scripts/start-backend.sh
 
 > **Note for Claude:** `dotnet run` is blocked by Windows Application Control policy (it compiles then tries to execute an unsigned `.exe`). The script above uses `dotnet exec` on the compiled `.dll` via the trusted `dotnet.exe` runtime, which bypasses the policy. Always use this script to start the backend — never `dotnet run` on the AppHost.
 
+This starts the API, PostgreSQL, MinIO, WireMock, **and the mobile app** together via Aspire.
+
 The Aspire dashboard binds on **http://localhost:15005** (HTTP, no login required in this mode).
-The API binds on **http://localhost:5075**. Check both are `Running` on the dashboard before starting the mobile app.
+The API binds on **http://localhost:5075**. The mobile app opens in the browser at **http://localhost:8081**.
 
-Wait until you see `Distributed application started` in the output before starting the mobile app.
+The mobile app always runs in web mode (`http://localhost:8081`). Do not change `Mobile:RunMode`.
 
-### 2. Mobile app — start after the backend is up
+### 2. Stopping the application when done
 
-```bash
-cd src/deaf-social-mobile && npx expo start --web
-```
-
-The app opens in the browser at **http://localhost:8081**.
-Config is in `src/deaf-social-mobile/.env` — API URL is already set to `http://localhost:5075`.
-
-### 3. Stopping the application when done
-
-**Mobile:** Press `Ctrl+C` in the Expo terminal.
-
-**Backend:** Press `Ctrl+C` in the Aspire terminal. This stops the .NET API process but leaves the Postgres and MinIO Docker containers running (they are declared with `ContainerLifetime.Persistent`). To stop those containers:
+**Press `Ctrl+C`** in the Aspire terminal. This stops the API and mobile app processes but leaves the Postgres and MinIO Docker containers running (they are declared with `ContainerLifetime.Persistent`). To stop those containers:
 
 ```bash
 dotnet run --project scripts/DeafSocial.Scripts -- stop-backend
@@ -129,6 +120,8 @@ npx playwright show-trace scripts/traces/<timestamp>/trace.zip
 ```
 
 Screenshots are grouped by run timestamp so you can compare across sessions.
+
+> **Note for Claude:** Always save screenshots to a timestamped subfolder: `scripts/screenshots/YYYY-MM-DD_HH-MM-SS/`. Never write screenshots directly into `scripts/screenshots/`. Generate the timestamp at the start of the session and reuse it for all screenshots in that session.
 
 ---
 

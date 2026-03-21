@@ -180,12 +180,8 @@ Endpoint modules:
 ## Development Commands
 
 ```bash
-# Backend (Aspire — starts Postgres + API)
-dotnet run --project src/DeafSocial.Backend/DeafSocial.Backend.AppHost
-
-# Mobile
-cd src/deaf-social-mobile
-npx expo start -c --tunnel
+# Start everything (API + Postgres + MinIO + WireMock + Mobile)
+bash scripts/start-backend.sh
 
 # Tests
 dotnet test src/DeafSocial.Backend/DeafSocial.Tests

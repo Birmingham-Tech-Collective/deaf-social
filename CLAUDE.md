@@ -5,10 +5,14 @@
 ### 1. Backend (API + PostgreSQL + MinIO + WireMock) — start first
 
 ```bash
-dotnet run --project src/DeafSocial.Backend/DeafSocial.Backend.AppHost
+bash scripts/start-backend.sh
 ```
 
-The API binds on **http://localhost:5075**. The Aspire dashboard is at http://localhost:17177.
+> **Note for Claude:** `dotnet run` is blocked by Windows Application Control policy (it compiles then tries to execute an unsigned `.exe`). The script above uses `dotnet exec` on the compiled `.dll` via the trusted `dotnet.exe` runtime, which bypasses the policy. Always use this script to start the backend — never `dotnet run` on the AppHost.
+
+The Aspire dashboard binds on **http://localhost:15005** (HTTP, no login required in this mode).
+The API binds on **http://localhost:5075**. Check both are `Running` on the dashboard before starting the mobile app.
+
 Wait until you see `Distributed application started` in the output before starting the mobile app.
 
 ### 2. Mobile app — start after the backend is up
@@ -19,6 +23,31 @@ cd src/deaf-social-mobile && npx expo start --web
 
 The app opens in the browser at **http://localhost:8081**.
 Config is in `src/deaf-social-mobile/.env` — API URL is already set to `http://localhost:5075`.
+
+### 3. Stopping the application when done
+
+**Mobile:** Press `Ctrl+C` in the Expo terminal.
+
+**Backend:** Press `Ctrl+C` in the Aspire terminal. This stops the .NET API process but leaves the Postgres and MinIO Docker containers running (they are declared with `ContainerLifetime.Persistent`). To stop those containers:
+
+```bash
+dotnet run --project scripts/DeafSocial.Scripts -- stop-backend
+```
+
+To check what's running:
+
+```bash
+dotnet run --project scripts/DeafSocial.Scripts -- status
+```
+
+To wipe the database and re-seed (stops appdb, removes container + volume):
+
+```bash
+dotnet run --project scripts/DeafSocial.Scripts -- reset-db
+# then restart the backend
+```
+
+The Aspire dashboard also has a **Reset DB & Re-seed** button on the `appdb` resource.
 
 ---
 

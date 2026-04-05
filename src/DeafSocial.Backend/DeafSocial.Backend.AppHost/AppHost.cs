@@ -71,11 +71,4 @@ if (!string.IsNullOrWhiteSpace(authMode))
     api = api.WithEnvironment("Auth__Mode", authMode);
 }
 
-var mobileRunMode = builder.Configuration["Mobile:RunMode"] ?? "web";
-var mobileScript = mobileRunMode.Equals("expo-go", StringComparison.OrdinalIgnoreCase) ? "start" : "web";
-
-builder.AddNpmApp("mobile", "../../deaf-social-mobile", mobileScript)
-    .WaitFor(api)
-    .WithHttpEndpoint(port: 8081, isProxied: false);
-
 builder.Build().Run();

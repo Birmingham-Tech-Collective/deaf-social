@@ -179,9 +179,9 @@ Endpoint modules:
 
 ## Development Commands
 
-```bash
+```powershell
 # Start everything (API + Postgres + MinIO + WireMock + Mobile)
-bash scripts/start-backend.sh
+pwsh scripts/start-backend.ps1
 
 # Tests
 dotnet test src/DeafSocial.Backend/DeafSocial.Tests

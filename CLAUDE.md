@@ -2,43 +2,21 @@
 
 ## Running the application
 
-### 1. Start everything
+### Start everything
 
 ```bash
-bash scripts/start-backend.sh
+bash scripts/start.sh
 ```
 
-> **Note for Claude:** `dotnet run` is blocked by Windows Application Control policy (it compiles then tries to execute an unsigned `.exe`). The script above uses `dotnet exec` on the compiled `.dll` via the trusted `dotnet.exe` runtime, which bypasses the policy. Always use this script to start the backend — never `dotnet run` on the AppHost.
+This restores packages, builds the AppHost, starts Aspire (which manages API, PostgreSQL, MinIO, WireMock) and starts the Expo mobile app separately, and **waits until both the API and mobile app are responding before exiting**. Claude should run this script and wait for it to finish — when it exits 0, the stack is ready.
 
-This starts the API, PostgreSQL, MinIO, WireMock, **and the mobile app** together via Aspire.
+The Aspire dashboard is at **http://localhost:15005**. The API is at **http://localhost:5075**. The mobile app is at **http://localhost:8081**.
 
-The Aspire dashboard binds on **http://localhost:15005** (HTTP, no login required in this mode).
-The API binds on **http://localhost:5075**. The mobile app opens in the browser at **http://localhost:8081**.
+> **Note:** `dotnet run` is blocked by Windows Application Control policy. `start.sh` uses `dotnet exec` on the compiled DLL, which bypasses this. Never replace it with `dotnet run`.
 
-The mobile app always runs in web mode (`http://localhost:8081`). Do not change `Mobile:RunMode`.
+### Stopping
 
-### 2. Stopping the application when done
-
-**Press `Ctrl+C`** in the Aspire terminal. This stops the API and mobile app processes but leaves the Postgres and MinIO Docker containers running (they are declared with `ContainerLifetime.Persistent`). To stop those containers:
-
-```bash
-dotnet run --project scripts/DeafSocial.Scripts -- stop-backend
-```
-
-To check what's running:
-
-```bash
-dotnet run --project scripts/DeafSocial.Scripts -- status
-```
-
-To wipe the database and re-seed (stops appdb, removes container + volume):
-
-```bash
-dotnet run --project scripts/DeafSocial.Scripts -- reset-db
-# then restart the backend
-```
-
-The Aspire dashboard also has a **Reset DB & Re-seed** button on the `appdb` resource.
+Kill the Aspire background process when done. PostgreSQL and MinIO containers are persistent and keep running. To wipe and re-seed the database use the **Reset DB & Re-seed** button on the `appdb` resource in the Aspire dashboard.
 
 ---
 
@@ -122,6 +100,18 @@ npx playwright show-trace scripts/traces/<timestamp>/trace.zip
 Screenshots are grouped by run timestamp so you can compare across sessions.
 
 > **Note for Claude:** Always save screenshots to a timestamped subfolder: `scripts/screenshots/YYYY-MM-DD_HH-MM-SS/`. Never write screenshots directly into `scripts/screenshots/`. Generate the timestamp at the start of the session and reuse it for all screenshots in that session.
+
+---
+
+## Starting the stack (Claude must read this)
+
+Before any Playwright script, screenshot, or API call, run:
+
+```bash
+bash scripts/start.sh
+```
+
+Run this with `run_in_background: false` (the default). The script blocks until the stack is ready and exits 0, so when it returns it's safe to proceed. If the stack is already running it will still exit successfully once it confirms both services are up.
 
 ---
 

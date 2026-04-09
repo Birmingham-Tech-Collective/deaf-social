@@ -1,10 +1,9 @@
 import * as SecureStore from "expo-secure-store";
 
 export type Tokens = {
-    accessToken: string;
-    idToken?: string;
+    accessToken?: string;
     refreshToken?: string;
-    expiresAt: number; // epoch seconds
+    expiresAt?: number; // epoch seconds
 };
 
 const KEY = "auth_tokens_v1";

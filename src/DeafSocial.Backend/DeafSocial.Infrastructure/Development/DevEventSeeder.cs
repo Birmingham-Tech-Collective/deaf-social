@@ -10,6 +10,12 @@ public sealed class DevEventSeeder
     private static readonly Guid SeedUserId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid SeedUserSub = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
+    // Fixed IDs so images can reference events and re-seeding is idempotent
+    private static readonly Guid Event1Id = Guid.Parse("eeeeeeee-0001-0001-0001-000000000001");
+    private static readonly Guid Event2Id = Guid.Parse("eeeeeeee-0001-0001-0001-000000000002");
+    private static readonly Guid Event3Id = Guid.Parse("eeeeeeee-0001-0001-0001-000000000003");
+    private static readonly Guid Event4Id = Guid.Parse("eeeeeeee-0001-0001-0001-000000000004");
+
     private readonly AppDbContext _dbContext;
 
     public DevEventSeeder(AppDbContext dbContext)
@@ -42,18 +48,19 @@ public sealed class DevEventSeeder
         }
 
         var now = DateTimeOffset.UtcNow;
+
         var events = new[]
         {
             new Event
             {
-                Id = Guid.NewGuid(),
+                Id = Event1Id,
                 OrganiserUserId = organiser.Id,
                 Title = "Quiet Coffee + ASL Social",
                 Description = "A calm meetup with space for signing and conversation.",
                 StartAtUtc = now.AddDays(1).Date.AddHours(14),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 30,
-                Tags = new[] { "social", "asl" },
+                Tags = ["social", "asl"],
                 AccessibilityInformation = "Quiet space, good lighting.",
                 Location = new Domain.Entities.Location
                 {
@@ -66,14 +73,14 @@ public sealed class DevEventSeeder
             },
             new Event
             {
-                Id = Guid.NewGuid(),
+                Id = Event2Id,
                 OrganiserUserId = organiser.Id,
                 Title = "Deaf Creators Meetup",
                 Description = "Show-and-tell for creators, makers, and artists.",
-                StartAtUtc = now.AddDays(2).Date.AddHours(11),
+                StartAtUtc = now.AddDays(3).Date.AddHours(11),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 60,
-                Tags = new[] { "creators", "networking" },
+                Tags = ["creators", "networking"],
                 AccessibilityInformation = "Open seating, clear sight lines.",
                 Location = new Domain.Entities.Location
                 {
@@ -86,14 +93,14 @@ public sealed class DevEventSeeder
             },
             new Event
             {
-                Id = Guid.NewGuid(),
+                Id = Event3Id,
                 OrganiserUserId = organiser.Id,
                 Title = "Walk & Talk Riverside",
                 Description = "Easy pace walk with signing stops.",
-                StartAtUtc = now.AddDays(4).Date.AddHours(18).AddMinutes(30),
+                StartAtUtc = now.AddDays(5).Date.AddHours(18).AddMinutes(30),
                 Duration = TimeSpan.FromHours(1.5),
                 MaxCapacity = 20,
-                Tags = new[] { "outdoors", "social" },
+                Tags = ["outdoors", "social"],
                 AccessibilityInformation = "Flat route with rest stops.",
                 Location = new Domain.Entities.Location
                 {
@@ -106,14 +113,14 @@ public sealed class DevEventSeeder
             },
             new Event
             {
-                Id = Guid.NewGuid(),
+                Id = Event4Id,
                 OrganiserUserId = organiser.Id,
                 Title = "Film Night: Open Captions",
                 Description = "Community screening with open captions.",
-                StartAtUtc = now.AddDays(6).Date.AddHours(19),
+                StartAtUtc = now.AddDays(7).Date.AddHours(19),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 80,
-                Tags = new[] { "film", "captions" },
+                Tags = ["film", "captions"],
                 AccessibilityInformation = "Captioned film, accessible seating.",
                 Location = new Domain.Entities.Location
                 {
@@ -127,6 +134,64 @@ public sealed class DevEventSeeder
         };
 
         await _dbContext.Events.AddRangeAsync(events);
+
+        var images = new[]
+        {
+            new EventImage
+            {
+                Id = Guid.Parse("bbbbbbbb-0001-0001-0001-000000000001"),
+                EventId = Event1Id,
+                ObjectKey = "dev/seed/event1/cover.jpg",
+                Url = "https://picsum.photos/seed/asl-social/800/400",
+                FileName = "cover.jpg",
+                ContentType = "image/jpeg",
+                SizeBytes = 0,
+                IsCover = true,
+                SortOrder = 0,
+                CreatedUtc = DateTimeOffset.UtcNow
+            },
+            new EventImage
+            {
+                Id = Guid.Parse("bbbbbbbb-0001-0001-0001-000000000002"),
+                EventId = Event2Id,
+                ObjectKey = "dev/seed/event2/cover.jpg",
+                Url = "https://picsum.photos/seed/creators-meetup/800/400",
+                FileName = "cover.jpg",
+                ContentType = "image/jpeg",
+                SizeBytes = 0,
+                IsCover = true,
+                SortOrder = 0,
+                CreatedUtc = DateTimeOffset.UtcNow
+            },
+            new EventImage
+            {
+                Id = Guid.Parse("bbbbbbbb-0001-0001-0001-000000000003"),
+                EventId = Event3Id,
+                ObjectKey = "dev/seed/event3/cover.jpg",
+                Url = "https://picsum.photos/seed/riverside-walk/800/400",
+                FileName = "cover.jpg",
+                ContentType = "image/jpeg",
+                SizeBytes = 0,
+                IsCover = true,
+                SortOrder = 0,
+                CreatedUtc = DateTimeOffset.UtcNow
+            },
+            new EventImage
+            {
+                Id = Guid.Parse("bbbbbbbb-0001-0001-0001-000000000004"),
+                EventId = Event4Id,
+                ObjectKey = "dev/seed/event4/cover.jpg",
+                Url = "https://picsum.photos/seed/film-night/800/400",
+                FileName = "cover.jpg",
+                ContentType = "image/jpeg",
+                SizeBytes = 0,
+                IsCover = true,
+                SortOrder = 0,
+                CreatedUtc = DateTimeOffset.UtcNow
+            }
+        };
+
+        await _dbContext.EventImages.AddRangeAsync(images);
         await _dbContext.SaveChangesAsync();
     }
 }

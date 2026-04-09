@@ -1,5 +1,8 @@
-﻿namespace DeafSocial.Infrastructure.ExternalApi.Cognito;
+namespace DeafSocial.Infrastructure.ExternalApi.Cognito;
 
-public record ExternalApiOptions(
-    string CognitoUser
-);
+public sealed class ExternalApiOptions
+{
+    public string CognitoUser { get; set; } = "";
+    public string? GooglePlacesBaseUrl { get; set; }
+    public string? GooglePlacesApiKey { get; set; }
+}

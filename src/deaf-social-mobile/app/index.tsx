@@ -1,15 +1,30 @@
 import { router } from "expo-router";
 import { View, Text, Pressable, Alert } from "react-native";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useCognitoAuth } from "@/auth/useCognitoAuth";
-import { getStoredTokens } from "@/auth/auth";
+import { getValidAccessToken } from "@/auth/auth";
 
 export default function Welcome() {
     const { requestReady, signIn, error, isExchanging, redirectUri } = useCognitoAuth();
+    const [checkingSession, setCheckingSession] = useState(true);
 
     useEffect(() => {
         if (error) Alert.alert("Login failed", error);
     }, [error]);
+
+    useEffect(() => {
+        (async () => {
+            try {
+                const accessToken = await getValidAccessToken();
+                if (accessToken) {
+                    router.replace({ pathname: "/home", params: { mode: "auth" } });
+                    return;
+                }
+            } finally {
+                setCheckingSession(false);
+            }
+        })();
+    }, []);
 
     return (
         <View style={{ flex: 1, padding: 24, justifyContent: "center", gap: 12 }}>
@@ -26,14 +41,10 @@ export default function Welcome() {
                 disabled={!requestReady || isExchanging}
                 onPress={async () => {
                     await signIn();
-
-                    // after sign-in completes, tokens are saved by the hook effect
-                    const tokens = await getStoredTokens();
-                    if (tokens) router.replace({ pathname: "/home", params: { mode: "auth" } });
                 }}
             >
                 <Text style={{ color: "white", fontSize: 16, fontWeight: "600" }}>
-                    {isExchanging ? "Signing in..." : "Continue with Google"}
+                    {checkingSession ? "Checking session..." : isExchanging ? "Signing in..." : "Continue with Google"}
                 </Text>
             </Pressable>
 

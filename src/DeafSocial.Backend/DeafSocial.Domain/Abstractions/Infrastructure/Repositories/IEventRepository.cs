@@ -6,30 +6,53 @@ public sealed record SearchEventsResult(
     IEnumerable<Event> Events,
     int TotalCount);
 
+public sealed record CreateEventData(
+    Guid OrganiserUserId,
+    string Title,
+    string? Description,
+    DateTimeOffset StartAtUtc,
+    TimeSpan Duration,
+    int? MaxCapacity,
+    string[]? Tags,
+    string AccessibilityInformation,
+    Location Location,
+    string Timezone,
+    Guid? SourceEventId = null);
+
+public sealed record SearchEventsData(
+    double? Latitude,
+    double? Longitude,
+    double? RadiusKm,
+    DateTimeOffset? StartAfter,
+    DateTimeOffset? StartBefore,
+    string[]? Tags,
+    string? SearchText,
+    int Page,
+    int PageSize,
+    Guid? OrganiserUserId = null);
+
+public sealed record CloneEventData(
+    Guid SourceEventId,
+    Guid OrganiserUserId,
+    DateTimeOffset StartAtUtc,
+    string? Title = null,
+    string? Description = null,
+    TimeSpan? Duration = null,
+    int? MaxCapacity = null,
+    string[]? Tags = null,
+    string? AccessibilityInformation = null,
+    Location? Location = null,
+    string? Timezone = null);
+
 public interface IEventRepository
 {
     Task<Event?> GetById(Guid eventId);
 
-    Task<Event> CreateEvent(
-        Guid organiserUserId,
-        string title,
-        string? description,
-        DateTimeOffset startAtUtc,
-        TimeSpan duration,
-        int? maxCapacity,
-        string[]? tags,
-        string accessibilityInformation,
-        Location location,
-        string timezone);
+    Task<Event> CreateEvent(CreateEventData data);
 
-    Task<SearchEventsResult> SearchEvents(
-        double? latitude,
-        double? longitude,
-        double? radiusKm,
-        DateTimeOffset? startAfter,
-        DateTimeOffset? startBefore,
-        string[]? tags,
-        string? searchText,
-        int page,
-        int pageSize);
+    Task<Event?> CloneEvent(CloneEventData data);
+
+    Task<SearchEventsResult> SearchEvents(SearchEventsData data);
+
+    Task IncrementGuestCount(Guid eventId);
 }

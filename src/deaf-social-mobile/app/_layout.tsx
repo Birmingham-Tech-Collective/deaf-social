@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
-import { createContext, useMemo, useState } from "react";
+import { createContext, useEffect, useMemo, useState } from "react";
+import { Appearance, ColorSchemeName } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import * as WebBrowser from "expo-web-browser";
@@ -49,9 +50,18 @@ const darkTheme = {
 };
 
 export default function Layout() {
-    const [isDark, setIsDark] = useState(false);
+    const [isDark, setIsDark] = useState(() => Appearance.getColorScheme() === "dark");
     const theme = useMemo(() => (isDark ? darkTheme : lightTheme), [isDark]);
     const [queryClient] = useState(() => new QueryClient());
+
+    useEffect(() => {
+        const subscription = Appearance.addChangeListener(({ colorScheme }) => {
+            if (colorScheme) {
+                setIsDark(colorScheme === "dark");
+            }
+        });
+        return () => subscription.remove();
+    }, []);
 
     return (
         <ThemeContext.Provider value={{ isDark, toggleTheme: () => setIsDark((v) => !v) }}>
@@ -60,6 +70,8 @@ export default function Layout() {
                     <Stack>
                         <Stack.Screen name="index" options={{ title: "Deaf Social" }} />
                         <Stack.Screen name="home" options={{ headerShown: false }} />
+                        <Stack.Screen name="create-event" options={{ title: "Create Event" }} />
+                        <Stack.Screen name="events/[id]" options={{ headerShown: false }} />
                     </Stack>
                 </PaperProvider>
             </QueryClientProvider>

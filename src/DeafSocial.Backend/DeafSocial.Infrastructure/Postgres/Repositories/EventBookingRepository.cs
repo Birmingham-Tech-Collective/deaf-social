@@ -19,6 +19,15 @@ internal sealed class EventBookingRepository : IEventBookingRepository
             .FirstOrDefaultAsync(b => b.EventId == eventId && b.UserId == userId);
     }
 
+    public async Task<IReadOnlyList<User>> GetAttendees(Guid eventId)
+    {
+        return await _dbContext.EventBookings
+            .Include(b => b.User)
+            .Where(b => b.EventId == eventId && b.BookingConfirmed && !b.Cancelled)
+            .Select(b => b.User)
+            .ToListAsync();
+    }
+
     public async Task AddBooking(EventBooking booking)
     {
         await _dbContext.EventBookings.AddAsync(booking);

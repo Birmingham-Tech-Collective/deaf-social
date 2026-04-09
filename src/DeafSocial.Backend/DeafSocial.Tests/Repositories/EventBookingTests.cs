@@ -1,10 +1,11 @@
+using AutoFixture;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Infrastructure.Postgres;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using NetTopologySuite.Geometries;
 using Shouldly;
+using DeafSocial.Tests.Support;
 using Location = DeafSocial.Domain.Entities.Location;
 
 namespace DeafSocial.Tests.Repositories;
@@ -12,6 +13,8 @@ namespace DeafSocial.Tests.Repositories;
 [Collection(nameof(RepositoryTestCollection))]
 public class EventBookingTests(TestFixture testFixture) : RepositoryTestBase(testFixture)
 {
+    private readonly IFixture _fixture = TestFixtureFactory.Create();
+
     [Fact]
     public async Task AddBookingPersists()
     {
@@ -23,15 +26,7 @@ public class EventBookingTests(TestFixture testFixture) : RepositoryTestBase(tes
 
         (User attendee, Event evt) = await SetupData(userRepository, eventRepository);
 
-        var bookingToAdd = new EventBooking
-        {
-            EventId = evt.Id,
-            UserId = attendee.Id,
-            BookingConfirmed = true,
-            BookedAt = DateTimeOffset.UtcNow,
-            Cancelled = false,
-            CancellationReason = null
-        };
+        var bookingToAdd = CreateBooking(evt.Id, attendee.Id);
 
         await bookingRepository.AddBooking(bookingToAdd);
 
@@ -57,15 +52,7 @@ public class EventBookingTests(TestFixture testFixture) : RepositoryTestBase(tes
 
         (User attendee, Event evt) = await SetupData(userRepository, eventRepository);
         
-        var bookingToAdd = new EventBooking
-        {
-            EventId = evt.Id,
-            UserId = attendee.Id,
-            BookingConfirmed = true,
-            BookedAt = DateTimeOffset.UtcNow,
-            Cancelled = false,
-            CancellationReason = null
-        };
+        var bookingToAdd = CreateBooking(evt.Id, attendee.Id);
 
         await bookingRepository.AddBooking(bookingToAdd);
 
@@ -89,35 +76,47 @@ public class EventBookingTests(TestFixture testFixture) : RepositoryTestBase(tes
 
     private static async Task<(User attendee, Event evt)> SetupData(IUserRepository userRepository, IEventRepository eventRepository)
     {
+        var fixture = TestFixtureFactory.Create();
         var organiser = await userRepository.AddUser(
-            name: "Organiser",
-            email: "organiser.booking@gmail.com",
+            name: fixture.Create<string>()[..5],
+            email: $"767676@example.com",
             sub: Guid.NewGuid(),
-            displayName: "organiser");
+            displayName: fixture.Create<string>()[..5]);
 
         var attendee = await userRepository.AddUser(
-            name: "Attendee",
-            email: "attendee.booking@gmail.com",
+            name: fixture.Create<string>()[..5],
+            email: $"676767@example.com",
             sub: Guid.NewGuid(),
-            displayName: "attendee");
+            displayName: fixture.Create<string>()[..5]);
 
-        var evt = await eventRepository.CreateEvent(
-            organiserUserId: organiser.Id,
+        var evt = await eventRepository.CreateEvent(fixture.CreateEventData(
+            organiser.Id,
             title: "Booking Event",
             description: "Test",
             startAtUtc: DateTimeOffset.UtcNow.AddDays(1),
             duration: TimeSpan.FromHours(1),
             maxCapacity: 5,
-            tags: new[] { "test" },
+            tags: ["test"],
             accessibilityInformation: "Accessible",
-            location: new Location
-            {
-                LocationType = LocationType.InPerson,
-                LocationName = "Test Venue",
-                Coordinates = new Point(-0.1276, 51.5072) { SRID = 4326 }
-            },
-            timezone: "Europe/London");
+            location: fixture.Build<Location>()
+                .With(x => x.LocationName, "Test Venue")
+                .With(x=>x.Postcode, "b33 2kl")
+                .Create()));
         return (attendee, evt);
+    }
+
+    private EventBooking CreateBooking(Guid eventId, Guid userId)
+    {
+        return _fixture.Build<EventBooking>()
+            .Without(x => x.Event)
+            .Without(x => x.User)
+            .With(x => x.EventId, eventId)
+            .With(x => x.UserId, userId)
+            .With(x => x.BookedAt, DateTimeOffset.UtcNow)
+            .With(x => x.BookingConfirmed, true)
+            .With(x => x.Cancelled, false)
+            .With(x => x.CancellationReason, (string?)null)
+            .Create();
     }
 
 }

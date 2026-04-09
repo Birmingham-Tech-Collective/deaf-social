@@ -3,6 +3,7 @@
 public class Event 
 { 
     public Guid Id { get; set; } 
+    public Guid? SourceEventId { get; set; }
     public Guid OrganiserUserId { get; set; } 
     public string Title { get; set; } = ""; 
     public string? Description { get; set; } 
@@ -17,4 +18,5 @@ public class Event
     public User Organiser { get; set; } = null!;
 
     public ICollection<EventBooking> Bookings { get; set; } = new HashSet<EventBooking>();
+    public ICollection<EventImage> Images { get; set; } = new List<EventImage>();
 }

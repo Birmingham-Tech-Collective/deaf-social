@@ -1,13 +1,16 @@
 using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
+using DeafSocial.Domain.Models;
 using MediatR;
 
 namespace DeafSocial.Application.Events;
 
 public static class SearchEvents
 {
-    public sealed record Command(SearchEventsRequest Request) : IRequest<Result<Response>>;
+    public sealed record Command(
+        SearchEventsRequest Request,
+        CurrentUser CurrentUser) : IRequest<Result<Response>>;
 
     public sealed record SearchEventsRequest(
         double? Latitude,
@@ -17,6 +20,7 @@ public static class SearchEvents
         DateTimeOffset? StartBefore,
         string[]? Tags,
         string? SearchText,
+        bool OnlyMyEvents = false,
         int Page = 1,
         int PageSize = 20);
 
@@ -40,12 +44,14 @@ public static class SearchEvents
         string AccessibilityInformation,
         int GuestCount,
         LocationDto Location,
-        string Timezone);
+        string Timezone,
+        string? CoverImageUrl);
 
     public sealed record LocationDto(
         LocationType LocationType,
         string LocationName,
         string? LocationDescription,
+        string? PlaceId,
         string? OnlineUrl,
         string? Postcode,
         double? Latitude,
@@ -63,7 +69,12 @@ public static class SearchEvents
             var pageSize = request.PageSize < 1 ? 20 : request.PageSize;
             if (pageSize > 100) pageSize = 100; // Cap at 100 items per page
 
-            var result = await eventRepository.SearchEvents(
+            if (request.OnlyMyEvents && !command.CurrentUser.IsAuthenticated)
+            {
+                return Result.Unauthorized();
+            }
+
+            var result = await eventRepository.SearchEvents(new SearchEventsData(
                 request.Latitude,
                 request.Longitude,
                 request.RadiusKm,
@@ -72,29 +83,36 @@ public static class SearchEvents
                 request.Tags,
                 request.SearchText,
                 page,
-                pageSize);
+                pageSize,
+                request.OnlyMyEvents ? command.CurrentUser.UserId : null));
 
-            var eventDtos = result.Events.Select(e => new EventDto(
-                e.Id,
-                e.OrganiserUserId,
-                e.Organiser.Name,
-                e.Title,
-                e.Description,
-                e.StartAtUtc,
-                e.Duration,
-                e.MaxCapacity,
-                e.Tags,
-                e.AccessibilityInformation,
-                e.GuestCount,
-                new LocationDto(
-                    e.Location.LocationType,
-                    e.Location.LocationName,
-                    e.Location.LocationDescription,
-                    e.Location.OnlineUrl,
-                    e.Location.Postcode,
-                    e.Location.Coordinates?.Y,
-                    e.Location.Coordinates?.X),
-                e.Timezone));
+            var eventDtos = result.Events.Select(e =>
+            {
+                var cover = e.Images.FirstOrDefault(i => i.IsCover) ?? e.Images.FirstOrDefault();
+                return new EventDto(
+                    e.Id,
+                    e.OrganiserUserId,
+                    e.Organiser.Name,
+                    e.Title,
+                    e.Description,
+                    e.StartAtUtc,
+                    e.Duration,
+                    e.MaxCapacity,
+                    e.Tags,
+                    e.AccessibilityInformation,
+                    e.GuestCount,
+                    new LocationDto(
+                        e.Location.LocationType,
+                        e.Location.LocationName,
+                        e.Location.LocationDescription,
+                        e.Location.PlaceId,
+                        e.Location.OnlineUrl,
+                        e.Location.Postcode,
+                        e.Location.Coordinates?.Y,
+                        e.Location.Coordinates?.X),
+                    e.Timezone,
+                    cover?.Url);
+            });
 
             var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
 

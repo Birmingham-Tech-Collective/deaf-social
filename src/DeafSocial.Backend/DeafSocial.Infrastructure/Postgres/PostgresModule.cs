@@ -21,12 +21,14 @@ public static class PostgresModule
                 {
                     opt.UseNetTopologySuite();
                 })
-                .UseSnakeCaseNamingConvention();
+                .UseSnakeCaseNamingConvention()
+                .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
         });
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IEventBookingRepository, EventBookingRepository>();
+        services.AddScoped<IEventImageRepository, EventImageRepository>();
         return services;
     }
 }

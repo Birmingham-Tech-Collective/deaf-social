@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { Card, Text, useTheme } from "react-native-paper";
 
 type EventCardProps = {
@@ -6,13 +6,19 @@ type EventCardProps = {
     when: string;
     where: string;
     peopleGoing: number;
+    coverImageUrl?: string | null;
+    onPress?: () => void;
 };
 
-export function EventCard({ title, when, where, peopleGoing }: EventCardProps) {
+export function EventCard({ title, when, where, peopleGoing, coverImageUrl, onPress }: EventCardProps) {
     const theme = useTheme();
     return (
-        <Card mode="elevated" style={styles.card}>
-            <View style={[styles.cover, { backgroundColor: theme.colors.tertiary }]} />
+        <Card mode="elevated" style={styles.card} onPress={onPress}>
+            {coverImageUrl ? (
+                <Image source={{ uri: coverImageUrl }} style={styles.cover} resizeMode="cover" />
+            ) : (
+                <View style={[styles.cover, { backgroundColor: theme.colors.tertiary }]} />
+            )}
             <Card.Content style={styles.content}>
                 <Text variant="titleMedium">{title}</Text>
                 <Text variant="bodySmall">{when}</Text>

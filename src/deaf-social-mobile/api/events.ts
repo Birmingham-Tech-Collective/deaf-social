@@ -1,13 +1,21 @@
-const apiBase = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+import { apiFetch } from "@/api/client";
 
 export type EventLocation = {
     locationType: number;
     locationName: string;
     locationDescription?: string | null;
+    placeId?: string | null;
     onlineUrl?: string | null;
     postcode?: string | null;
     latitude?: number | null;
     longitude?: number | null;
+};
+
+export type EventImageDto = {
+    id: string;
+    url: string;
+    isCover: boolean;
+    sortOrder: number;
 };
 
 export type EventDto = {
@@ -24,6 +32,14 @@ export type EventDto = {
     guestCount: number;
     location: EventLocation;
     timezone: string;
+    images: EventImageDto[];
+    coverImageUrl?: string | null;
+};
+
+export type EventDetailResponse = {
+    event: EventDto;
+    isOrganiser: boolean;
+    isGoing: boolean;
 };
 
 export type SearchEventsResponse = {
@@ -34,27 +50,140 @@ export type SearchEventsResponse = {
     totalPages: number;
 };
 
-export async function searchEvents(): Promise<SearchEventsResponse> {
-    if (!apiBase) throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
+export type SearchEventsRequest = {
+    latitude?: number | null;
+    longitude?: number | null;
+    radiusKm?: number | null;
+    startAfter?: string | null;
+    startBefore?: string | null;
+    tags?: string[] | null;
+    searchText?: string | null;
+    onlyMyEvents?: boolean;
+    page?: number;
+    pageSize?: number;
+};
 
-    const url = `${apiBase}/events/search`;
-    const res = await fetch(url, {
+export type Attendee = {
+    id: string;
+    name: string;
+};
+
+export type CreateEventRequest = {
+    title: string;
+    description?: string | null;
+    startAtUtc: string;
+    duration: string;
+    maxCapacity?: number | null;
+    tags?: string[] | null;
+    accessibilityInformation: string;
+    location: EventLocation;
+    timezone?: string | null;
+};
+
+export type CloneEventRequest = {
+    startAtUtc: string;
+    title?: string | null;
+    description?: string | null;
+    duration?: string | null;
+    maxCapacity?: number | null;
+    tags?: string[] | null;
+    accessibilityInformation?: string | null;
+    location?: EventLocation | null;
+    timezone?: string | null;
+};
+
+export async function searchEvents(request: SearchEventsRequest = {}): Promise<SearchEventsResponse> {
+    return apiFetch<SearchEventsResponse>("/events/search", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({}),
+        auth: request.onlyMyEvents ? "required" : "optional",
+        body: request,
     });
+}
 
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`POST /events/search failed: ${res.status} ${text}`);
-    }
+export async function getEvent(eventId: string): Promise<EventDetailResponse> {
+    return apiFetch<EventDetailResponse>(`/events/${eventId}`, {
+        auth: "optional",
+    });
+}
 
-    const data = await res.json();
-    // Support Ardalis.Result wrapper: { value: { events: ... } }
-    if (data && typeof data === "object" && "value" in data) {
-        return (data as { value: SearchEventsResponse }).value;
-    }
-    return data as SearchEventsResponse;
+export async function createEvent(request: CreateEventRequest): Promise<string> {
+    return apiFetch<string>("/events", {
+        method: "POST",
+        auth: "required",
+        body: request,
+    });
+}
+
+export async function cloneEvent(eventId: string, request: CloneEventRequest): Promise<string> {
+    return apiFetch<string>(`/events/${eventId}/clone`, {
+        method: "POST",
+        auth: "required",
+        body: request,
+    });
+}
+
+export async function bookEvent(eventId: string): Promise<void> {
+    await apiFetch<void>(`/events/${eventId}/bookings`, {
+        method: "POST",
+        auth: "required",
+    });
+}
+
+export async function cancelEventBooking(
+    eventId: string,
+    reason?: string | null
+): Promise<void> {
+    await apiFetch<void>(`/events/${eventId}/bookings/cancel`, {
+        method: "POST",
+        auth: "required",
+        body: { reason: reason ?? null },
+    });
+}
+
+export async function getEventAttendees(
+    eventId: string
+): Promise<Attendee[]> {
+    const data = await apiFetch<{ attendees: Attendee[] }>(`/events/${eventId}/attendees`, {
+        auth: "required",
+    });
+    return data.attendees;
+}
+
+export type PresignResponse = {
+    intentId: string;
+    uploadUrl: string;
+    publicUrl: string;
+    expiresInSeconds: number;
+};
+
+export type FinalizeImageResponse = {
+    id: string;
+    eventId: string;
+    url: string;
+    isCover: boolean;
+    sortOrder: number;
+};
+
+export async function presignEventImage(
+    eventId: string,
+    fileName: string,
+    contentType: string,
+    fileSizeBytes: number
+): Promise<PresignResponse> {
+    return apiFetch<PresignResponse>(`/events/${eventId}/images/presign`, {
+        method: "POST",
+        auth: "required",
+        body: { fileName, contentType, fileSizeBytes },
+    });
+}
+
+export async function finalizeEventImage(
+    eventId: string,
+    intentId: string
+): Promise<FinalizeImageResponse> {
+    return apiFetch<FinalizeImageResponse>(`/events/${eventId}/images`, {
+        method: "POST",
+        auth: "required",
+        body: { intentId },
+    });
 }

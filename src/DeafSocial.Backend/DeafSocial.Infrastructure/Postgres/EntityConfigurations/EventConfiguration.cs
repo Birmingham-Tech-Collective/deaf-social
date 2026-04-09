@@ -25,6 +25,8 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(e => e.StartAtUtc)
             .IsRequired();
 
+        builder.Property(e => e.SourceEventId);
+
         // Npgsql maps TimeSpan <-> interval by default
         builder.Property(e => e.Duration)
             .IsRequired();
@@ -64,6 +66,9 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
             nav.Property(l => l.LocationDescription)
                 .HasMaxLength(2000);
 
+            nav.Property(l => l.PlaceId)
+                .HasMaxLength(255);
+
             nav.Property(l => l.OnlineUrl)
                 .HasMaxLength(2000);
 
@@ -84,5 +89,6 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         // Optional but nice: index by time (common query)
         builder.HasIndex(e => e.StartAtUtc);
         builder.HasIndex(e => e.OrganiserUserId);
+        builder.HasIndex(e => e.SourceEventId);
     }
 }

@@ -14,4 +14,14 @@ public sealed class MediaStorageSettings
     /// Forces path-style addressing.
     /// </summary>
     public string? ServiceUrl { get; set; }
+
+    /// <summary>
+    /// Optional explicit AWS/MinIO access key. When set alongside SecretKey, bypasses the default credential chain.
+    /// </summary>
+    public string? AccessKey { get; set; }
+
+    /// <summary>
+    /// Optional explicit AWS/MinIO secret key.
+    /// </summary>
+    public string? SecretKey { get; set; }
 }

@@ -12,6 +12,19 @@ API_URL="http://localhost:5075"
 MOBILE_URL="http://localhost:8081"
 TIMEOUT=180
 
+echo "==> Shutting down any existing stack processes..."
+# Kill Aspire DCP orchestration and any dotnet processes holding our DLLs
+taskkill //F //IM "dcpctrl.exe" &>/dev/null || true
+taskkill //F //IM "dcp.exe" &>/dev/null || true
+# Kill any dotnet process running our AppHost or API DLLs
+powershell -Command "
+  Get-WmiObject Win32_Process -Filter \"Name='dotnet.exe'\" |
+  Where-Object { \$_.CommandLine -match 'DeafSocial' } |
+  ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }
+" &>/dev/null || true
+# Give processes a moment to release file locks
+sleep 3
+
 echo "==> Restoring packages..."
 dotnet restore "$APPHOST" --force-evaluate
 

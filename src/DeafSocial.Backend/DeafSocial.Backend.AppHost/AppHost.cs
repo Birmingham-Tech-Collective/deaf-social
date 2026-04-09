@@ -63,6 +63,13 @@ var api = builder.AddProject<Projects.DeafSocial_Api>("api")
     .WithEnvironment("MediaStorage__ServiceUrl", minioS3Endpoint)
     .WithEnvironment("MediaStorage__BucketName", "deaf-social-media")
     .WithEnvironment("MediaStorage__PublicBaseUrl", ReferenceExpression.Create($"{minioS3Endpoint}/deaf-social-media"))
+    .WithEnvironment("MediaStorage__AccessKey", "minioadmin")
+    .WithEnvironment("MediaStorage__SecretKey", "minioadmin")
+    // AWSSDK.S3 v4 GetPreSignedURLAsync uses DefaultAWSCredentialsIdentityResolver which
+    // only reads the standard AWS env vars — explicit client credentials are ignored for presign.
+    .WithEnvironment("AWS_ACCESS_KEY_ID", "minioadmin")
+    .WithEnvironment("AWS_SECRET_ACCESS_KEY", "minioadmin")
+    .WithEnvironment("AWS_DEFAULT_REGION", "us-east-1")
     .WithHttpHealthCheck("/health");
 
 var authMode = builder.Configuration["Auth:Mode"];

@@ -15,13 +15,21 @@ internal sealed class S3EventImageStorageService(IAmazonS3 s3, IOptions<MediaSto
         var sanitizedFileName = SanitizeFileName(fileName);
         var objectKey = $"events/{eventId}/{Guid.NewGuid():N}-{sanitizedFileName}";
 
+        // Use HTTP when a custom ServiceUrl is configured (e.g. MinIO in local dev).
+        // The SDK defaults to HTTPS for presigned URLs, which would break plain-HTTP MinIO.
+        var protocol = !string.IsNullOrEmpty(_settings.ServiceUrl)
+            && _settings.ServiceUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            ? Amazon.S3.Protocol.HTTP
+            : Amazon.S3.Protocol.HTTPS;
+
         var request = new GetPreSignedUrlRequest
         {
             BucketName = _settings.BucketName,
             Key = objectKey,
             Verb = HttpVerb.PUT,
             ContentType = contentType,
-            Expires = DateTime.UtcNow.AddSeconds(_settings.PresignExpirySeconds)
+            Expires = DateTime.UtcNow.AddSeconds(_settings.PresignExpirySeconds),
+            Protocol = protocol,
         };
 
         var uploadUrl = await s3.GetPreSignedURLAsync(request);
@@ -58,6 +66,25 @@ internal sealed class S3EventImageStorageService(IAmazonS3 s3, IOptions<MediaSto
         {
             // Bucket already exists — nothing to do
         }
+
+        // Set public-read policy so uploaded event images are directly accessible by URL.
+        var policy = $$"""
+            {
+              "Version": "2012-10-17",
+              "Statement": [{
+                "Effect": "Allow",
+                "Principal": "*",
+                "Action": ["s3:GetObject"],
+                "Resource": ["arn:aws:s3:::{{_settings.BucketName}}/*"]
+              }]
+            }
+            """;
+
+        await s3.PutBucketPolicyAsync(new PutBucketPolicyRequest
+        {
+            BucketName = _settings.BucketName,
+            Policy = policy
+        });
     }
 
     private static string SanitizeFileName(string fileName)

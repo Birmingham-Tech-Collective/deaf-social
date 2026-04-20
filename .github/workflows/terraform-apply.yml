@@ -77,8 +77,8 @@ jobs:
 
       - name: Terraform import (Neon resources)
         run: |
-          terraform import neon_endpoint.main org-soft-sky-77815937/ep-lucky-cherry-abf9btcn || true
-          terraform import neon_role.app org-soft-sky-77815937/neondb_owner || true
+          terraform import neon_endpoint.main noisy-pine-78119360/br-withered-bar-ab0rucxv || true
+          terraform import neon_role.app noisy-pine-78119360/br-withered-bar-ab0rucxv/neondb_owner || true
 
       - name: Terraform apply
         run: terraform apply -auto-approve -input=false

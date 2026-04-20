@@ -1,13 +1,14 @@
 import * as AuthSession from "expo-auth-session";
+import * as WebBrowser from "expo-web-browser";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { View, Text } from "react-native";
-import { getAuthConfig, saveTokens, setSessionAccessToken } from "@/auth/auth";
+import { Platform, View, Text } from "react-native";
+import { exchangeCodeForTokens } from "@/auth/auth";
 import * as pkceStorageHelpers from "@/auth/pkceStorageHelpers";
 
-function nowSeconds() {
-    return Math.floor(Date.now() / 1000);
-}
+// On web, when this page loads inside the OAuth popup, this sends a postMessage
+// back to the opener (main window) so useAuthRequest's response gets populated.
+WebBrowser.maybeCompleteAuthSession();
 
 export default function AuthCallback() {
     const { code, error, error_description } = useLocalSearchParams<{
@@ -17,9 +18,12 @@ export default function AuthCallback() {
     }>();
 
     useEffect(() => {
+        // On web the exchange is handled in useCognitoAuth via useAuthRequest's response.
+        // maybeCompleteAuthSession() above already sent the code to the main window.
+        if (Platform.OS === "web") return;
+
         (async () => {
             try {
-                const { domain, clientId } = getAuthConfig();
                 if (!code) {
                     const detail = error_description ? `: ${error_description}` : "";
                     throw new Error(error ? `${error}${detail}` : "Missing auth code");
@@ -30,43 +34,10 @@ export default function AuthCallback() {
                     path: "auth",
                 });
 
-                // IMPORTANT:
-                // With Expo Go tunnel/LAN, AuthSession won't auto-track the PKCE code_verifier across a route reload
-                // unless you initiated the request using useAuthRequest.
-                // So for this callback-route approach, we must store the code_verifier before redirect.
-                //
-                // If you haven't stored it yet, see step 2 below.
-                const codeVerifier = await pkceStorageHelpers.getCodeVerifier(); // you implement this (below)
+                const codeVerifier = await pkceStorageHelpers.getCodeVerifier();
                 if (!codeVerifier) throw new Error("Missing PKCE code_verifier (login must store it)");
 
-                const tokenRes = await fetch(`${domain}/oauth2/token`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                    body: new URLSearchParams({
-                        grant_type: "authorization_code",
-                        client_id: clientId,
-                        code,
-                        redirect_uri: redirectUri,
-                        code_verifier: codeVerifier,
-                    }).toString(),
-                });
-
-                if (!tokenRes.ok) {
-                    const text = await tokenRes.text();
-                    throw new Error(`Token exchange failed: ${text}`);
-                }
-
-                const tokenJson = await tokenRes.json();
-                const expiresIn = Number(tokenJson.expires_in ?? 3600);
-                const expiresAt = nowSeconds() + expiresIn;
-
-                await saveTokens({
-                    accessToken: tokenJson.access_token,
-                    refreshToken: tokenJson.refresh_token,
-                    expiresAt,
-                });
-                setSessionAccessToken(tokenJson.access_token, expiresAt);
-
+                await exchangeCodeForTokens(code, codeVerifier, redirectUri);
                 await pkceStorageHelpers.clearCodeVerifier();
                 router.replace({ pathname: "/home", params: { mode: "auth" } });
             } catch (e: any) {
@@ -82,4 +53,3 @@ export default function AuthCallback() {
         </View>
     );
 }
-

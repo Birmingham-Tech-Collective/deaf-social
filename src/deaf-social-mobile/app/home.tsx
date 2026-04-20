@@ -1,7 +1,7 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
-import { FlatList, RefreshControl, SafeAreaView, StyleSheet, View } from "react-native";
-import { Appbar, Button, Modal, Portal, Switch, Text, TextInput, useTheme } from "react-native-paper";
+import { FlatList, RefreshControl, SafeAreaView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Appbar, Avatar, Button, Modal, Portal, Switch, Text, TextInput, useTheme } from "react-native-paper";
 import { clearTokens, getValidAccessToken } from "@/auth/auth";
 import { fetchMe, MeResponse } from "@/api/me";
 import { EventCard } from "@/components/EventCard";
@@ -10,6 +10,24 @@ import { ThemeContext } from "@/app/_layout";
 import { EventDto, searchEvents } from "@/api/events";
 import { useQuery } from "@tanstack/react-query";
 
+type Filters = {
+    searchText: string;
+    locationText: string;
+    startAfterText: string;
+    startBeforeText: string;
+    viewPastEvents: boolean;
+    onlyMyEvents: boolean;
+};
+
+const defaultFilters: Filters = {
+    searchText: "",
+    locationText: "",
+    startAfterText: "",
+    startBeforeText: "",
+    viewPastEvents: false,
+    onlyMyEvents: false,
+};
+
 export default function Home() {
     const { mode } = useLocalSearchParams<{ mode?: string }>();
     const [me, setMe] = useState<MeResponse | null>(null);
@@ -17,12 +35,15 @@ export default function Home() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [filterOpen, setFilterOpen] = useState(false);
     const [filterError, setFilterError] = useState<string | null>(null);
-    const [searchText, setSearchText] = useState("");
-    const [locationText, setLocationText] = useState("");
-    const [startAfterText, setStartAfterText] = useState("");
-    const [startBeforeText, setStartBeforeText] = useState("");
-    const [viewPastEvents, setViewPastEvents] = useState(false);
-    const [onlyMyEvents, setOnlyMyEvents] = useState(false);
+
+    // filters drives the query — only updated when the user presses Apply
+    const [filters, setFilters] = useState<Filters>(defaultFilters);
+    // draft is bound to the form inputs — discarded on Cancel
+    const [draft, setDraft] = useState<Filters>(defaultFilters);
+
+    const { width } = useWindowDimensions();
+    const isWide = width >= 900;
+    const numColumns = isWide ? 3 : 1;
     const { isDark, toggleTheme } = useContext(ThemeContext);
     const theme = useTheme();
 
@@ -38,12 +59,12 @@ export default function Home() {
                 setMe(data);
             } catch (e: any) {
                 console.log("Error loading /me", e);
-                if (mode === "auth" || onlyMyEvents) {
+                if (mode === "auth" || filters.onlyMyEvents) {
                     setError(e?.message ?? "Failed to load /me");
                 }
             }
         })();
-    }, [mode, onlyMyEvents]);
+    }, [mode, filters.onlyMyEvents]);
 
     const displayName = me?.name ?? me?.email ?? "Guest";
 
@@ -72,16 +93,27 @@ export default function Home() {
         return date.toISOString();
     };
 
-    const applyFilters = () => {
-        const parsedStartAfter = parseDateInput(startAfterText);
-        const parsedStartBefore = parseDateInput(startBeforeText);
+    const openFilter = () => {
+        setDraft(filters);
+        setFilterError(null);
+        setFilterOpen(true);
+    };
 
-        if (startAfterText.trim() && !parsedStartAfter) {
+    const cancelFilter = () => {
+        setDraft(filters);
+        setFilterOpen(false);
+    };
+
+    const applyFilters = () => {
+        const parsedStartAfter = parseDateInput(draft.startAfterText);
+        const parsedStartBefore = parseDateInput(draft.startBeforeText);
+
+        if (draft.startAfterText.trim() && !parsedStartAfter) {
             setFilterError("Start date is invalid. Use ISO format e.g. 2026-02-10T18:30");
             return;
         }
-        if (startBeforeText.trim() && !parsedStartBefore) {
-            setFilterError("End date is invalid. Use ISO format e.g. 2026-02-10T18:30");
+        if (draft.startBeforeText.trim() && !parsedStartBefore) {
+            setFilterError("End date is invalid. Use ISO format e.g. 2026-02-12T18:30");
             return;
         }
         if (parsedStartAfter && parsedStartBefore && parsedStartAfter > parsedStartBefore) {
@@ -89,9 +121,8 @@ export default function Home() {
             return;
         }
 
-        setFilterError(null);
+        setFilters(draft);
         setFilterOpen(false);
-        refetchEvents();
     };
 
     const {
@@ -101,22 +132,22 @@ export default function Home() {
         refetch: refetchEvents,
         error: eventsError,
     } = useQuery<EventListItem[], Error>({
-        queryKey: ["events", searchText, locationText, startAfterText, startBeforeText, viewPastEvents, onlyMyEvents],
+        queryKey: ["events", filters],
         queryFn: async () => {
-            const parsedStartAfter = parseDateInput(startAfterText);
-            const parsedStartBefore = parseDateInput(startBeforeText);
+            const parsedStartAfter = parseDateInput(filters.startAfterText);
+            const parsedStartBefore = parseDateInput(filters.startBeforeText);
             const effectiveStartAfter =
-                viewPastEvents || parsedStartAfter ? parsedStartAfter : new Date().toISOString();
+                filters.viewPastEvents || parsedStartAfter ? parsedStartAfter : new Date().toISOString();
 
             const response = await searchEvents({
-                searchText: searchText.trim() || null,
+                searchText: filters.searchText.trim() || null,
                 startAfter: effectiveStartAfter ?? null,
                 startBefore: parsedStartBefore ?? null,
-                onlyMyEvents,
+                onlyMyEvents: filters.onlyMyEvents,
             });
 
             let items = (response?.events ?? []).map(mapEvent);
-            const locationQuery = locationText.trim().toLowerCase();
+            const locationQuery = filters.locationText.trim().toLowerCase();
             if (locationQuery) {
                 items = items.filter((item) => item.where.toLowerCase().includes(locationQuery));
             }
@@ -127,88 +158,100 @@ export default function Home() {
     return (
         <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
             <Appbar.Header>
-                <Appbar.Action icon="menu" onPress={() => setMenuOpen(true)} />
+                <Appbar.Action icon="menu" onPress={() => setMenuOpen(!menuOpen)} />
                 <Appbar.Content title="Events" subtitle="Find your next meetup" />
                 <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />
-                <Appbar.Action icon="filter-variant" onPress={() => setFilterOpen(true)} />
+                <Appbar.Action icon="filter-variant" onPress={openFilter} />
             </Appbar.Header>
 
-            <View style={styles.container}>
-                {error && <Text style={[styles.errorText, { color: theme.colors.secondary }]}>{error}</Text>}
-                {eventsError && (
-                    <Text style={[styles.errorText, { color: theme.colors.secondary }]}>
-                        {eventsError instanceof Error ? eventsError.message : "Failed to load events"}
-                    </Text>
-                )}
+            <View style={styles.body}>
+                <SideMenu
+                    inline={isWide}
+                    visible={menuOpen}
+                    userName={displayName}
+                    onDismiss={() => setMenuOpen(false)}
+                    isDark={isDark}
+                    onToggleTheme={toggleTheme}
+                    onCreateEvent={() => {
+                        setMenuOpen(false);
+                        router.push("/create-event");
+                    }}
+                    onSignOut={
+                        mode === "auth"
+                            ? async () => {
+                                  await clearTokens();
+                                  router.replace("/");
+                              }
+                            : undefined
+                    }
+                />
 
-                {isLoadingEvents ? (
-                    <View style={styles.loadingState}>
-                        <Text variant="titleMedium">Loading events...</Text>
-                        <Text variant="bodySmall">Hang tight for a moment.</Text>
-                    </View>
-                ) : (
-                    <FlatList
-                        data={events}
-                        keyExtractor={(item) => item.id}
-                        contentContainerStyle={[
-                            styles.listContent,
-                            events.length === 0 && styles.listEmpty,
-                        ]}
-                        ListEmptyComponent={
-                            <View style={styles.emptyState}>
-                                <Text variant="titleMedium">No events found</Text>
-                                <Text variant="bodySmall">
-                                    Try adjusting your filters or check back later.
-                                </Text>
-                            </View>
-                        }
-                        renderItem={({ item }) => (
-                            <EventCard
-                                title={item.title}
-                                when={item.when}
-                                where={item.where}
-                                peopleGoing={item.peopleGoing}
-                                coverImageUrl={item.coverImageUrl}
-                                onPress={() => router.push(`/events/${item.id}`)}
-                            />
-                        )}
-                        refreshControl={
-                            <RefreshControl
-                                refreshing={isFetchingEvents}
-                                onRefresh={() => refetchEvents()}
-                                tintColor={theme.colors.primary}
-                                colors={[theme.colors.primary]}
-                            />
-                        }
-                    />
-                )}
+                <View style={styles.container}>
+                    {error && <Text style={[styles.errorText, { color: theme.colors.secondary }]}>{error}</Text>}
+                    {eventsError && (
+                        <Text style={[styles.errorText, { color: theme.colors.secondary }]}>
+                            {eventsError instanceof Error ? eventsError.message : "Failed to load events"}
+                        </Text>
+                    )}
 
+                    {isLoadingEvents ? (
+                        <View style={styles.loadingState}>
+                            <Text variant="titleMedium">Loading events...</Text>
+                            <Text variant="bodySmall">Hang tight for a moment.</Text>
+                        </View>
+                    ) : (
+                        <FlatList
+                            key={String(numColumns)}
+                            data={events}
+                            keyExtractor={(item) => item.id}
+                            numColumns={numColumns}
+                            columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
+                            contentContainerStyle={[
+                                styles.listContent,
+                                events.length === 0 && styles.listEmpty,
+                            ]}
+                            ListEmptyComponent={
+                                <View style={styles.emptyState}>
+                                    <Avatar.Icon
+                                        size={80}
+                                        icon="calendar-blank-outline"
+                                        style={{ backgroundColor: theme.colors.surfaceVariant }}
+                                        color={theme.colors.onSurfaceVariant}
+                                    />
+                                    <Text variant="titleMedium">No events found</Text>
+                                    <Text variant="bodySmall">
+                                        Try adjusting your filters or check back later.
+                                    </Text>
+                                </View>
+                            }
+                            renderItem={({ item }) => (
+                                <EventCard
+                                    title={item.title}
+                                    when={item.when}
+                                    where={item.where}
+                                    peopleGoing={item.peopleGoing}
+                                    coverImageUrl={item.coverImageUrl}
+                                    onPress={() => router.push(`/events/${item.id}`)}
+                                    style={numColumns > 1 ? styles.gridItem : undefined}
+                                />
+                            )}
+                            refreshControl={
+                                <RefreshControl
+                                    refreshing={isFetchingEvents}
+                                    onRefresh={() => refetchEvents()}
+                                    tintColor={theme.colors.primary}
+                                    colors={[theme.colors.primary]}
+                                />
+                            }
+                        />
+                    )}
+                </View>
             </View>
-
-            <SideMenu
-                visible={menuOpen}
-                userName={displayName}
-                onDismiss={() => setMenuOpen(false)}
-                isDark={isDark}
-                onToggleTheme={toggleTheme}
-                onCreateEvent={() => {
-                    setMenuOpen(false);
-                    router.push("/create-event");
-                }}
-                onSignOut={
-                    mode === "auth"
-                        ? async () => {
-                              await clearTokens();
-                              router.replace("/");
-                          }
-                        : undefined
-                }
-            />
 
             <Portal>
                 <Modal
                     visible={filterOpen}
-                    onDismiss={() => setFilterOpen(false)}
+                    onDismiss={cancelFilter}
                     contentContainerStyle={[styles.filterModal, { backgroundColor: theme.colors.surface }]}
                 >
                     <Text variant="titleLarge">Filters</Text>
@@ -219,47 +262,53 @@ export default function Home() {
                     <TextInput
                         label="Name"
                         mode="outlined"
-                        value={searchText}
-                        onChangeText={setSearchText}
+                        value={draft.searchText}
+                        onChangeText={(v) => setDraft((prev) => ({ ...prev, searchText: v }))}
                         placeholder="Search by event name"
                     />
 
                     <TextInput
                         label="Location"
                         mode="outlined"
-                        value={locationText}
-                        onChangeText={setLocationText}
+                        value={draft.locationText}
+                        onChangeText={(v) => setDraft((prev) => ({ ...prev, locationText: v }))}
                         placeholder="Search by location name"
                     />
 
                     <TextInput
                         label="Start date/time (ISO)"
                         mode="outlined"
-                        value={startAfterText}
-                        onChangeText={setStartAfterText}
+                        value={draft.startAfterText}
+                        onChangeText={(v) => setDraft((prev) => ({ ...prev, startAfterText: v }))}
                         placeholder="2026-02-10T18:30"
                     />
 
                     <TextInput
                         label="End date/time (ISO)"
                         mode="outlined"
-                        value={startBeforeText}
-                        onChangeText={setStartBeforeText}
+                        value={draft.startBeforeText}
+                        onChangeText={(v) => setDraft((prev) => ({ ...prev, startBeforeText: v }))}
                         placeholder="2026-02-12T18:30"
                     />
 
                     <View style={styles.toggleRow}>
                         <Text variant="bodyMedium">View past events</Text>
-                        <Switch value={viewPastEvents} onValueChange={setViewPastEvents} />
+                        <Switch
+                            value={draft.viewPastEvents}
+                            onValueChange={(v) => setDraft((prev) => ({ ...prev, viewPastEvents: v }))}
+                        />
                     </View>
 
                     <View style={styles.toggleRow}>
                         <Text variant="bodyMedium">Only my events</Text>
-                        <Switch value={onlyMyEvents} onValueChange={setOnlyMyEvents} />
+                        <Switch
+                            value={draft.onlyMyEvents}
+                            onValueChange={(v) => setDraft((prev) => ({ ...prev, onlyMyEvents: v }))}
+                        />
                     </View>
 
                     <View style={styles.filterActions}>
-                        <Button mode="text" onPress={() => setFilterOpen(false)}>
+                        <Button mode="text" onPress={cancelFilter}>
                             Cancel
                         </Button>
                         <Button mode="contained" onPress={applyFilters}>
@@ -275,6 +324,10 @@ export default function Home() {
 const styles = StyleSheet.create({
     safe: {
         flex: 1,
+    },
+    body: {
+        flex: 1,
+        flexDirection: "row",
     },
     container: {
         flex: 1,
@@ -317,5 +370,11 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         justifyContent: "flex-end",
         gap: 12,
+    },
+    row: {
+        gap: 12,
+    },
+    gridItem: {
+        flex: 1,
     },
 });

@@ -106,6 +106,38 @@ export function setSessionAccessToken(accessToken: string, expiresAt: number) {
     sessionExpiresAt = expiresAt;
 }
 
+export async function exchangeCodeForTokens(
+    code: string,
+    codeVerifier: string,
+    redirectUri: string
+): Promise<void> {
+    const { domain, clientId } = getAuthConfig();
+    const tokenRes = await fetch(`${domain}/oauth2/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+            grant_type: "authorization_code",
+            client_id: clientId,
+            code,
+            redirect_uri: redirectUri,
+            code_verifier: codeVerifier,
+        }).toString(),
+    });
+    if (!tokenRes.ok) {
+        const text = await tokenRes.text();
+        throw new Error(`Token exchange failed: ${text}`);
+    }
+    const tokenJson = await tokenRes.json();
+    const expiresIn = Number(tokenJson.expires_in ?? 3600);
+    const expiresAt = nowSeconds() + expiresIn;
+    await saveTokens({
+        accessToken: tokenJson.access_token,
+        refreshToken: tokenJson.refresh_token,
+        expiresAt,
+    });
+    setSessionAccessToken(tokenJson.access_token, expiresAt);
+}
+
 export async function getValidAccessToken(): Promise<string | null> {
     if (sessionAccessToken && sessionExpiresAt > nowSeconds() + 30) {
         return sessionAccessToken;

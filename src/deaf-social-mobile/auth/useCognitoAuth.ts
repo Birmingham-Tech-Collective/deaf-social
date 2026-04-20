@@ -1,7 +1,9 @@
 import * as AuthSession from "expo-auth-session";
-import { useState } from "react";
-import { getAuthConfig } from "./auth";
-import {storeCodeVerifier} from "./pkceStorageHelpers";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+import { exchangeCodeForTokens, getAuthConfig } from "./auth";
+import { storeCodeVerifier, getCodeVerifier, clearCodeVerifier } from "./pkceStorageHelpers";
 
 export function useCognitoAuth() {
     const { clientId, discovery } = getAuthConfig();
@@ -29,10 +31,33 @@ export function useCognitoAuth() {
         discovery
     );
 
+    // On web, the OAuth popup sends the code back via postMessage (handled by
+    // maybeCompleteAuthSession in auth.tsx), which populates `response` here.
+    useEffect(() => {
+        if (Platform.OS !== "web") return;
+        if (response?.type !== "success") return;
+        const code = response.params?.code;
+        if (!code) return;
+
+        setIsExchanging(true);
+        (async () => {
+            try {
+                const codeVerifier = await getCodeVerifier();
+                if (!codeVerifier) throw new Error("Missing PKCE code_verifier");
+                await exchangeCodeForTokens(code, codeVerifier, redirectUri);
+                await clearCodeVerifier();
+                router.replace({ pathname: "/home", params: { mode: "auth" } });
+            } catch (e: any) {
+                setError(e?.message ?? String(e));
+            } finally {
+                setIsExchanging(false);
+            }
+        })();
+    }, [response]);
+
     async function signIn() {
         setError(null);
-        // This replaces the old startAsync()
-        if (request?.codeVerifier ) {
+        if (request?.codeVerifier) {
             await storeCodeVerifier(request.codeVerifier);
         }
         await promptAsync();

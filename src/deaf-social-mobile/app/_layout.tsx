@@ -70,7 +70,7 @@ export default function Layout() {
                     <Stack>
                         <Stack.Screen name="index" options={{ title: "Deaf Social" }} />
                         <Stack.Screen name="home" options={{ headerShown: false }} />
-                        <Stack.Screen name="create-event" options={{ title: "Create Event" }} />
+                        <Stack.Screen name="create-event" options={{ headerShown: false }} />
                         <Stack.Screen name="events/[id]" options={{ headerShown: false }} />
                     </Stack>
                 </PaperProvider>

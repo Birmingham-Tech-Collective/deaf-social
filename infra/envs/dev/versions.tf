@@ -7,9 +7,9 @@ terraform {
       version = ">= 5.0"
     }
 
-    random = {
-      source  = "hashicorp/random"
-      version = ">= 3.5"
+    neon = {
+      source  = "kislerdm/neon"
+      version = "0.6.1"
     }
   }
 }

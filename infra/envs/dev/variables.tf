@@ -13,32 +13,10 @@ variable "aws_region" {
   default = "eu-west-2"
 }
 
-variable "db_name" {
-  type    = string
-  default = "deafsocial"
-}
-
-variable "db_username" {
-  type    = string
-  default = "appuser"
-}
-
-# Keep this small for dev. You can bump later.
-variable "db_instance_class" {
-  type    = string
-  default = "db.t4g.micro"
-}
-
-variable "db_allocated_storage_gb" {
-  type    = number
-  default = 20
-}
-
-variable "enable_nat_gateway" {
-  type = bool
-  # COST: NAT Gateway = ~$23/mo. Set to false to use VPC endpoints instead (~$7/mo).
-  # To restore full NAT: set back to true (and VPC endpoints will auto-disable).
-  default = false
+variable "db_connection_ssm_parameter_name" {
+  type        = string
+  description = "SSM SecureString parameter name for the application database connection string."
+  default     = "/deaf-social/dev/neon/connection-string"
 }
 
 variable "oauth_callback_urls" {

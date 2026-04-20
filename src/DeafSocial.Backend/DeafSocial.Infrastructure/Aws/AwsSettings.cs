@@ -2,5 +2,5 @@
 
 public record AwsSettings
 {
-    public string DbSecretArn { get; init; } = default!;
+    public string DbConnectionSsmParameterName { get; init; } = default!;
 };

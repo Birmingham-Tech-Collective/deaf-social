@@ -3,6 +3,8 @@ resource "neon_project" "main" {
   pg_version = var.neon_pg_version
   region_id  = var.neon_region_id
   org_id     = var.neon_org_id
+  # Neon free plan maximum retention window is 6 hours.
+  history_retention_seconds = 21600
 
   branch {
     name          = var.env

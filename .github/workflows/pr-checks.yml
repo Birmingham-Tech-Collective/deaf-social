@@ -1,0 +1,42 @@
+name: pr-checks
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install Aspire CLI
+        run: |
+          curl -sSL https://aspire.dev/install.sh | bash
+          "$HOME/.aspire/bin/aspire" --version
+
+      - name: Restore solution
+        run: dotnet restore "${{ github.workspace }}/src/DeafSocial.Backend/DeafSocial.Backend.slnx"
+
+      - name: Build solution
+        run: dotnet build "${{ github.workspace }}/src/DeafSocial.Backend/DeafSocial.Backend.slnx" -c Release --no-restore
+
+      - name: Run tests (excluding endpoint tests)
+        run: |
+          dotnet test "${{ github.workspace }}/src/DeafSocial.Backend/DeafSocial.Backend.slnx" \
+            -c Release \
+            --no-build \
+            --filter "FullyQualifiedName!~DeafSocial.Tests.Endpoints"

@@ -79,14 +79,19 @@ jobs:
         run: terraform apply -auto-approve -input=false
 
       - name: Read DB connection string from SSM
+        env:
+          PARAM_NAME: ${{ vars.DB_CONNECTION_SSM_PARAMETER }}
         run: |
-          PARAM_NAME="${DB_CONNECTION_SSM_PARAMETER:-/deaf-social/dev/neon/connection-string}"
-          CONNECTION_STRING="$(aws ssm get-parameter \
+          if [ -z "$PARAM_NAME" ]; then
+            PARAM_NAME="/deaf-social/dev/neon/connection-string"
+          fi
+          CONNECTION_STRING=$(aws ssm get-parameter \
             --name "$PARAM_NAME" \
             --with-decryption \
-            --query 'Parameter.Value' \
-            --output text)"
+            --query "Parameter.Value" \
+            --output text)
           echo "CONNECTION_STRING=$CONNECTION_STRING" >> "$GITHUB_ENV"
 
       - name: Run migrations
-        run: "${{ github.workspace }}/efbundle" --connection "$CONNECTION_STRING"
+        run: |
+          "${{ github.workspace }}/efbundle" --connection "$CONNECTION_STRING"

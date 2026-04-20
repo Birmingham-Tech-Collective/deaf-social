@@ -1,4 +1,4 @@
-﻿using Amazon.SecretsManager;
+﻿using Amazon.SimpleSystemsManagement;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Amazon.Extensions.NETCore.Setup;
@@ -17,8 +17,8 @@ public static class AwsModule
         {
             Region = Amazon.RegionEndpoint.EUWest2
         });
-        services.AddAWSService<IAmazonSecretsManager>();
-        services.AddSingleton<ISecretsManagerClient, SecretsManagerClient>();
+        services.AddAWSService<IAmazonSimpleSystemsManagement>();
+        services.AddSingleton<ISecretsManagerClient, SsmParameterClient>();
         return services;
     }
 }

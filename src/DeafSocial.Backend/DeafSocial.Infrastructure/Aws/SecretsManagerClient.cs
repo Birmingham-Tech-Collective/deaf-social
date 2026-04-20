@@ -1,36 +1,31 @@
-﻿using Amazon.SecretsManager;
-using Amazon.SecretsManager.Model;
-using System.Text.Json;
+﻿using Amazon.SimpleSystemsManagement;
+using Amazon.SimpleSystemsManagement.Model;
 using Microsoft.Extensions.Options;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 
 namespace DeafSocial.Infrastructure.Aws;
 
-public class SecretsManagerClient : ISecretsManagerClient
+public class SsmParameterClient : ISecretsManagerClient
 {
-
-    private readonly IAmazonSecretsManager _secrets;
+    private readonly IAmazonSimpleSystemsManagement _ssm;
     private readonly Lazy<string> _cachedConnectionString;
 
-    public SecretsManagerClient(IAmazonSecretsManager secrets, IOptions<AwsSettings> settings)
+    public SsmParameterClient(IAmazonSimpleSystemsManagement ssm, IOptions<AwsSettings> settings)
     {
-        _secrets = secrets;
+        _ssm = ssm;
         _cachedConnectionString = new Lazy<string>(() =>
         {
-            var response = _secrets.GetSecretValueAsync(new GetSecretValueRequest
+            var response = _ssm.GetParameterAsync(new GetParameterRequest
             {
-                SecretId = settings.Value.DbSecretArn,
+                Name = settings.Value.DbConnectionSsmParameterName,
+                WithDecryption = true
             })
             .GetAwaiter()
             .GetResult();
 
-            var doc = JsonDocument.Parse(response.SecretString);
-
-            return doc.RootElement.GetProperty("connectionString").GetString() ?? throw new InvalidOperationException("Error");
+            return response.Parameter.Value ?? throw new InvalidOperationException("Database connection string was not found in SSM.");
         });
-
     }
 
     public string GetDbConnectionString() => _cachedConnectionString.Value;
 }
- 

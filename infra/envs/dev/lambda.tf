@@ -21,6 +21,23 @@ resource "aws_iam_role_policy_attachment" "lambda_basic_logs" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
+resource "aws_iam_policy" "lambda_read_db_connection_parameter" {
+  name = "${local.name_prefix}-lambda-read-db-connection-parameter"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["ssm:GetParameter"]
+      Resource = aws_ssm_parameter.db_connection_string.arn
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_read_db_connection_parameter_attach" {
+  role       = aws_iam_role.api_lambda.name
+  policy_arn = aws_iam_policy.lambda_read_db_connection_parameter.arn
+}
+
 # ----------------------------
 # Lambda function (placeholder)
 # ----------------------------
@@ -40,9 +57,10 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
-      ASPNETCORE_ENVIRONMENT = "Production"
-      Auth__Issuer           = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.user_pool.id}"
-      Auth__Audience         = aws_cognito_user_pool_client.mobile.id
+      ASPNETCORE_ENVIRONMENT                    = "Production"
+      AwsSettings__DbConnectionSsmParameterName = aws_ssm_parameter.db_connection_string.name
+      Auth__Issuer                              = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.user_pool.id}"
+      Auth__Audience                            = aws_cognito_user_pool_client.mobile.id
     }
   }
 }

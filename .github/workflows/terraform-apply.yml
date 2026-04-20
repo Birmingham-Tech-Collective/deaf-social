@@ -16,6 +16,8 @@ env:
   TF_VAR_google_client_id: ${{ secrets.TF_VAR_GOOGLE_CLIENT_ID }}
   TF_VAR_google_client_secret: ${{ secrets.TF_VAR_GOOGLE_CLIENT_SECRET }}
   TF_VAR_cognito_domain_prefix: ${{ secrets.TF_VAR_COGNITO_DOMAIN_PREFIX }}
+  TF_VAR_neon_org_id: ${{ secrets.TF_VAR_NEON_ORG_ID }}
+  NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
 
 jobs:
   apply:
@@ -50,6 +52,24 @@ jobs:
         run: |
           cd "${{ github.workspace }}/infra/envs/dev/artifacts/publish"
           zip -r "../api.zip" .
+
+      - name: Install EF Core tools
+        run: dotnet tool install --global dotnet-ef
+
+      - name: Build migration bundle
+        run: |
+          dotnet ef migrations bundle \
+            --project "${{ github.workspace }}/src/DeafSocial.Backend/DeafSocial.Infrastructure/DeafSocial.Infrastructure.csproj" \
+            --startup-project "${{ github.workspace }}/src/DeafSocial.Backend/DeafSocial.API/DeafSocial.Api.csproj" \
+            --configuration Release \
+            --self-contained \
+            --target-runtime linux-x64 \
+            -o "${{ github.workspace }}/efbundle"
+
+      - name: Run migrations
+        env:
+          CONNECTION_STRING: ${{ secrets.NEON_CONNECTION_STRING }}
+        run: "${{ github.workspace }}/efbundle" --connection "$CONNECTION_STRING"
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3

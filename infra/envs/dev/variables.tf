@@ -13,32 +13,39 @@ variable "aws_region" {
   default = "eu-west-2"
 }
 
-variable "db_name" {
-  type    = string
-  default = "deafsocial"
+variable "neon_org_id" {
+  type        = string
+  description = "Neon organization ID where the project is provisioned."
 }
 
-variable "db_username" {
-  type    = string
-  default = "appuser"
+variable "neon_project_name" {
+  type        = string
+  description = "Neon project name for this environment."
+  default     = "deaf-social-dev"
 }
 
-# Keep this small for dev. You can bump later.
-variable "db_instance_class" {
-  type    = string
-  default = "db.t4g.micro"
+variable "neon_region_id" {
+  type        = string
+  description = "Neon region identifier (for example, aws-eu-west-2)."
+  default     = "aws-eu-west-2"
 }
 
-variable "db_allocated_storage_gb" {
-  type    = number
-  default = 20
+variable "neon_pg_version" {
+  type        = number
+  description = "PostgreSQL major version for the Neon project."
+  default     = 16
 }
 
-variable "enable_nat_gateway" {
-  type = bool
-  # COST: NAT Gateway = ~$23/mo. Set to false to use VPC endpoints instead (~$7/mo).
-  # To restore full NAT: set back to true (and VPC endpoints will auto-disable).
-  default = false
+variable "neon_database_name" {
+  type        = string
+  description = "Primary database name used by the API."
+  default     = "deafsocial"
+}
+
+variable "neon_role_name" {
+  type        = string
+  description = "Database role used by the API."
+  default     = "appuser"
 }
 
 variable "oauth_callback_urls" {

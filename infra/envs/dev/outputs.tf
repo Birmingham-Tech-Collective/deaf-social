@@ -1,21 +1,10 @@
-output "vpc_id" {
-  value = aws_vpc.this.id
+output "neon_project_id" {
+  value = neon_project.main.id
 }
 
-output "private_subnet_ids" {
-  value = [for s in aws_subnet.private : s.id]
-}
-
-# output "db_endpoint" {
-#   value = aws_db_instance.postgres.address
-# }
-
-# output "db_secret_arn" {
-#   value = aws_secretsmanager_secret.db.arn
-# }
-
-output "lambda_security_group_id" {
-  value = aws_security_group.lambda.id
+output "neon_connection_string" {
+  value     = "Host=${neon_endpoint.main.host};Port=5432;Database=${neon_database.main.name};Username=${neon_role.app.name};Password=${neon_role.app.password};SSL Mode=Require;Trust Server Certificate=true"
+  sensitive = true
 }
 
 output "http_api_url" {

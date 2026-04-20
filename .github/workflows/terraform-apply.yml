@@ -75,6 +75,11 @@ jobs:
       - name: Terraform init
         run: terraform init -input=false
 
+      - name: Terraform import (Neon resources)
+        run: |
+          terraform import neon_endpoint.main org-soft-sky-77815937/ep-lucky-cherry-abf9btcn || true
+          terraform import neon_role.app org-soft-sky-77815937/neondb_owner || true
+
       - name: Terraform apply
         run: terraform apply -auto-approve -input=false
 

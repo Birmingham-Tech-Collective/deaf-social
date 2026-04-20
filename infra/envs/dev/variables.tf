@@ -48,6 +48,12 @@ variable "neon_role_name" {
   default     = "appuser"
 }
 
+variable "db_connection_ssm_parameter_name" {
+  type        = string
+  description = "SSM SecureString parameter name for the application database connection string."
+  default     = "/deaf-social/dev/neon/connection-string"
+}
+
 variable "oauth_callback_urls" {
   type = list(string)
   # For React Native deep link; change later if needed

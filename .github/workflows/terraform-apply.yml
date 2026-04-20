@@ -67,6 +67,17 @@ jobs:
             --target-runtime linux-x64 \
             -o "${{ github.workspace }}/efbundle"
 
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.6.6
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform apply
+        run: terraform apply -auto-approve -input=false
+
       - name: Read DB connection string from SSM
         run: |
           PARAM_NAME="${DB_CONNECTION_SSM_PARAMETER:-/deaf-social/dev/neon/connection-string}"
@@ -79,14 +90,3 @@ jobs:
 
       - name: Run migrations
         run: "${{ github.workspace }}/efbundle" --connection "$CONNECTION_STRING"
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.6.6
-
-      - name: Terraform init
-        run: terraform init -input=false
-
-      - name: Terraform apply
-        run: terraform apply -auto-approve -input=false

@@ -7,6 +7,10 @@ output "neon_connection_string" {
   sensitive = true
 }
 
+output "db_connection_ssm_parameter_name" {
+  value = aws_ssm_parameter.db_connection_string.name
+}
+
 output "http_api_url" {
   value = aws_apigatewayv2_api.http_api.api_endpoint
 }

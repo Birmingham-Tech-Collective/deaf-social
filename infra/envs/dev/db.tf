@@ -31,3 +31,15 @@ resource "neon_database" "main" {
   name       = var.neon_database_name
   owner_name = neon_role.app.name
 }
+
+resource "aws_ssm_parameter" "db_connection_string" {
+  name        = var.db_connection_ssm_parameter_name
+  description = "Connection string for ${local.name_prefix} Neon database."
+  type        = "SecureString"
+  value       = "Host=${neon_endpoint.main.host};Port=5432;Database=${neon_database.main.name};Username=${neon_role.app.name};Password=${neon_role.app.password};SSL Mode=Require;Trust Server Certificate=true"
+  overwrite   = true
+
+  tags = {
+    Name = "${local.name_prefix}-db-connection"
+  }
+}

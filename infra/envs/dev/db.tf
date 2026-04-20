@@ -7,9 +7,7 @@ resource "neon_project" "main" {
   history_retention_seconds = 21600
 
   branch {
-    name          = var.env
-    database_name = var.neon_database_name
-    role_name     = var.neon_role_name
+    name = var.env
   }
 }
 

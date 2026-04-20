@@ -95,8 +95,8 @@ export function SideMenu({
 
     if (inline) {
         return (
-            <Animated.View style={{ width: panelWidth, overflow: "hidden" }}>
-                <View style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
+            <Animated.View style={{ width: panelWidth, overflow: "hidden", alignSelf: "stretch" }}>
+                <View style={[styles.panel, { backgroundColor: theme.colors.surface, flex: 1 }]}>
                     {contents}
                 </View>
             </Animated.View>
@@ -137,6 +137,7 @@ const styles = StyleSheet.create({
     subtitle: {},
     item: {
         borderRadius: 10,
+        paddingLeft: 0,
     },
     itemLabel: {},
     toggleRow: {

@@ -349,7 +349,6 @@ export default function CreateEvent() {
                 keyboardDismissMode="on-drag"
                 automaticallyAdjustKeyboardInsets
             >
-                <Text variant="headlineMedium">Create Event</Text>
                 <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
                     Share the details so others can join.
                 </Text>

@@ -1,7 +1,7 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
 import { FlatList, RefreshControl, SafeAreaView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { Appbar, Button, Modal, Portal, Switch, Text, TextInput, useTheme } from "react-native-paper";
+import { Appbar, Avatar, Button, Modal, Portal, Switch, Text, TextInput, useTheme } from "react-native-paper";
 import { clearTokens, getValidAccessToken } from "@/auth/auth";
 import { fetchMe, MeResponse } from "@/api/me";
 import { EventCard } from "@/components/EventCard";
@@ -212,6 +212,12 @@ export default function Home() {
                             ]}
                             ListEmptyComponent={
                                 <View style={styles.emptyState}>
+                                    <Avatar.Icon
+                                        size={80}
+                                        icon="calendar-blank-outline"
+                                        style={{ backgroundColor: theme.colors.surfaceVariant }}
+                                        color={theme.colors.onSurfaceVariant}
+                                    />
                                     <Text variant="titleMedium">No events found</Text>
                                     <Text variant="bodySmall">
                                         Try adjusting your filters or check back later.

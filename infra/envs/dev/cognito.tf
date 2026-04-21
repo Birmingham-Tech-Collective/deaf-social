@@ -62,12 +62,14 @@ resource "aws_cognito_user_pool_client" "mobile" {
   callback_urls = [
     "http://localhost:3000/callback",
     "http://localhost:8081/auth",
+    "https://d26yozp6iy29gt.cloudfront.net/auth",
     "exp://ag-seqw-anonymous-8081.exp.direct/--/auth"
   ]
 
   logout_urls = [
     "http://localhost:3000/",
     "http://localhost:8081/",
+    "https://d26yozp6iy29gt.cloudfront.net",
     "exp://ag-seqw-anonymous-8081.exp.direct/--/auth"
   ]
 

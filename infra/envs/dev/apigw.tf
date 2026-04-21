@@ -20,6 +20,23 @@ resource "aws_apigatewayv2_integration" "lambda" {
   payload_format_version = "2.0"
 }
 
+# Public routes (must be defined BEFORE catch-all routes for precedence)
+resource "aws_apigatewayv2_route" "events_search" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "POST /events/search"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "events_detail" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /events/{id}"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
 # Catch-all route for now (your ASP.NET routing handles the rest)
 resource "aws_apigatewayv2_route" "any" {
   api_id    = aws_apigatewayv2_api.http_api.id

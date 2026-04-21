@@ -8,12 +8,15 @@ import { storeCodeVerifier, getCodeVerifier, clearCodeVerifier } from "./pkceSto
 export function useCognitoAuth() {
     const { clientId, discovery } = getAuthConfig();
 
-    const redirectUri = AuthSession.makeRedirectUri({
-        scheme: "deafsocialmobile",
-        path: "auth",
-    });
+    // Platform-specific redirect URI
+    const redirectUri = Platform.OS === "web"
+        ? (process.env.EXPO_PUBLIC_WEB_REDIRECT_URI ?? "https://d26yozp6iy29gt.cloudfront.net/auth")
+        : AuthSession.makeRedirectUri({
+              scheme: "deafsocialmobile",
+              path: "auth",
+          });
 
-    console.log(redirectUri);
+    console.log(`[Auth] Redirect URI (${Platform.OS}): ${redirectUri}`);
 
     const [error, setError] = useState<string | null>(null);
     const [isExchanging, setIsExchanging] = useState(false);

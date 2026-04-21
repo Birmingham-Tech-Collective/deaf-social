@@ -55,8 +55,15 @@ export default function Welcome() {
                 <Text style={{ fontSize: 16, fontWeight: "600" }}>Continue as Guest</Text>
             </Pressable>
 
-            {/* During setup: add this redirectUri to Cognito callback URLs */}
-            {/* <Text selectable>{redirectUri}</Text> */}
+            {/* Debug info */}
+            <Text selectable style={{ fontSize: 12, color: "#666", marginTop: 20 }}>
+                Redirect URI: {redirectUri}
+            </Text>
+            {error && (
+                <Text selectable style={{ fontSize: 12, color: "red" }}>
+                    Error: {error}
+                </Text>
+            )}
         </View>
     );
 }

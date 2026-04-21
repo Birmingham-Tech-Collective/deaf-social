@@ -112,6 +112,15 @@ export async function exchangeCodeForTokens(
     redirectUri: string
 ): Promise<void> {
     const { domain, clientId } = getAuthConfig();
+
+    console.log("[Token Exchange] Starting with:", {
+        domain,
+        clientId: clientId.substring(0, 10) + "...",
+        redirectUri,
+        codeLength: code.length,
+        verifierLength: codeVerifier.length,
+    });
+
     const tokenRes = await fetch(`${domain}/oauth2/token`, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -123,11 +132,22 @@ export async function exchangeCodeForTokens(
             code_verifier: codeVerifier,
         }).toString(),
     });
+
+    console.log("[Token Exchange] Response status:", tokenRes.status);
+
     if (!tokenRes.ok) {
         const text = await tokenRes.text();
-        throw new Error(`Token exchange failed: ${text}`);
+        console.error("[Token Exchange] Token endpoint error:", text);
+        throw new Error(`Token exchange failed (${tokenRes.status}): ${text}`);
     }
+
     const tokenJson = await tokenRes.json();
+    console.log("[Token Exchange] Received tokens:", {
+        hasAccessToken: !!tokenJson.access_token,
+        hasRefreshToken: !!tokenJson.refresh_token,
+        expiresIn: tokenJson.expires_in,
+    });
+
     const expiresIn = Number(tokenJson.expires_in ?? 3600);
     const expiresAt = nowSeconds() + expiresIn;
     await saveTokens({
@@ -136,6 +156,7 @@ export async function exchangeCodeForTokens(
         expiresAt,
     });
     setSessionAccessToken(tokenJson.access_token, expiresAt);
+    console.log("[Token Exchange] Tokens saved successfully");
 }
 
 export async function getValidAccessToken(): Promise<string | null> {

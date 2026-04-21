@@ -38,19 +38,42 @@ export function useCognitoAuth() {
     // maybeCompleteAuthSession in auth.tsx), which populates `response` here.
     useEffect(() => {
         if (Platform.OS !== "web") return;
-        if (response?.type !== "success") return;
+
+        console.log("[Auth] Web response received:", {
+            type: response?.type,
+            hasCode: !!response?.params?.code,
+            hasError: !!response?.params?.error,
+        });
+
+        if (response?.type !== "success") {
+            if (response?.params?.error) {
+                console.error("[Auth] OAuth error:", response.params.error, response.params.error_description);
+                setError(`OAuth error: ${response.params.error}`);
+            }
+            return;
+        }
+
         const code = response.params?.code;
-        if (!code) return;
+        if (!code) {
+            console.error("[Auth] No authorization code in response");
+            setError("No authorization code received");
+            return;
+        }
 
         setIsExchanging(true);
         (async () => {
             try {
+                console.log("[Auth] Starting token exchange with code:", code.substring(0, 10) + "...");
                 const codeVerifier = await getCodeVerifier();
+                console.log("[Auth] Code verifier retrieved:", !!codeVerifier);
                 if (!codeVerifier) throw new Error("Missing PKCE code_verifier");
+
                 await exchangeCodeForTokens(code, codeVerifier, redirectUri);
+                console.log("[Auth] Token exchange successful");
                 await clearCodeVerifier();
                 router.replace({ pathname: "/home", params: { mode: "auth" } });
             } catch (e: any) {
+                console.error("[Auth] Token exchange failed:", e?.message ?? String(e));
                 setError(e?.message ?? String(e));
             } finally {
                 setIsExchanging(false);

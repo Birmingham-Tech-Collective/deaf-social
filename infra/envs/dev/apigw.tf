@@ -21,6 +21,15 @@ resource "aws_apigatewayv2_integration" "lambda" {
 }
 
 # Public routes (must be defined BEFORE catch-all routes for precedence)
+# CORS preflight - must allow OPTIONS for all public endpoints
+resource "aws_apigatewayv2_route" "options_events_search" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events/search"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
 resource "aws_apigatewayv2_route" "events_search" {
   api_id    = aws_apigatewayv2_api.http_api.id
   route_key = "POST /events/search"
@@ -29,9 +38,84 @@ resource "aws_apigatewayv2_route" "events_search" {
   authorization_type = "NONE"
 }
 
+resource "aws_apigatewayv2_route" "options_events_detail" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events/{eventId}"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
 resource "aws_apigatewayv2_route" "events_detail" {
   api_id    = aws_apigatewayv2_api.http_api.id
-  route_key = "GET /events/{id}"
+  route_key = "GET /events/{eventId}"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_locations_autocomplete" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /locations/autocomplete"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "locations_autocomplete" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /locations/autocomplete"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_locations_details" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /locations/details"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "locations_details" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /locations/details"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+# Protected endpoints - need OPTIONS for CORS preflight (even with auth required)
+# Browser sends OPTIONS before actual request to check CORS headers
+resource "aws_apigatewayv2_route" "options_me" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /me"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_events_create" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_events_with_id" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events/{eventId}"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+# OPTIONS for all other routes (CORS preflight) - must be before catch-all
+resource "aws_apigatewayv2_route" "options_all" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /{proxy+}"
   target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
 
   authorization_type = "NONE"

@@ -41,33 +41,37 @@ jobs:
           role-to-assume: arn:aws:iam::159749281219:role/deaf-social-gha-terraform
           aws-region: eu-west-2
 
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.6.6
+
+      - name: Get Terraform Outputs
+        working-directory: infra/envs/dev
+        run: |
+          terraform init -input=false
+          terraform output -raw web_bucket_name > /tmp/bucket_name.txt
+          terraform output -raw cloudfront_distribution_id > /tmp/dist_id.txt
+          terraform output -raw cloudfront_domain_name > /tmp/domain.txt
+
       - name: Deploy to S3
         working-directory: src/deaf-social-mobile
         run: |
-          aws s3 sync dist/ s3://deaf-social-dev-web/ \
+          BUCKET=$(cat /tmp/bucket_name.txt)
+          aws s3 sync dist/ s3://$BUCKET/ \
             --delete \
             --cache-control "public, max-age=3600"
 
       - name: Invalidate CloudFront
         run: |
-          DIST_ID=$(aws cloudformation describe-stacks \
-            --stack-name deaf-social-dev \
-            --query "Stacks[0].Outputs[?OutputKey=='cloudfront_distribution_id'].OutputValue" \
-            --output text)
-
-          if [ ! -z "$DIST_ID" ]; then
-            aws cloudfront create-invalidation \
-              --distribution-id "$DIST_ID" \
-              --paths "/*"
-          fi
+          DIST_ID=$(cat /tmp/dist_id.txt)
+          aws cloudfront create-invalidation \
+            --distribution-id "$DIST_ID" \
+            --paths "/*"
 
       - name: Post deployment info
         run: |
-          DOMAIN=$(aws cloudformation describe-stacks \
-            --stack-name deaf-social-dev \
-            --query "Stacks[0].Outputs[?OutputKey=='cloudfront_domain_name'].OutputValue" \
-            --output text)
-
+          DOMAIN=$(cat /tmp/domain.txt)
           echo "## 🌐 Web App Deployed" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Access at: https://$DOMAIN" >> $GITHUB_STEP_SUMMARY

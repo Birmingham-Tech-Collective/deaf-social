@@ -1,10 +1,6 @@
 name: Mobile Deploy
 
 on:
-  workflow_run:
-    workflows: ["terraform-apply"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:

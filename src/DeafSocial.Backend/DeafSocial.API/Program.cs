@@ -9,6 +9,7 @@ using DeafSocial.Infrastructure.Development;
 using DeafSocial.Infrastructure.ExternalApi;
 using DeafSocial.Infrastructure.MediaStorage;
 using DeafSocial.Infrastructure.Postgres;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 

@@ -2,5 +2,5 @@
 
 public interface ISecretsManagerClient
 {
-    string GetDbConnectionString();   
+    string GetDbConnectionString();
 }

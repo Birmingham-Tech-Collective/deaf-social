@@ -1,0 +1,58 @@
+name: Mobile Deploy
+
+on:
+  workflow_run:
+    workflows: ["terraform-apply"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20.x"
+          cache: "npm"
+          cache-dependency-path: "src/deaf-social-mobile/package-lock.json"
+
+      - name: Install dependencies
+        working-directory: src/deaf-social-mobile
+        run: npm ci
+
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
+
+      - name: Authenticate with EAS
+        env:
+          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
+        run: |
+          eas login --non-interactive
+
+      - name: Build Android (Preview)
+        working-directory: src/deaf-social-mobile
+        run: |
+          eas build \
+            --platform android \
+            --profile preview \
+            --non-interactive \
+            --wait
+
+      - name: Fetch build URLs
+        working-directory: src/deaf-social-mobile
+        run: |
+          echo "## 🚀 Mobile App Build Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Android APK build is available in your [EAS Dashboard](https://expo.dev/accounts/)" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Download the APK and test on an Android device or emulator." >> $GITHUB_STEP_SUMMARY

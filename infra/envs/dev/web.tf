@@ -49,7 +49,8 @@ resource "aws_s3_bucket_policy" "web" {
 
 # CloudFront distribution
 resource "aws_cloudfront_distribution" "web" {
-  enabled = true
+  enabled             = true
+  default_root_object = "index.html"
 
   origin {
     domain_name = aws_s3_bucket.web.bucket_regional_domain_name

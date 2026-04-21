@@ -86,8 +86,6 @@ if (app.Environment.IsDevelopment())
     {
         c.SwaggerEndpoint("./v1/swagger.json", "DeafSocial API v1");
     });
-    // Enable CORS in development
-    app.UseCors(); 
     // In development, allow both HTTP and HTTPS
     // HTTPS redirection is optional - uncomment if you want to force HTTPS
     // app.UseHttpsRedirection();
@@ -96,6 +94,9 @@ else
 {
     app.UseHttpsRedirection(); // Force HTTPS in production
 }
+
+// CORS - apply to all environments
+app.UseCors();
 
 app.UseRateLimiter();
 app.UseAuthentication();

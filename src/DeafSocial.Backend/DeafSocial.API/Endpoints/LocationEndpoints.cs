@@ -12,12 +12,14 @@ public static class LocationEndpoints
 
         group.MapGet("/autocomplete", Autocomplete)
             .WithName("LocationAutocomplete")
-            .Produces<IReadOnlyList<PlacePrediction>>();
+            .Produces<IReadOnlyList<PlacePrediction>>()
+            .RequireRateLimiting("guest");
 
         group.MapGet("/details", Details)
             .WithName("LocationDetails")
             .Produces<PlaceDetails>()
-            .Produces(404);
+            .Produces(404)
+            .RequireRateLimiting("guest");
     }
 
     private static async Task<IResult> Autocomplete(

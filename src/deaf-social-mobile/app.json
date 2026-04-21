@@ -8,14 +8,18 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.deafsocialmobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.anonymous.deafsocialmobile",
       "usesCleartextTraffic": true
     },
     "web": {
-      "output": "static",
+      "output": "static"
     },
     "plugins": [
       "expo-router",
@@ -36,6 +40,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "430f9564-2c3f-43aa-a468-56745d4bdedd"
+      }
     }
   }
 }

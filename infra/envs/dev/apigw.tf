@@ -104,14 +104,6 @@ resource "aws_apigatewayv2_route" "options_events_create" {
   authorization_type = "NONE"
 }
 
-resource "aws_apigatewayv2_route" "options_events_with_id" {
-  api_id    = aws_apigatewayv2_api.http_api.id
-  route_key = "OPTIONS /events/{eventId}"
-  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
-
-  authorization_type = "NONE"
-}
-
 # OPTIONS for all other routes (CORS preflight) - must be before catch-all
 resource "aws_apigatewayv2_route" "options_all" {
   api_id    = aws_apigatewayv2_api.http_api.id

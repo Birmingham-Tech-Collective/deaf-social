@@ -22,30 +22,37 @@ internal sealed class GooglePlacesService(
             throw new ExternalApiException("Missing Google Places API key");
         }
 
-        var response = await googlePlacesClient.Autocomplete(
-            input,
-            _apiKey,
-            string.IsNullOrWhiteSpace(sessionToken) ? null : sessionToken,
-            cancellationToken);
-
-        if (response is null)
+        try
         {
-            throw new ExternalApiException("Google Places autocomplete returned no payload");
-        }
+            var response = await googlePlacesClient.Autocomplete(
+                input,
+                _apiKey,
+                string.IsNullOrWhiteSpace(sessionToken) ? null : sessionToken,
+                cancellationToken);
 
-        if (response.Status is not ("OK" or "ZERO_RESULTS"))
+            if (response is null)
+            {
+                throw new ExternalApiException("Google Places autocomplete returned null response");
+            }
+
+            if (response.Status is not ("OK" or "ZERO_RESULTS"))
+            {
+                throw new ExternalApiException($"Google Places autocomplete error: {response.Status}");
+            }
+
+            return response.Predictions
+                .Select(p => new PlacePrediction(
+                    p.PlaceId ?? string.Empty,
+                    p.Description ?? string.Empty,
+                    p.StructuredFormatting?.MainText,
+                    p.StructuredFormatting?.SecondaryText))
+                .Where(p => !string.IsNullOrWhiteSpace(p.PlaceId))
+                .ToArray();
+        }
+        catch (HttpRequestException ex)
         {
-            throw new ExternalApiException($"Google Places autocomplete error: {response.Status}");
+            throw new ExternalApiException($"Google Places API request failed: {ex.Message}", ex);
         }
-
-        return response.Predictions
-            .Select(p => new PlacePrediction(
-                p.PlaceId ?? string.Empty,
-                p.Description ?? string.Empty,
-                p.StructuredFormatting?.MainText,
-                p.StructuredFormatting?.SecondaryText))
-            .Where(p => !string.IsNullOrWhiteSpace(p.PlaceId))
-            .ToArray();
     }
 
     public async Task<PlaceDetails?> GetDetails(

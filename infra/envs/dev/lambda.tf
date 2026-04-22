@@ -70,14 +70,24 @@ resource "aws_iam_policy" "lambda_s3_media_storage" {
   name = "${local.name_prefix}-lambda-s3-media-storage"
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect = "Allow"
-      Action = [
-        "s3:PutObject",
-        "s3:GetObjectMetadata"
-      ]
-      Resource = "${aws_s3_bucket.media.arn}/*"
-    }]
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObjectMetadata"
+        ]
+        Resource = "${aws_s3_bucket.media.arn}/*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:CreateBucket",
+          "s3:PutBucketPolicy"
+        ]
+        Resource = aws_s3_bucket.media.arn
+      }
+    ]
   })
 }
 

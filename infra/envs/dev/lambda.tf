@@ -114,6 +114,9 @@ resource "aws_lambda_function" "api" {
       MediaStorage__PublicBaseUrl               = "https://${aws_s3_bucket.media.id}.s3.${var.aws_region}.amazonaws.com"
       ExternalApi__GooglePlacesApiKey           = var.google_places_api_key
       ExternalApi__GooglePlacesBaseUrl          = "https://maps.googleapis.com/maps/api/place/"
+      Logging__LogLevel__Default                = "Information"
+      Logging__LogLevel__Microsoft              = "Warning"
+      Logging__LogLevel__DeafSocial             = "Information"
     }
   }
 }

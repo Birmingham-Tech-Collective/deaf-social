@@ -1,3 +1,4 @@
+using DeafSocial.Api;
 using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints;
 using DeafSocial.Api.Middleware;
@@ -22,7 +23,9 @@ builder.Services.AddSwaggerGen(x =>
     x.SwaggerDoc("v1", new OpenApiInfo { Title = "DeafSocial API", Version = "v1" })
 );
 
+builder.Services.AddScoped<RequestContext>();
 builder.Services.AddTransient<UserMiddleware>();
+builder.Services.AddTransient<ExceptionLoggingMiddleware>();
 
 // CORS - restrict to allowed origins
 builder.Services.AddCors(options =>
@@ -97,6 +100,9 @@ else
 
 // CORS - apply to all environments
 app.UseCors();
+
+// Exception logging with correlation ID and user ID tracking
+app.UseMiddleware<ExceptionLoggingMiddleware>();
 
 app.UseRateLimiter();
 app.UseAuthentication();

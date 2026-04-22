@@ -5,7 +5,7 @@ using System.Security.Claims;
 
 namespace DeafSocial.Api.Middleware;
 
-public sealed class UserMiddleware(CurrentUser currentUser, IUserRepository userRepository) : IMiddleware
+public sealed class UserMiddleware(CurrentUser currentUser, IUserRepository userRepository, RequestContext requestContext) : IMiddleware
 {
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
@@ -55,6 +55,7 @@ public sealed class UserMiddleware(CurrentUser currentUser, IUserRepository user
             currentUser.UserId = user.Id;
             currentUser.Name = user.Name;
             currentUser.Email = user.Email;
+            requestContext.UserId = user.Id.ToString();
         }
 
         await next(context);
@@ -66,5 +67,6 @@ public sealed class UserMiddleware(CurrentUser currentUser, IUserRepository user
         currentUser.Name = "Guest";
         currentUser.UserId = Guid.Empty;
         currentUser.Email = null;
+        requestContext.UserId = "anonymous";
     }
 }

@@ -8,6 +8,7 @@ using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Infrastructure.Aws;
 using DeafSocial.Infrastructure.Development;
 using DeafSocial.Infrastructure.ExternalApi;
+using DeafSocial.Infrastructure.FeatureFlags;
 using DeafSocial.Infrastructure.MediaStorage;
 using DeafSocial.Infrastructure.Postgres;
 using Microsoft.AspNetCore.RateLimiting;
@@ -26,6 +27,7 @@ builder.Services.AddSwaggerGen(x =>
 builder.Services.AddScoped<RequestContext>();
 builder.Services.AddTransient<UserMiddleware>();
 builder.Services.AddTransient<ExceptionLoggingMiddleware>();
+builder.Services.AddTransient<ApplicationAccessMiddleware>();
 
 // CORS - restrict to allowed origins
 builder.Services.AddCors(options =>
@@ -72,6 +74,7 @@ builder.Services.AddDomain();
 builder.Services.AddExternalApis(builder.Configuration);
 builder.Services.AddPostgresModule(builder.Configuration);
 builder.Services.AddMediaStorageModule(builder.Configuration);
+builder.Services.AddFeatureFlags(builder.Configuration);
 
 builder.Services.AddAuth(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
@@ -100,6 +103,9 @@ else
 
 // CORS - apply to all environments
 app.UseCors();
+
+// Feature flag access control
+app.UseMiddleware<ApplicationAccessMiddleware>();
 
 // Exception logging with correlation ID and user ID tracking
 app.UseMiddleware<ExceptionLoggingMiddleware>();

@@ -52,3 +52,11 @@ variable "google_places_api_key" {
   sensitive   = true
   description = "API key for Google Places API used for location autocomplete"
 }
+
+# ConfigCat SDK Key for feature flags
+variable "configcat_sdk_key" {
+  type        = string
+  sensitive   = true
+  description = "ConfigCat SDK key for feature flag management. Pass via GitHub secret in CI/CD."
+  default     = ""
+}

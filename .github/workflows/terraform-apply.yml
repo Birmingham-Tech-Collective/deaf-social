@@ -17,6 +17,7 @@ env:
   TF_VAR_google_client_secret: ${{ secrets.TF_VAR_GOOGLE_CLIENT_SECRET }}
   TF_VAR_cognito_domain_prefix: ${{ secrets.TF_VAR_COGNITO_DOMAIN_PREFIX }}
   TF_VAR_google_places_api_key: ${{ secrets.TF_VAR_GOOGLE_PLACES_API_KEY }}
+  TF_VAR_configcat_sdk_key: ${{ secrets.TF_VAR_CONFIGCAT_SDK_KEY }}
   DB_CONNECTION_SSM_PARAMETER: ${{ vars.DB_CONNECTION_SSM_PARAMETER }}
 
 jobs:

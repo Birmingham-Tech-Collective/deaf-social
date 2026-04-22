@@ -63,7 +63,7 @@ resource "aws_lambda_function" "api" {
       AwsSettings__DbConnectionSsmParameterName = var.db_connection_ssm_parameter_name
       Auth__Issuer                              = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.user_pool.id}"
       Auth__Audience                            = aws_cognito_user_pool_client.mobile.id
-      "Cors:AllowedOrigins:0"                   = "https://d26yozp6iy29gt.cloudfront.net"
+      Cors__AllowedOrigins__0                   = "https://d26yozp6iy29gt.cloudfront.net"
     }
   }
 }

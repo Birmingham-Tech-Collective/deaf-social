@@ -23,8 +23,8 @@ public static class Module
         services.AddScoped<ICognitoService, CognitoService>();
 
         var googlePlacesBaseUrl = string.IsNullOrWhiteSpace(externalApi.GooglePlacesBaseUrl)
-            ? "https://maps.googleapis.com/maps/api/place/"
-            : externalApi.GooglePlacesBaseUrl;
+            ? "https://maps.googleapis.com/maps/api/place"
+            : externalApi.GooglePlacesBaseUrl.TrimEnd('/');
 
         services
             .AddRefitClient<IGooglePlacesClient>()

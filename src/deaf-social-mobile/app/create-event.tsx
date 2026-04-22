@@ -137,7 +137,7 @@ export default function CreateEvent() {
         if (!locationModalOpen) return;
 
         const trimmed = deferredLocationQuery.trim();
-        if (trimmed.length < 3) {
+        if (trimmed.length < 4) {
             setLocationResults([]);
             return;
         }
@@ -152,7 +152,7 @@ export default function CreateEvent() {
             } finally {
                 setLoadingPlaces(false);
             }
-        }, 350);
+        }, 800);
 
         return () => clearTimeout(handle);
     }, [deferredLocationQuery, locationType, sessionToken, locationModalOpen]);

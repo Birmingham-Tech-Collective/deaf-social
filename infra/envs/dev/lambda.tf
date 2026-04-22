@@ -1,6 +1,31 @@
 data "aws_caller_identity" "current" {}
 
 # ----------------------------
+# S3 Media Storage
+# ----------------------------
+
+resource "aws_s3_bucket" "media" {
+  bucket = "${local.name_prefix}-media"
+}
+
+resource "aws_s3_bucket_versioning" "media" {
+  bucket = aws_s3_bucket.media.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "media" {
+  bucket = aws_s3_bucket.media.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# ----------------------------
 # Lambda IAM role + policies
 # ----------------------------
 
@@ -40,6 +65,27 @@ resource "aws_iam_role_policy_attachment" "lambda_read_db_connection_parameter_a
   policy_arn = aws_iam_policy.lambda_read_db_connection_parameter.arn
 }
 
+# S3 policy for media storage
+resource "aws_iam_policy" "lambda_s3_media_storage" {
+  name = "${local.name_prefix}-lambda-s3-media-storage"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = [
+        "s3:PutObject",
+        "s3:GetObjectMetadata"
+      ]
+      Resource = "${aws_s3_bucket.media.arn}/*"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_s3_media_storage_attach" {
+  role       = aws_iam_role.api_lambda.name
+  policy_arn = aws_iam_policy.lambda_s3_media_storage.arn
+}
+
 # ----------------------------
 # Lambda function (placeholder)
 # ----------------------------
@@ -64,6 +110,10 @@ resource "aws_lambda_function" "api" {
       Auth__Issuer                              = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.user_pool.id}"
       Auth__Audience                            = aws_cognito_user_pool_client.mobile.id
       Cors__AllowedOrigins__0                   = "https://d26yozp6iy29gt.cloudfront.net"
+      MediaStorage__BucketName                  = aws_s3_bucket.media.id
+      MediaStorage__PublicBaseUrl               = "https://${aws_s3_bucket.media.id}.s3.${var.aws_region}.amazonaws.com"
+      ExternalApi__GooglePlacesApiKey           = var.google_places_api_key
+      ExternalApi__GooglePlacesBaseUrl          = "https://maps.googleapis.com/maps/api/place/"
     }
   }
 }

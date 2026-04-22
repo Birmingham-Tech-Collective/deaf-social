@@ -45,3 +45,10 @@ variable "cognito_domain_prefix" {
   type = string
   # e.g. "deaf-social-dev-1234"
 }
+
+# Google Places API
+variable "google_places_api_key" {
+  type        = string
+  sensitive   = true
+  description = "API key for Google Places API used for location autocomplete"
+}

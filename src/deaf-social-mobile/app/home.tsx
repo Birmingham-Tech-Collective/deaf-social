@@ -72,8 +72,10 @@ export default function Home() {
     }, [mode, filters.onlyMyEvents]);
 
     const displayName = me?.name ?? me?.email ?? "Guest";
+    const isAuthenticated = mode === "auth";
 
-    if (!isApplicationAccessEnabled) {
+    // Only check ApplicationAccess for authenticated users
+    if (isAuthenticated && !isApplicationAccessEnabled) {
         return (
             <View style={{ flex: 1, flexDirection: "row" }}>
                 <RestrictedAccessView
@@ -192,7 +194,7 @@ export default function Home() {
             <Appbar.Header>
                 <Appbar.Action icon="menu" onPress={() => setMenuOpen(!menuOpen)} />
                 <Appbar.Content title="Events" subtitle="Find your next meetup" />
-                {isCreateEventEnabled && <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />}
+                {isAuthenticated && isCreateEventEnabled && <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />}
                 <Appbar.Action icon="filter-variant" onPress={openFilter} />
             </Appbar.Header>
 
@@ -204,7 +206,7 @@ export default function Home() {
                     onDismiss={() => setMenuOpen(false)}
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
-                    onCreateEvent={isCreateEventEnabled ? () => {
+                    onCreateEvent={isAuthenticated && isCreateEventEnabled ? () => {
                         setMenuOpen(false);
                         router.push("/create-event");
                     } : undefined}

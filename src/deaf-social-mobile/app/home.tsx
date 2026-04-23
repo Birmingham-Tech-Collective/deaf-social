@@ -6,9 +6,12 @@ import { clearTokens, getValidAccessToken } from "@/auth/auth";
 import { fetchMe, MeResponse } from "@/api/me";
 import { EventCard } from "@/components/EventCard";
 import { SideMenu } from "@/components/SideMenu";
+import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { ThemeContext } from "@/app/_layout";
 import { EventDto, searchEvents } from "@/api/events";
 import { useQuery } from "@tanstack/react-query";
+import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
+import { FeatureFlags } from "@/constants/featureFlags";
 
 type Filters = {
     searchText: string;
@@ -46,6 +49,8 @@ export default function Home() {
     const numColumns = isWide ? 3 : 1;
     const { isDark, toggleTheme } = useContext(ThemeContext);
     const theme = useTheme();
+    const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
+    const isCreateEventEnabled = useFeatureFlag(FeatureFlags.CreateEvent);
 
     useEffect(() => {
         (async () => {
@@ -67,6 +72,35 @@ export default function Home() {
     }, [mode, filters.onlyMyEvents]);
 
     const displayName = me?.name ?? me?.email ?? "Guest";
+    const isAuthenticated = mode === "auth";
+
+    // Only check ApplicationAccess for authenticated users
+    if (isAuthenticated && !isApplicationAccessEnabled) {
+        return (
+            <View style={{ flex: 1, flexDirection: "row" }}>
+                <RestrictedAccessView
+                    showMenu={true}
+                    onMenuPress={() => setMenuOpen(!menuOpen)}
+                />
+                <SideMenu
+                    inline={isWide}
+                    visible={menuOpen}
+                    userName={displayName}
+                    onDismiss={() => setMenuOpen(false)}
+                    isDark={isDark}
+                    onToggleTheme={toggleTheme}
+                    onSignOut={
+                        mode === "auth"
+                            ? async () => {
+                                  await clearTokens();
+                                  router.replace("/");
+                              }
+                            : undefined
+                    }
+                />
+            </View>
+        );
+    }
 
     type EventListItem = {
         id: string;
@@ -160,7 +194,7 @@ export default function Home() {
             <Appbar.Header>
                 <Appbar.Action icon="menu" onPress={() => setMenuOpen(!menuOpen)} />
                 <Appbar.Content title="Events" subtitle="Find your next meetup" />
-                <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />
+                {isAuthenticated && isCreateEventEnabled && <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />}
                 <Appbar.Action icon="filter-variant" onPress={openFilter} />
             </Appbar.Header>
 
@@ -172,10 +206,10 @@ export default function Home() {
                     onDismiss={() => setMenuOpen(false)}
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
-                    onCreateEvent={() => {
+                    onCreateEvent={isAuthenticated && isCreateEventEnabled ? () => {
                         setMenuOpen(false);
                         router.push("/create-event");
-                    }}
+                    } : undefined}
                     onSignOut={
                         mode === "auth"
                             ? async () => {

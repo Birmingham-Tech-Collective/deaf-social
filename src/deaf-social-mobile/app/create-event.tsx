@@ -8,6 +8,9 @@ import { fetchPlaceDetails, PlaceDetails, PlacePrediction, searchPlaces } from "
 import { getValidAccessToken } from "@/auth/auth";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
+import { RestrictedAccessView } from "@/components/RestrictedAccessView";
+import { FeatureFlags } from "@/constants/featureFlags";
 
 const MAX_IMAGES = 3;
 
@@ -83,6 +86,8 @@ function getTimezone() {
 export default function CreateEvent() {
     const theme = useTheme();
     const queryClient = useQueryClient();
+    const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
+    const isCreateEventEnabled = useFeatureFlag(FeatureFlags.CreateEvent);
     const isWeb = Platform.OS === "web";
     const isAndroid = Platform.OS === "android";
     const [isGuest, setIsGuest] = useState(false);
@@ -321,6 +326,21 @@ export default function CreateEvent() {
             setSubmitting(false);
         }
     };
+
+    if (!isApplicationAccessEnabled) {
+        return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;
+    }
+
+    if (!isCreateEventEnabled) {
+        return (
+            <RestrictedAccessView
+                title="Event creation unavailable"
+                message="Event creation is not available at this time."
+                showBackButton={true}
+                onBackPress={() => router.back()}
+            />
+        );
+    }
 
     return (
     <KeyboardAvoidingView

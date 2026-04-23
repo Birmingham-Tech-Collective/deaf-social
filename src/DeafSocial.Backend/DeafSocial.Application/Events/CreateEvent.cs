@@ -1,4 +1,5 @@
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+using DeafSocial.Domain.Abstractions.Services;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using MediatR;
@@ -38,14 +39,25 @@ public static class CreateEvent
     public sealed class Handler : IRequestHandler<Command, Result<Guid>>
     {
         private readonly IEventRepository _eventRepository;
+        private readonly IFeatureFlagService _featureFlagService;
 
-        public Handler(IEventRepository eventRepository) => _eventRepository = eventRepository;
+        public Handler(IEventRepository eventRepository, IFeatureFlagService featureFlagService)
+        {
+            _eventRepository = eventRepository;
+            _featureFlagService = featureFlagService;
+        }
 
         public async Task<Result<Guid>> Handle(Command command, CancellationToken cancellationToken)
         {
             if (!command.CurrentUser.IsAuthenticated)
             {
                 return Result.Unauthorized();
+            }
+
+            var isCreateEventEnabled = await _featureFlagService.IsEnabledAsync(FeatureFlags.CreateEvent, command.CurrentUser.UserId);
+            if (!isCreateEventEnabled)
+            {
+                return Result.Forbidden("Event creation is not available");
             }
 
             var request = command.Request;

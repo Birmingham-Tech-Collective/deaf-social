@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 	<OutputType>Exe</OutputType>
+	<UserSecretsId>2297245d-70fd-4917-85a8-c225a2520544</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

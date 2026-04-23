@@ -34,12 +34,10 @@ export function useCognitoAuth() {
         discovery
     );
 
-    // On web, the OAuth popup sends the code back via postMessage (handled by
-    // maybeCompleteAuthSession in auth.tsx), which populates `response` here.
+    // Handle OAuth response on all platforms (web uses postMessage, native uses deep linking)
     useEffect(() => {
-        if (Platform.OS !== "web") return;
-
-        console.log("[Auth] Web response received:", {
+        console.log("[Auth] Response received:", {
+            platform: Platform.OS,
             type: response?.type,
             hasCode: !!response?.params?.code,
             hasError: !!response?.params?.error,

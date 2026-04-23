@@ -5,11 +5,15 @@ import { Appbar, Button, Card, Modal, Portal, Text, TextInput, useTheme } from "
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
 import { getValidAccessToken } from "@/auth/auth";
+import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
+import { RestrictedAccessView } from "@/components/RestrictedAccessView";
+import { FeatureFlags } from "@/constants/featureFlags";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const theme = useTheme();
     const queryClient = useQueryClient();
+    const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
     const isWeb = Platform.OS === "web";
     const isAndroid = Platform.OS === "android";
     const DateTimePicker = isWeb || isAndroid
@@ -164,6 +168,10 @@ export default function EventDetails() {
             setCloneSubmitting(false);
         }
     };
+
+    if (!isApplicationAccessEnabled) {
+        return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;
+    }
 
     return (
         <View style={[styles.container, { backgroundColor: theme.colors.background }]}>

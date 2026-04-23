@@ -1,6 +1,8 @@
 using Ardalis.GuardClauses;
 using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints.EndpointAttributes;
+using DeafSocial.Domain.Abstractions.Services;
+using DeafSocial.Domain.Models;
 using System.Security.Claims;
 
 namespace DeafSocial.Api.Endpoints;
@@ -21,5 +23,18 @@ public static class MeEndpoints
         })
         .RequireAuthorization()
         .WithMetadata(new ExcludeUserMiddlewareAttribute());
+
+        app.MapGet("/me/feature-flags", GetFeatureFlags)
+            .RequireAuthorization()
+            .WithName("GetFeatureFlags")
+            .Produces<Dictionary<string, bool>>();
+    }
+
+    private static async Task<IResult> GetFeatureFlags(
+        CurrentUser currentUser,
+        IFeatureFlagService featureFlagService)
+    {
+        var flags = await featureFlagService.GetAllFeaturesAsync(currentUser.UserId);
+        return Results.Ok(flags);
     }
 }

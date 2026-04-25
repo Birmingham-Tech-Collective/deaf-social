@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { getValidAccessToken } from "@/auth/auth";
+import { addTokenChangeListener, getValidAccessToken } from "@/auth/auth";
 import { fetchMe, MeResponse } from "@/api/me";
 
 export function useAuthMe() {
@@ -8,6 +8,14 @@ export function useAuthMe() {
     const [me, setMe] = useState<MeResponse | null>(null);
     const [isMeLoaded, setIsMeLoaded] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [tokenVersion, setTokenVersion] = useState(0);
+
+    // Listen for token changes (sign-out)
+    useEffect(() => {
+        return addTokenChangeListener(() => {
+            setTokenVersion(v => v + 1);
+        });
+    }, []);
 
     useEffect(() => {
         (async () => {
@@ -35,7 +43,7 @@ export function useAuthMe() {
                 setIsMeLoaded(true);
             }
         })();
-    }, [mode]);
+    }, [mode, tokenVersion]);
 
     const displayName = me?.name ?? me?.email ?? "Guest";
     const isAuthenticated = !!me && isMeLoaded;

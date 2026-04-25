@@ -59,9 +59,9 @@ export default function Home() {
     } = useSearchEvents(filters);
 
     const handleSignOut = useCallback(async () => {
-        await clearTokens();
+        await clearTokens(queryClient);
         router.replace("/");
-    }, []);
+    }, [queryClient]);
 
     const handleSignIn = useCallback(() => {
         router.replace("/");

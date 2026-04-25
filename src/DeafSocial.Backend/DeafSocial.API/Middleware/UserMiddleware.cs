@@ -1,11 +1,17 @@
 ﻿using DeafSocial.Api.Endpoints.EndpointAttributes;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+using DeafSocial.Domain.Abstractions.Services;
+using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using System.Security.Claims;
 
 namespace DeafSocial.Api.Middleware;
 
-public sealed class UserMiddleware(CurrentUser currentUser, IUserRepository userRepository, RequestContext requestContext) : IMiddleware
+public sealed class UserMiddleware(
+    CurrentUser currentUser,
+    IUserRepository userRepository,
+    RequestContext requestContext,
+    ICacheService cacheService) : IMiddleware
 {
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
@@ -43,7 +49,10 @@ public sealed class UserMiddleware(CurrentUser currentUser, IUserRepository user
             throw new ArgumentException($"User id claim was not a Guid: '{userIdClaim}'.");
         }
 
-        var user = await userRepository.GetByCognitoSub(cognitoSub);
+        var cacheKey = $"user:{cognitoSub}";
+        var user = await cacheService.GetOrCreateAsync(
+            cacheKey,
+            (ct) => new ValueTask<User?>(userRepository.GetByCognitoSub(cognitoSub)));
 
         if (user is null)
         {

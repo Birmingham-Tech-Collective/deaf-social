@@ -6,6 +6,7 @@ using DeafSocial.Application.Events;
 using DeafSocial.Domain;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Infrastructure.Aws;
+using DeafSocial.Infrastructure.Caching;
 using DeafSocial.Infrastructure.Development;
 using DeafSocial.Infrastructure.ExternalApi;
 using DeafSocial.Infrastructure.FeatureFlags;
@@ -74,6 +75,7 @@ builder.Services.AddDomain();
 builder.Services.AddExternalApis(builder.Configuration);
 builder.Services.AddPostgresModule(builder.Configuration);
 builder.Services.AddMediaStorageModule(builder.Configuration);
+builder.Services.AddCachingModule(builder.Configuration);
 builder.Services.AddFeatureFlags(builder.Configuration);
 
 builder.Services.AddAuth(builder.Configuration);

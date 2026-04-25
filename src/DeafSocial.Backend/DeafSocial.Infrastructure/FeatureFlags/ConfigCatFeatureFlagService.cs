@@ -6,18 +6,21 @@ namespace DeafSocial.Infrastructure.FeatureFlags;
 
 /// <summary>
 /// ConfigCat-based feature flag service for remote flag management.
-/// Provides user-specific targeting and real-time flag updates.
+/// Provides user-specific targeting and real-time flag updates with HybridCache layer.
 /// </summary>
 public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
 {
     private readonly IConfigCatClient _configCatClient;
+    private readonly ICacheService _cacheService;
     private readonly ILogger<ConfigCatFeatureFlagService> _logger;
 
     public ConfigCatFeatureFlagService(
         IConfigCatClient configCatClient,
+        ICacheService cacheService,
         ILogger<ConfigCatFeatureFlagService> logger)
     {
         _configCatClient = configCatClient ?? throw new ArgumentNullException(nameof(configCatClient));
+        _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -27,12 +30,15 @@ public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
 
         try
         {
-            // Use ConfigCat with user identifier for targeting
-            // ConfigCatClient methods are synchronous, so we wrap in Task.Run
-            var user = new User(userId.ToString());
-            var value = await Task.Run(() =>
-                _configCatClient.GetValue(featureName, false, user));
-            return value;
+            var cacheKey = $"feature:{featureName}:{userId}";
+            return await _cacheService.GetOrCreateAsync(
+                cacheKey,
+                (ct) =>
+                {
+                    var user = new User(userId.ToString());
+                    return new ValueTask<bool>(Task.Run(() =>
+                        _configCatClient.GetValue(featureName, false, user), ct));
+                });
         }
         catch (Exception ex)
         {
@@ -47,23 +53,33 @@ public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
     {
         try
         {
-            var user = new User(userId.ToString());
-            var allFlags = await Task.Run(() =>
-                _configCatClient.GetAllValues(user));
-
-            // Filter to boolean flags only
-            var boolFlags = new Dictionary<string, bool>();
-            if (allFlags != null)
-            {
-                foreach (var kvp in allFlags)
+            var cacheKey = $"features:all:{userId}";
+            return await _cacheService.GetOrCreateAsync(
+                cacheKey,
+                (ct) =>
                 {
-                    if (kvp.Value is bool boolValue)
+                    var user = new User(userId.ToString());
+                    return new ValueTask<Dictionary<string, bool>>(Task.Run(async () =>
                     {
-                        boolFlags[kvp.Key] = boolValue;
-                    }
-                }
-            }
-            return boolFlags;
+                        var allFlags = await Task.Run(() =>
+                            _configCatClient.GetAllValues(user), ct);
+
+                        // Filter to boolean flags only
+                        var boolFlags = new Dictionary<string, bool>();
+                        if (allFlags != null)
+                        {
+                            foreach (var kvp in allFlags)
+                            {
+                                if (kvp.Value is bool boolValue)
+                                {
+                                    boolFlags[kvp.Key] = boolValue;
+                                }
+                            }
+                        }
+
+                        return boolFlags;
+                    }, ct));
+                });
         }
         catch (Exception ex)
         {

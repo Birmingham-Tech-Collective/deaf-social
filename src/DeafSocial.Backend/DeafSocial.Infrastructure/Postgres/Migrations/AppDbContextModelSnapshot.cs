@@ -130,6 +130,9 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_event_bookings_user_id");
 
+                    b.HasIndex("EventId", "BookingConfirmed", "Cancelled")
+                        .HasDatabaseName("ix_event_bookings_event_id_booking_confirmed_cancelled");
+
                     b.ToTable("event_bookings", (string)null);
                 });
 

@@ -1,7 +1,8 @@
 import { router } from "expo-router";
-import { useCallback, useContext, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, SafeAreaView, StyleSheet, View } from "react-native";
 import { Appbar, Avatar, Text, useTheme } from "react-native-paper";
+import { useQueryClient } from "@tanstack/react-query";
 import { clearTokens } from "@/auth/auth";
 import { EventCard } from "@/components/EventCard";
 import { SideMenu } from "@/components/SideMenu";
@@ -16,6 +17,7 @@ import { useAuthMe } from "@/hooks/useAuthMe";
 import { useEventFilters } from "@/hooks/useEventFilters";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { useSearchEvents } from "@/hooks/useSearchEvents";
+import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 
 export default function Home() {
     const { isDark, toggleTheme } = useContext(ThemeContext);
@@ -23,6 +25,18 @@ export default function Home() {
 
     // Auth
     const { me, isMeLoaded, isAuthenticated, error: authError, displayName } = useAuthMe();
+
+    // Invalidate feature flags and event queries when auth state changes
+    const invalidateFeatureFlags = useInvalidateFeatureFlags();
+    const queryClient = useQueryClient();
+    useEffect(() => {
+        if (isMeLoaded) {
+            invalidateFeatureFlags();
+            // Invalidate event queries so they refetch with updated auth state
+            queryClient.invalidateQueries({ queryKey: ["events"] });
+            queryClient.invalidateQueries({ queryKey: ["event"] });
+        }
+    }, [isMeLoaded, isAuthenticated, invalidateFeatureFlags, queryClient]);
 
     // UI
     const { isWide, numColumns } = useResponsiveLayout();
@@ -46,6 +60,10 @@ export default function Home() {
 
     const handleSignOut = useCallback(async () => {
         await clearTokens();
+        router.replace("/");
+    }, []);
+
+    const handleSignIn = useCallback(() => {
         router.replace("/");
     }, []);
 
@@ -108,6 +126,7 @@ export default function Home() {
                     onToggleTheme={toggleTheme}
                     onCreateEvent={isAuthenticated && isCreateEventEnabled ? handleCreateEvent : undefined}
                     onSignOut={isAuthenticated ? handleSignOut : undefined}
+                    onSignIn={!isAuthenticated ? handleSignIn : undefined}
                 />
 
                 <View style={commonStyles.container}>

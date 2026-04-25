@@ -1,7 +1,7 @@
 namespace DeafSocial.Infrastructure.Caching;
 
 /// <summary>
-/// Configuration options for HybridCache.
+/// Configuration options for MemoryCache.
 /// </summary>
 public sealed class CachingOptions
 {

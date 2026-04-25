@@ -1,20 +1,33 @@
 import { useLocalSearchParams, router } from "expo-router";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Image, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Card, Modal, Portal, Text, TextInput, useTheme } from "react-native-paper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
-import { getValidAccessToken } from "@/auth/auth";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
+import { useAuthMe } from "@/hooks/useAuthMe";
+import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const theme = useTheme();
     const queryClient = useQueryClient();
+    const { isAuthenticated, isMeLoaded } = useAuthMe();
+
+    // Invalidate feature flags and event queries when auth state changes
+    const invalidateFeatureFlags = useInvalidateFeatureFlags();
+    useEffect(() => {
+        if (isMeLoaded) {
+            invalidateFeatureFlags();
+            // Invalidate event queries so they refetch with updated auth state
+            queryClient.invalidateQueries({ queryKey: ["event"] });
+        }
+    }, [isMeLoaded, isAuthenticated, invalidateFeatureFlags, queryClient]);
+
     const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
     const isWeb = Platform.OS === "web";
     const isAndroid = Platform.OS === "android";
@@ -69,11 +82,10 @@ export default function EventDetails() {
         queryFn: async () => getEventAttendees(String(id)),
     });
 
-    const onRsvp = async () => {
+    const onRsvp = useCallback(async () => {
         if (!event) return;
         setActionError(null);
-        const token = await getValidAccessToken();
-        if (!token) {
+        if (!isAuthenticated) {
             router.replace("/");
             return;
         }
@@ -89,7 +101,7 @@ export default function EventDetails() {
         } catch (e: any) {
             setActionError(e?.message ?? "Failed to update RSVP");
         }
-    };
+    }, [event, isAuthenticated, data?.isGoing, queryClient, id]);
 
     const openCloneModal = () => {
         setActionError(null);
@@ -138,12 +150,11 @@ export default function EventDetails() {
         });
     };
 
-    const onClone = async () => {
+    const onClone = useCallback(async () => {
         if (!event) return;
 
         setActionError(null);
-        const token = await getValidAccessToken();
-        if (!token) {
+        if (!isAuthenticated) {
             router.replace("/");
             return;
         }
@@ -169,9 +180,10 @@ export default function EventDetails() {
         } finally {
             setCloneSubmitting(false);
         }
-    };
+    }, [event, isAuthenticated, cloneStartAt, cloneStartAtText, cloneTitle, queryClient, id]);
 
-    if (!isApplicationAccessEnabled) {
+    // Only check ApplicationAccess for authenticated users
+    if (isAuthenticated && !isApplicationAccessEnabled) {
         return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;
     }
 

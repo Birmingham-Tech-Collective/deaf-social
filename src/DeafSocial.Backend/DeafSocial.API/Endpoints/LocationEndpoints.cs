@@ -23,7 +23,7 @@ public static class LocationEndpoints
     }
 
     private static async Task<IResult> Autocomplete(
-        [FromQuery] string input,
+        [FromQuery] string? input,
         [FromQuery] string? sessionToken,
         [FromServices] IGooglePlacesService googlePlaces,
         CancellationToken cancellationToken)
@@ -38,7 +38,7 @@ public static class LocationEndpoints
     }
 
     private static async Task<IResult> Details(
-        [FromQuery] string placeId,
+        [FromQuery] string? placeId,
         [FromQuery] string? sessionToken,
         [FromServices] IGooglePlacesService googlePlaces,
         CancellationToken cancellationToken)

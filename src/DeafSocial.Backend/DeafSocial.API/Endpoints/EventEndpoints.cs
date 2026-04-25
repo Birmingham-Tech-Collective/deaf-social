@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using DeafSocial.Application.Events;
 using DeafSocial.Domain.Models;
 using MediatR;

@@ -6,7 +6,7 @@ namespace DeafSocial.Infrastructure.FeatureFlags;
 
 /// <summary>
 /// ConfigCat-based feature flag service for remote flag management.
-/// Provides user-specific targeting and real-time flag updates with HybridCache layer.
+/// Provides user-specific targeting and real-time flag updates with MemoryCache layer.
 /// </summary>
 public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
 {
@@ -33,11 +33,10 @@ public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
             var cacheKey = $"feature:{featureName}:{userId}";
             return await _cacheService.GetOrCreateAsync(
                 cacheKey,
-                (ct) =>
+                async (ct) =>
                 {
                     var user = new User(userId.ToString());
-                    return new ValueTask<bool>(Task.Run(() =>
-                        _configCatClient.GetValue(featureName, false, user), ct));
+                    return await _configCatClient.GetValueAsync(featureName, false, user, ct);
                 });
         }
         catch (Exception ex)
@@ -61,8 +60,7 @@ public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
                     var user = new User(userId.ToString());
                     return new ValueTask<Dictionary<string, bool>>(Task.Run(async () =>
                     {
-                        var allFlags = await Task.Run(() =>
-                            _configCatClient.GetAllValues(user), ct);
+                        var allFlags = await _configCatClient.GetAllValuesAsync(user, ct);
 
                         // Filter to boolean flags only
                         var boolFlags = new Dictionary<string, bool>();

@@ -2,12 +2,11 @@ import { Stack } from "expo-router";
 import { createContext, useEffect, useMemo, useState } from "react";
 import { Appearance, ColorSchemeName, View, ActivityIndicator } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PaperProvider } from "react-native-paper";
+import { PaperProvider, useTheme } from "react-native-paper";
 import * as WebBrowser from "expo-web-browser";
 import { FeatureFlagsContext, FeatureFlagsContextValueType } from "@/contexts/FeatureFlagsContext";
-import { fetchFeatureFlags } from "@/api/featureFlags";
-import { getValidAccessToken } from "@/auth/auth";
 import { lightTheme, darkTheme } from "@/styles/theme";
+import { useFeatureFlagsQuery } from "@/hooks/useFeatureFlagsQuery";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -21,15 +20,22 @@ export const ThemeContext = createContext<ThemeContextValue>({
     toggleTheme: () => {},
 });
 
+function FeatureFlagsProvider({ children }: { children: React.ReactNode }) {
+    const { data: flags = {}, isLoading, error } = useFeatureFlagsQuery();
+
+    const value: FeatureFlagsContextValueType = {
+        flags,
+        isLoading,
+        error: error instanceof Error ? error : null,
+    };
+
+    return <FeatureFlagsContext.Provider value={value}>{children}</FeatureFlagsContext.Provider>;
+}
+
 function AppContent() {
     const [isDark, setIsDark] = useState(() => Appearance.getColorScheme() === "dark");
     const theme = useMemo(() => (isDark ? darkTheme : lightTheme), [isDark]);
     const [queryClient] = useState(() => new QueryClient());
-    const [featureFlags, setFeatureFlags] = useState<FeatureFlagsContextValueType>({
-        flags: {},
-        isLoading: true,
-        error: null,
-    });
 
     useEffect(() => {
         const subscription = Appearance.addChangeListener(({ colorScheme }) => {
@@ -40,48 +46,38 @@ function AppContent() {
         return () => subscription.remove();
     }, []);
 
-    useEffect(() => {
-        (async () => {
-            try {
-                const token = await getValidAccessToken();
-                if (token) {
-                    const flags = await fetchFeatureFlags();
-                    setFeatureFlags({ flags, isLoading: false, error: null });
-                } else {
-                    // User is not authenticated, feature flags not needed yet
-                    setFeatureFlags({ flags: {}, isLoading: false, error: null });
-                }
-            } catch (error) {
-                setFeatureFlags({
-                    flags: {},
-                    isLoading: false,
-                    error: error instanceof Error ? error : new Error("Failed to load feature flags"),
-                });
-            }
-        })();
-    }, []);
-
     return (
         <ThemeContext.Provider value={{ isDark, toggleTheme: () => setIsDark((v) => !v) }}>
-            <FeatureFlagsContext.Provider value={featureFlags}>
-                <QueryClientProvider client={queryClient}>
+            <QueryClientProvider client={queryClient}>
+                <FeatureFlagsProvider>
                     <PaperProvider theme={theme}>
-                        {featureFlags.isLoading ? (
-                            <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: theme.colors.background }}>
-                                <ActivityIndicator size="large" color={theme.colors.primary} />
-                            </View>
-                        ) : (
-                            <Stack>
-                                <Stack.Screen name="index" options={{ title: "Deaf Social" }} />
-                                <Stack.Screen name="home" options={{ headerShown: false }} />
-                                <Stack.Screen name="create-event" options={{ headerShown: false }} />
-                                <Stack.Screen name="events/[id]" options={{ headerShown: false }} />
-                            </Stack>
-                        )}
+                        <RootStack />
                     </PaperProvider>
-                </QueryClientProvider>
-            </FeatureFlagsContext.Provider>
+                </FeatureFlagsProvider>
+            </QueryClientProvider>
         </ThemeContext.Provider>
+    );
+}
+
+function RootStack() {
+    const { isLoading } = useFeatureFlagsQuery();
+    const theme = useTheme();
+
+    if (isLoading) {
+        return (
+            <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: theme.colors.background }}>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+            </View>
+        );
+    }
+
+    return (
+        <Stack>
+            <Stack.Screen name="index" options={{ title: "Deaf Social" }} />
+            <Stack.Screen name="home" options={{ headerShown: false }} />
+            <Stack.Screen name="create-event" options={{ headerShown: false }} />
+            <Stack.Screen name="events/[id]" options={{ headerShown: false }} />
+        </Stack>
     );
 }
 

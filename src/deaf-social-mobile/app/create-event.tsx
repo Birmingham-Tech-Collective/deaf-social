@@ -1,11 +1,10 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Banner, Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
+import { Appbar, Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import * as Crypto from "expo-crypto";
 import * as ImagePicker from "expo-image-picker";
 import { createEvent } from "@/api/events";
 import { fetchPlaceDetails, PlaceDetails, PlacePrediction, searchPlaces } from "@/api/places";
-import { getValidAccessToken } from "@/auth/auth";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
@@ -16,6 +15,8 @@ import { uploadImagesParallel, pickImages } from "@/utils/imageUpload";
 import { validateEventForm } from "@/utils/validation";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
+import { useAuthMe } from "@/hooks/useAuthMe";
+import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 
 const MAX_IMAGES = 3;
 
@@ -27,11 +28,20 @@ const LOCATION_ONLINE: LocationType = 1;
 export default function CreateEvent() {
     const theme = useTheme();
     const queryClient = useQueryClient();
+    const { isAuthenticated, isMeLoaded } = useAuthMe();
+
+    // Invalidate feature flags when auth state changes so they get refetched
+    const invalidateFeatureFlags = useInvalidateFeatureFlags();
+    useEffect(() => {
+        if (isMeLoaded) {
+            invalidateFeatureFlags();
+        }
+    }, [isMeLoaded, isAuthenticated, invalidateFeatureFlags]);
+
     const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
     const isCreateEventEnabled = useFeatureFlag(FeatureFlags.CreateEvent);
     const isWeb = Platform.OS === "web";
     const isAndroid = Platform.OS === "android";
-    const [isGuest, setIsGuest] = useState(false);
     const DateTimePicker = isWeb || isAndroid
         ? null
         : require("@react-native-community/datetimepicker").default;
@@ -61,12 +71,6 @@ export default function CreateEvent() {
     const [imageUploadWarning, setImageUploadWarning] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const deferredLocationQuery = useDeferredValue(locationQuery);
-
-    useEffect(() => {
-        getValidAccessToken().then((token) => {
-            if (!token) setIsGuest(true);
-        });
-    }, []);
 
     const locationName = useMemo(() => {
         if (selectedLocation?.name) return selectedLocation.name;
@@ -187,8 +191,7 @@ export default function CreateEvent() {
             return;
         }
 
-        const accessToken = await getValidAccessToken();
-        if (!accessToken) {
+        if (!isAuthenticated) {
             setError("Session expired. Please sign in again.");
             return;
         }
@@ -257,6 +260,17 @@ export default function CreateEvent() {
         return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;
     }
 
+    if (!isAuthenticated) {
+        return (
+            <RestrictedAccessView
+                title="Sign in required"
+                message="You need to be signed in to create events."
+                showBackButton={true}
+                onBackPress={() => router.back()}
+            />
+        );
+    }
+
     if (!isCreateEventEnabled) {
         return (
             <RestrictedAccessView
@@ -278,16 +292,6 @@ export default function CreateEvent() {
                 <Appbar.BackAction onPress={() => router.back()} />
                 <Appbar.Content title="Create Event" />
             </Appbar.Header>
-
-            <Banner
-                visible={isGuest}
-                icon="account-lock"
-                actions={[
-                    { label: "Sign in", onPress: () => router.replace("/") },
-                ]}
-            >
-                You need to be signed in to create events.
-            </Banner>
 
             <ScrollView
                 contentContainerStyle={commonStyles.container}

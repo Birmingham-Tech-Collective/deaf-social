@@ -1,183 +1,87 @@
-import { useLocalSearchParams, router } from "expo-router";
-import { useContext, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, SafeAreaView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { Appbar, Avatar, Button, Modal, Portal, Switch, Text, TextInput, useTheme } from "react-native-paper";
-import { clearTokens, getValidAccessToken } from "@/auth/auth";
-import { fetchMe, MeResponse } from "@/api/me";
+import { router } from "expo-router";
+import { useCallback, useContext, useState } from "react";
+import { ActivityIndicator, FlatList, RefreshControl, SafeAreaView, StyleSheet, View } from "react-native";
+import { Appbar, Avatar, Text, useTheme } from "react-native-paper";
+import { clearTokens } from "@/auth/auth";
 import { EventCard } from "@/components/EventCard";
 import { SideMenu } from "@/components/SideMenu";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
+import { EventFilterModal } from "@/components/EventFilterModal";
 import { ThemeContext } from "@/app/_layout";
-import { EventDto, searchEvents } from "@/api/events";
-import { useQuery } from "@tanstack/react-query";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { FeatureFlags } from "@/constants/featureFlags";
-import { mapEvent, filterEventsByLocation, EventListItem } from "@/utils/eventFormatting";
-import { parseDateInput } from "@/utils/dateTime";
-import { validateDateRange } from "@/utils/validation";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
-
-type Filters = {
-    searchText: string;
-    locationText: string;
-    startAfterText: string;
-    startBeforeText: string;
-    viewPastEvents: boolean;
-    onlyMyEvents: boolean;
-};
-
-const defaultFilters: Filters = {
-    searchText: "",
-    locationText: "",
-    startAfterText: "",
-    startBeforeText: "",
-    viewPastEvents: false,
-    onlyMyEvents: false,
-};
+import { useAuthMe } from "@/hooks/useAuthMe";
+import { useEventFilters } from "@/hooks/useEventFilters";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
+import { useSearchEvents } from "@/hooks/useSearchEvents";
 
 export default function Home() {
-    const { mode } = useLocalSearchParams<{ mode?: string }>();
-    const [me, setMe] = useState<MeResponse | null>(null);
-    const [isMeLoaded, setIsMeLoaded] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const [menuOpen, setMenuOpen] = useState(false);
-    const [filterOpen, setFilterOpen] = useState(false);
-    const [filterError, setFilterError] = useState<string | null>(null);
-
-    // filters drives the query — only updated when the user presses Apply
-    const [filters, setFilters] = useState<Filters>(defaultFilters);
-    // draft is bound to the form inputs — discarded on Cancel
-    const [draft, setDraft] = useState<Filters>(defaultFilters);
-
-    const { width } = useWindowDimensions();
-    const isWide = width >= 900;
-    const numColumns = isWide ? 3 : 1;
     const { isDark, toggleTheme } = useContext(ThemeContext);
     const theme = useTheme();
+
+    // Auth
+    const { me, isMeLoaded, isAuthenticated, error: authError, displayName } = useAuthMe();
+
+    // UI
+    const { isWide, numColumns } = useResponsiveLayout();
     const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
     const isCreateEventEnabled = useFeatureFlag(FeatureFlags.CreateEvent);
 
-    useEffect(() => {
-        (async () => {
-            try {
-                const accessToken = await getValidAccessToken();
-                if (!accessToken) {
-                    setMe(null);
-                    setIsMeLoaded(true);
-                    return;
-                }
+    // Menu
+    const [menuOpen, setMenuOpen] = useState(false);
+    const onMenuToggle = useCallback(() => setMenuOpen((v) => !v), []);
 
-                try {
-                    const data = await fetchMe();
-                    setMe(data);
-                    setIsMeLoaded(true);
-                } catch (e: any) {
-                    console.log("Error loading /me", e);
-                    setMe(null);
-                    setIsMeLoaded(true);
-                    if (mode === "auth" || filters.onlyMyEvents) {
-                        setError(e?.message ?? "Failed to load /me");
-                    }
-                }
-            } finally {
-                setIsMeLoaded(true);
-            }
-        })();
-    }, [mode, filters.onlyMyEvents]);
-
-    const displayName = me?.name ?? me?.email ?? "Guest";
-    const isAuthenticated = !!me && isMeLoaded;
-
-    const openFilter = () => {
-        setDraft(filters);
-        setFilterError(null);
-        setFilterOpen(true);
-    };
-
-    const cancelFilter = () => {
-        setDraft(filters);
-        setFilterOpen(false);
-    };
-
-    const applyFilters = () => {
-        const { error, parsedStart, parsedEnd } = validateDateRange(
-            draft.startAfterText,
-            draft.startBeforeText,
-            (value) => {
-                const date = parseDateInput(value);
-                return date ? date.toISOString() : null;
-            }
-        );
-
-        if (error) {
-            setFilterError(error);
-            return;
-        }
-
-        setFilters(draft);
-        setFilterOpen(false);
-    };
-
+    // Filters & Search
+    const { filters, draft, setDraft, filterError, filterOpen, openFilter, cancelFilter, applyFilters } =
+        useEventFilters();
     const {
         data: events = [],
         isLoading: isLoadingEvents,
         isFetching: isFetchingEvents,
         refetch: refetchEvents,
         error: eventsError,
-    } = useQuery<EventListItem[], Error>({
-        queryKey: ["events", filters],
-        queryFn: async () => {
-            const parsedStartAfter = parseDateInput(filters.startAfterText);
-            const parsedStartBefore = parseDateInput(filters.startBeforeText);
-            const effectiveStartAfter =
-                filters.viewPastEvents || parsedStartAfter ? parsedStartAfter?.toISOString() : new Date().toISOString();
+    } = useSearchEvents(filters);
 
-            const response = await searchEvents({
-                searchText: filters.searchText.trim() || null,
-                startAfter: effectiveStartAfter ?? null,
-                startBefore: parsedStartBefore?.toISOString() ?? null,
-                onlyMyEvents: filters.onlyMyEvents,
-            });
+    const handleSignOut = useCallback(async () => {
+        await clearTokens();
+        router.replace("/");
+    }, []);
 
-            let items = (response?.events ?? []).map(mapEvent);
-            items = filterEventsByLocation(items, filters.locationText);
-            return items;
-        },
-    });
+    const handleCreateEvent = useCallback(() => {
+        router.push("/create-event");
+    }, []);
 
-    // Show loading while checking authentication
+    // Loading state
     if (!isMeLoaded) {
         return (
-            <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: theme.colors.background }}>
+            <View
+                style={{
+                    flex: 1,
+                    justifyContent: "center",
+                    alignItems: "center",
+                    backgroundColor: theme.colors.background,
+                }}
+            >
                 <ActivityIndicator size="large" color={theme.colors.primary} />
             </View>
         );
     }
 
-    // Only check ApplicationAccess for authenticated users
+    // Restricted access
     if (isAuthenticated && !isApplicationAccessEnabled) {
         return (
             <View style={{ flex: 1, flexDirection: "row" }}>
-                <RestrictedAccessView
-                    showMenu={true}
-                    onMenuPress={() => setMenuOpen(!menuOpen)}
-                />
+                <RestrictedAccessView showMenu={true} onMenuPress={onMenuToggle} />
                 <SideMenu
                     inline={isWide}
                     visible={menuOpen}
                     userName={displayName}
-                    onDismiss={() => setMenuOpen(false)}
+                    onDismiss={onMenuToggle}
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
-                    onSignOut={
-                        isAuthenticated
-                            ? async () => {
-                                  await clearTokens();
-                                  router.replace("/");
-                              }
-                            : undefined
-                    }
+                    onSignOut={handleSignOut}
                 />
             </View>
         );
@@ -186,10 +90,10 @@ export default function Home() {
     return (
         <SafeAreaView style={[commonStyles.safe, { backgroundColor: theme.colors.background }]}>
             <Appbar.Header>
-                <Appbar.Action icon="menu" onPress={() => setMenuOpen(!menuOpen)} />
+                <Appbar.Action icon="menu" onPress={onMenuToggle} />
                 <Appbar.Content title="Events" subtitle="Find your next meetup" />
                 {isAuthenticated && isCreateEventEnabled && (
-                    <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />
+                    <Appbar.Action icon="plus" onPress={handleCreateEvent} />
                 )}
                 <Appbar.Action icon="filter-variant" onPress={openFilter} />
             </Appbar.Header>
@@ -199,29 +103,19 @@ export default function Home() {
                     inline={isWide}
                     visible={menuOpen}
                     userName={displayName}
-                    onDismiss={() => setMenuOpen(false)}
+                    onDismiss={onMenuToggle}
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
-                    onCreateEvent={
-                        isAuthenticated && isCreateEventEnabled
-                            ? () => {
-                                  setMenuOpen(false);
-                                  router.push("/create-event");
-                              }
-                            : undefined
-                    }
-                    onSignOut={
-                        isAuthenticated
-                            ? async () => {
-                                  await clearTokens();
-                                  router.replace("/");
-                              }
-                            : undefined
-                    }
+                    onCreateEvent={isAuthenticated && isCreateEventEnabled ? handleCreateEvent : undefined}
+                    onSignOut={isAuthenticated ? handleSignOut : undefined}
                 />
 
                 <View style={commonStyles.container}>
-                    {error && <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>{error}</Text>}
+                    {authError && (
+                        <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>
+                            {authError}
+                        </Text>
+                    )}
                     {eventsError && (
                         <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>
                             {eventsError instanceof Error ? eventsError.message : "Failed to load events"}
@@ -240,9 +134,7 @@ export default function Home() {
                             keyExtractor={(item) => item.id}
                             numColumns={numColumns}
                             columnWrapperStyle={numColumns > 1 ? { gap: spacing.md } : undefined}
-                            contentContainerStyle={
-                                events.length === 0 ? { flexGrow: 1 } : {}
-                            }
+                            contentContainerStyle={events.length === 0 ? { flexGrow: 1 } : {}}
                             ListEmptyComponent={
                                 <View style={commonStyles.centerContainer}>
                                     <Avatar.Icon
@@ -281,75 +173,14 @@ export default function Home() {
                 </View>
             </View>
 
-            <Portal>
-                <Modal
-                    visible={filterOpen}
-                    onDismiss={cancelFilter}
-                    contentContainerStyle={[commonStyles.modal, { backgroundColor: theme.colors.surface }]}
-                >
-                    <Text variant="titleLarge">Filters</Text>
-                    {filterError && (
-                        <Text style={{ color: theme.colors.error }}>{filterError}</Text>
-                    )}
-
-                    <TextInput
-                        label="Name"
-                        mode="outlined"
-                        value={draft.searchText}
-                        onChangeText={(v) => setDraft((prev) => ({ ...prev, searchText: v }))}
-                        placeholder="Search by event name"
-                    />
-
-                    <TextInput
-                        label="Location"
-                        mode="outlined"
-                        value={draft.locationText}
-                        onChangeText={(v) => setDraft((prev) => ({ ...prev, locationText: v }))}
-                        placeholder="Search by location name"
-                    />
-
-                    <TextInput
-                        label="Start date/time (ISO)"
-                        mode="outlined"
-                        value={draft.startAfterText}
-                        onChangeText={(v) => setDraft((prev) => ({ ...prev, startAfterText: v }))}
-                        placeholder="2026-02-10T18:30"
-                    />
-
-                    <TextInput
-                        label="End date/time (ISO)"
-                        mode="outlined"
-                        value={draft.startBeforeText}
-                        onChangeText={(v) => setDraft((prev) => ({ ...prev, startBeforeText: v }))}
-                        placeholder="2026-02-12T18:30"
-                    />
-
-                    <View style={commonStyles.row}>
-                        <Text variant="bodyMedium">View past events</Text>
-                        <Switch
-                            value={draft.viewPastEvents}
-                            onValueChange={(v) => setDraft((prev) => ({ ...prev, viewPastEvents: v }))}
-                        />
-                    </View>
-
-                    <View style={commonStyles.row}>
-                        <Text variant="bodyMedium">Only my events</Text>
-                        <Switch
-                            value={draft.onlyMyEvents}
-                            onValueChange={(v) => setDraft((prev) => ({ ...prev, onlyMyEvents: v }))}
-                        />
-                    </View>
-
-                    <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.md }}>
-                        <Button mode="text" onPress={cancelFilter}>
-                            Cancel
-                        </Button>
-                        <Button mode="contained" onPress={applyFilters}>
-                            Apply
-                        </Button>
-                    </View>
-                </Modal>
-            </Portal>
+            <EventFilterModal
+                visible={filterOpen}
+                draft={draft}
+                onDraftChange={setDraft}
+                error={filterError}
+                onApply={applyFilters}
+                onCancel={cancelFilter}
+            />
         </SafeAreaView>
     );
 }

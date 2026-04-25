@@ -173,10 +173,18 @@ export default function EventDetails() {
         return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;
     }
 
+    const handleBack = () => {
+        if (router.canGoBack()) {
+            router.back();
+        } else {
+            router.replace("/home");
+        }
+    };
+
     return (
         <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
             <Appbar.Header>
-                <Appbar.BackAction onPress={() => router.back()} />
+                <Appbar.BackAction onPress={handleBack} />
                 <Appbar.Content title={event?.title ?? "Event"} />
             </Appbar.Header>
 

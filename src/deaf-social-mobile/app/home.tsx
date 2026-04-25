@@ -1,6 +1,6 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useContext, useEffect, useState } from "react";
-import { FlatList, RefreshControl, SafeAreaView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, SafeAreaView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Appbar, Avatar, Button, Modal, Portal, Switch, Text, TextInput, useTheme } from "react-native-paper";
 import { clearTokens, getValidAccessToken } from "@/auth/auth";
 import { fetchMe, MeResponse } from "@/api/me";
@@ -39,6 +39,7 @@ const defaultFilters: Filters = {
 export default function Home() {
     const { mode } = useLocalSearchParams<{ mode?: string }>();
     const [me, setMe] = useState<MeResponse | null>(null);
+    const [isMeLoaded, setIsMeLoaded] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
     const [filterOpen, setFilterOpen] = useState(false);
@@ -59,54 +60,34 @@ export default function Home() {
 
     useEffect(() => {
         (async () => {
-            const accessToken = await getValidAccessToken();
-            if (!accessToken) {
-                return;
-            }
-
             try {
-                const data = await fetchMe();
-                setMe(data);
-            } catch (e: any) {
-                console.log("Error loading /me", e);
-                if (mode === "auth" || filters.onlyMyEvents) {
-                    setError(e?.message ?? "Failed to load /me");
+                const accessToken = await getValidAccessToken();
+                if (!accessToken) {
+                    setMe(null);
+                    setIsMeLoaded(true);
+                    return;
                 }
+
+                try {
+                    const data = await fetchMe();
+                    setMe(data);
+                    setIsMeLoaded(true);
+                } catch (e: any) {
+                    console.log("Error loading /me", e);
+                    setMe(null);
+                    setIsMeLoaded(true);
+                    if (mode === "auth" || filters.onlyMyEvents) {
+                        setError(e?.message ?? "Failed to load /me");
+                    }
+                }
+            } finally {
+                setIsMeLoaded(true);
             }
         })();
     }, [mode, filters.onlyMyEvents]);
 
     const displayName = me?.name ?? me?.email ?? "Guest";
-    const isAuthenticated = mode === "auth";
-
-    // Only check ApplicationAccess for authenticated users
-    if (isAuthenticated && !isApplicationAccessEnabled) {
-        return (
-            <View style={{ flex: 1, flexDirection: "row" }}>
-                <RestrictedAccessView
-                    showMenu={true}
-                    onMenuPress={() => setMenuOpen(!menuOpen)}
-                />
-                <SideMenu
-                    inline={isWide}
-                    visible={menuOpen}
-                    userName={displayName}
-                    onDismiss={() => setMenuOpen(false)}
-                    isDark={isDark}
-                    onToggleTheme={toggleTheme}
-                    onSignOut={
-                        mode === "auth"
-                            ? async () => {
-                                  await clearTokens();
-                                  router.replace("/");
-                              }
-                            : undefined
-                    }
-                />
-            </View>
-        );
-    }
-
+    const isAuthenticated = !!me && isMeLoaded;
 
     const openFilter = () => {
         setDraft(filters);
@@ -165,12 +146,51 @@ export default function Home() {
         },
     });
 
+    // Show loading while checking authentication
+    if (!isMeLoaded) {
+        return (
+            <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: theme.colors.background }}>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+            </View>
+        );
+    }
+
+    // Only check ApplicationAccess for authenticated users
+    if (isAuthenticated && !isApplicationAccessEnabled) {
+        return (
+            <View style={{ flex: 1, flexDirection: "row" }}>
+                <RestrictedAccessView
+                    showMenu={true}
+                    onMenuPress={() => setMenuOpen(!menuOpen)}
+                />
+                <SideMenu
+                    inline={isWide}
+                    visible={menuOpen}
+                    userName={displayName}
+                    onDismiss={() => setMenuOpen(false)}
+                    isDark={isDark}
+                    onToggleTheme={toggleTheme}
+                    onSignOut={
+                        isAuthenticated
+                            ? async () => {
+                                  await clearTokens();
+                                  router.replace("/");
+                              }
+                            : undefined
+                    }
+                />
+            </View>
+        );
+    }
+
     return (
         <SafeAreaView style={[commonStyles.safe, { backgroundColor: theme.colors.background }]}>
             <Appbar.Header>
                 <Appbar.Action icon="menu" onPress={() => setMenuOpen(!menuOpen)} />
                 <Appbar.Content title="Events" subtitle="Find your next meetup" />
-                {isAuthenticated && isCreateEventEnabled && <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />}
+                {isAuthenticated && isCreateEventEnabled && (
+                    <Appbar.Action icon="plus" onPress={() => router.push("/create-event")} />
+                )}
                 <Appbar.Action icon="filter-variant" onPress={openFilter} />
             </Appbar.Header>
 
@@ -182,12 +202,16 @@ export default function Home() {
                     onDismiss={() => setMenuOpen(false)}
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
-                    onCreateEvent={isAuthenticated && isCreateEventEnabled ? () => {
-                        setMenuOpen(false);
-                        router.push("/create-event");
-                    } : undefined}
+                    onCreateEvent={
+                        isAuthenticated && isCreateEventEnabled
+                            ? () => {
+                                  setMenuOpen(false);
+                                  router.push("/create-event");
+                              }
+                            : undefined
+                    }
                     onSignOut={
-                        mode === "auth"
+                        isAuthenticated
                             ? async () => {
                                   await clearTokens();
                                   router.replace("/");

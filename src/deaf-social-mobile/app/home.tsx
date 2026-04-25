@@ -12,6 +12,11 @@ import { EventDto, searchEvents } from "@/api/events";
 import { useQuery } from "@tanstack/react-query";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { FeatureFlags } from "@/constants/featureFlags";
+import { mapEvent, filterEventsByLocation, EventListItem } from "@/utils/eventFormatting";
+import { parseDateInput } from "@/utils/dateTime";
+import { validateDateRange } from "@/utils/validation";
+import { commonStyles } from "@/styles/common";
+import { spacing } from "@/styles/spacing";
 
 type Filters = {
     searchText: string;
@@ -102,30 +107,6 @@ export default function Home() {
         );
     }
 
-    type EventListItem = {
-        id: string;
-        title: string;
-        when: string;
-        where: string;
-        peopleGoing: number;
-        coverImageUrl?: string | null;
-    };
-
-    const mapEvent = (evt: EventDto): EventListItem => ({
-        id: evt.id,
-        title: evt.title,
-        when: new Date(evt.startAtUtc).toLocaleString(),
-        where: evt.location?.locationName ?? "TBA",
-        peopleGoing: evt.guestCount,
-        coverImageUrl: evt.coverImageUrl ?? null,
-    });
-
-    const parseDateInput = (value: string) => {
-        if (!value.trim()) return null;
-        const date = new Date(value);
-        if (Number.isNaN(date.getTime())) return null;
-        return date.toISOString();
-    };
 
     const openFilter = () => {
         setDraft(filters);
@@ -139,19 +120,17 @@ export default function Home() {
     };
 
     const applyFilters = () => {
-        const parsedStartAfter = parseDateInput(draft.startAfterText);
-        const parsedStartBefore = parseDateInput(draft.startBeforeText);
+        const { error, parsedStart, parsedEnd } = validateDateRange(
+            draft.startAfterText,
+            draft.startBeforeText,
+            (value) => {
+                const date = parseDateInput(value);
+                return date ? date.toISOString() : null;
+            }
+        );
 
-        if (draft.startAfterText.trim() && !parsedStartAfter) {
-            setFilterError("Start date is invalid. Use ISO format e.g. 2026-02-10T18:30");
-            return;
-        }
-        if (draft.startBeforeText.trim() && !parsedStartBefore) {
-            setFilterError("End date is invalid. Use ISO format e.g. 2026-02-12T18:30");
-            return;
-        }
-        if (parsedStartAfter && parsedStartBefore && parsedStartAfter > parsedStartBefore) {
-            setFilterError("Start date must be before end date.");
+        if (error) {
+            setFilterError(error);
             return;
         }
 
@@ -171,26 +150,23 @@ export default function Home() {
             const parsedStartAfter = parseDateInput(filters.startAfterText);
             const parsedStartBefore = parseDateInput(filters.startBeforeText);
             const effectiveStartAfter =
-                filters.viewPastEvents || parsedStartAfter ? parsedStartAfter : new Date().toISOString();
+                filters.viewPastEvents || parsedStartAfter ? parsedStartAfter?.toISOString() : new Date().toISOString();
 
             const response = await searchEvents({
                 searchText: filters.searchText.trim() || null,
                 startAfter: effectiveStartAfter ?? null,
-                startBefore: parsedStartBefore ?? null,
+                startBefore: parsedStartBefore?.toISOString() ?? null,
                 onlyMyEvents: filters.onlyMyEvents,
             });
 
             let items = (response?.events ?? []).map(mapEvent);
-            const locationQuery = filters.locationText.trim().toLowerCase();
-            if (locationQuery) {
-                items = items.filter((item) => item.where.toLowerCase().includes(locationQuery));
-            }
+            items = filterEventsByLocation(items, filters.locationText);
             return items;
         },
     });
 
     return (
-        <SafeAreaView style={[styles.safe, { backgroundColor: theme.colors.background }]}>
+        <SafeAreaView style={[commonStyles.safe, { backgroundColor: theme.colors.background }]}>
             <Appbar.Header>
                 <Appbar.Action icon="menu" onPress={() => setMenuOpen(!menuOpen)} />
                 <Appbar.Content title="Events" subtitle="Find your next meetup" />
@@ -220,16 +196,16 @@ export default function Home() {
                     }
                 />
 
-                <View style={styles.container}>
-                    {error && <Text style={[styles.errorText, { color: theme.colors.secondary }]}>{error}</Text>}
+                <View style={commonStyles.container}>
+                    {error && <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>{error}</Text>}
                     {eventsError && (
-                        <Text style={[styles.errorText, { color: theme.colors.secondary }]}>
+                        <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>
                             {eventsError instanceof Error ? eventsError.message : "Failed to load events"}
                         </Text>
                     )}
 
                     {isLoadingEvents ? (
-                        <View style={styles.loadingState}>
+                        <View style={commonStyles.centerContainer}>
                             <Text variant="titleMedium">Loading events...</Text>
                             <Text variant="bodySmall">Hang tight for a moment.</Text>
                         </View>
@@ -239,13 +215,12 @@ export default function Home() {
                             data={events}
                             keyExtractor={(item) => item.id}
                             numColumns={numColumns}
-                            columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
-                            contentContainerStyle={[
-                                styles.listContent,
-                                events.length === 0 && styles.listEmpty,
-                            ]}
+                            columnWrapperStyle={numColumns > 1 ? { gap: spacing.md } : undefined}
+                            contentContainerStyle={
+                                events.length === 0 ? { flexGrow: 1 } : {}
+                            }
                             ListEmptyComponent={
-                                <View style={styles.emptyState}>
+                                <View style={commonStyles.centerContainer}>
                                     <Avatar.Icon
                                         size={80}
                                         icon="calendar-blank-outline"
@@ -266,7 +241,7 @@ export default function Home() {
                                     peopleGoing={item.peopleGoing}
                                     coverImageUrl={item.coverImageUrl}
                                     onPress={() => router.push(`/events/${item.id}`)}
-                                    style={numColumns > 1 ? styles.gridItem : undefined}
+                                    style={numColumns > 1 ? { flex: 1 } : undefined}
                                 />
                             )}
                             refreshControl={
@@ -286,7 +261,7 @@ export default function Home() {
                 <Modal
                     visible={filterOpen}
                     onDismiss={cancelFilter}
-                    contentContainerStyle={[styles.filterModal, { backgroundColor: theme.colors.surface }]}
+                    contentContainerStyle={[commonStyles.modal, { backgroundColor: theme.colors.surface }]}
                 >
                     <Text variant="titleLarge">Filters</Text>
                     {filterError && (
@@ -325,7 +300,7 @@ export default function Home() {
                         placeholder="2026-02-12T18:30"
                     />
 
-                    <View style={styles.toggleRow}>
+                    <View style={commonStyles.row}>
                         <Text variant="bodyMedium">View past events</Text>
                         <Switch
                             value={draft.viewPastEvents}
@@ -333,7 +308,7 @@ export default function Home() {
                         />
                     </View>
 
-                    <View style={styles.toggleRow}>
+                    <View style={commonStyles.row}>
                         <Text variant="bodyMedium">Only my events</Text>
                         <Switch
                             value={draft.onlyMyEvents}
@@ -341,7 +316,7 @@ export default function Home() {
                         />
                     </View>
 
-                    <View style={styles.filterActions}>
+                    <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.md }}>
                         <Button mode="text" onPress={cancelFilter}>
                             Cancel
                         </Button>
@@ -356,59 +331,8 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-    safe: {
-        flex: 1,
-    },
     body: {
         flex: 1,
         flexDirection: "row",
-    },
-    container: {
-        flex: 1,
-        padding: 16,
-        gap: 12,
-    },
-    listContent: {
-        paddingBottom: 12,
-    },
-    listEmpty: {
-        flexGrow: 1,
-    },
-    emptyState: {
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 40,
-        gap: 6,
-    },
-    loadingState: {
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 40,
-        gap: 6,
-    },
-    errorText: {},
-    filterModal: {
-        margin: 16,
-        padding: 16,
-        borderRadius: 16,
-        gap: 12,
-    },
-    toggleRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-    },
-    filterActions: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: 12,
-    },
-    row: {
-        gap: 12,
-    },
-    gridItem: {
-        flex: 1,
     },
 });

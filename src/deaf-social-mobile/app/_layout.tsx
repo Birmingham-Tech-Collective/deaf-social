@@ -2,11 +2,12 @@ import { Stack } from "expo-router";
 import { createContext, useEffect, useMemo, useState } from "react";
 import { Appearance, ColorSchemeName, View, ActivityIndicator } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
+import { PaperProvider } from "react-native-paper";
 import * as WebBrowser from "expo-web-browser";
 import { FeatureFlagsContext, FeatureFlagsContextValueType } from "@/contexts/FeatureFlagsContext";
 import { fetchFeatureFlags } from "@/api/featureFlags";
 import { getValidAccessToken } from "@/auth/auth";
+import { lightTheme, darkTheme } from "@/styles/theme";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -19,38 +20,6 @@ export const ThemeContext = createContext<ThemeContextValue>({
     isDark: false,
     toggleTheme: () => {},
 });
-
-const lightTheme = {
-    ...MD3LightTheme,
-    colors: {
-        ...MD3LightTheme.colors,
-        primary: "#151e3f",
-        secondary: "#c16e70",
-        tertiary: "#dc9e82",
-        background: "#f2f3d9",
-        surface: "#f2f3d9",
-        surfaceVariant: "#f2f3d9",
-        onBackground: "#030027",
-        onSurface: "#030027",
-        outline: "#151e3f",
-    },
-};
-
-const darkTheme = {
-    ...MD3DarkTheme,
-    colors: {
-        ...MD3DarkTheme.colors,
-        primary: "#dc9e82",
-        secondary: "#c16e70",
-        tertiary: "#f2f3d9",
-        background: "#030027",
-        surface: "#151e3f",
-        surfaceVariant: "#151e3f",
-        onBackground: "#f2f3d9",
-        onSurface: "#f2f3d9",
-        outline: "#dc9e82",
-    },
-};
 
 function AppContent() {
     const [isDark, setIsDark] = useState(() => Appearance.getColorScheme() === "dark");

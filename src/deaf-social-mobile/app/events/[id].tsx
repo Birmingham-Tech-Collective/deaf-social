@@ -8,6 +8,8 @@ import { getValidAccessToken } from "@/auth/auth";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { FeatureFlags } from "@/constants/featureFlags";
+import { commonStyles } from "@/styles/common";
+import { spacing } from "@/styles/spacing";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -182,13 +184,13 @@ export default function EventDetails() {
     };
 
     return (
-        <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+        <View style={[commonStyles.safe, { backgroundColor: theme.colors.background }]}>
             <Appbar.Header>
                 <Appbar.BackAction onPress={handleBack} />
                 <Appbar.Content title={event?.title ?? "Event"} />
             </Appbar.Header>
 
-            <ScrollView contentContainerStyle={styles.content}>
+            <ScrollView contentContainerStyle={[commonStyles.container, { paddingBottom: spacing.xxxl }]}>
                 {isLoading && <Text variant="titleMedium">Loading event...</Text>}
                 {error && (
                     <Text style={{ color: theme.colors.error }}>
@@ -278,7 +280,7 @@ export default function EventDetails() {
                 <Modal
                     visible={cloneOpen}
                     onDismiss={() => setCloneOpen(false)}
-                    contentContainerStyle={[styles.cloneModal, { backgroundColor: theme.colors.surface }]}
+                    contentContainerStyle={[commonStyles.modal, { backgroundColor: theme.colors.surface }]}
                 >
                     <Text variant="titleLarge">Clone event</Text>
                     <TextInput
@@ -336,7 +338,7 @@ export default function EventDetails() {
                     <Text variant="bodySmall">
                         The clone will keep the same details and create a new event row.
                     </Text>
-                    <View style={styles.cloneActions}>
+                    <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.md }}>
                         <Button mode="text" onPress={() => setCloneOpen(false)} disabled={cloneSubmitting}>
                             Cancel
                         </Button>
@@ -351,33 +353,14 @@ export default function EventDetails() {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
-    content: {
-        padding: 16,
-        gap: 16,
-        paddingBottom: 32,
-    },
     cover: {
         height: 180,
     },
     cardContent: {
-        gap: 6,
-        paddingTop: 12,
+        gap: spacing.xs,
+        paddingTop: spacing.lg,
     },
     meta: {
-        gap: 6,
-    },
-    cloneModal: {
-        margin: 16,
-        padding: 16,
-        borderRadius: 16,
-        gap: 12,
-    },
-    cloneActions: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: 12,
+        gap: spacing.xs,
     },
 });

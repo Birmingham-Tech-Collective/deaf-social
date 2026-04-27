@@ -1,13 +1,14 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useState } from "react";
 import { Image, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Button, Card, Modal, Portal, Text, TextInput, useTheme } from "react-native-paper";
+import { Appbar, Button, Card, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
 import { getValidAccessToken } from "@/auth/auth";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { FeatureFlags } from "@/constants/featureFlags";
+import { shareEvent } from "@/utils/eventSharing";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,6 +30,7 @@ export default function EventDetails() {
     const [cloneStartAtText, setCloneStartAtText] = useState("");
     const [showCloneDatePicker, setShowCloneDatePicker] = useState(false);
     const [cloneSubmitting, setCloneSubmitting] = useState(false);
+    const [shareSnackbarVisible, setShareSnackbarVisible] = useState(false);
 
     const {
         data,
@@ -169,6 +171,20 @@ export default function EventDetails() {
         }
     };
 
+    const onShare = async () => {
+        if (!event || !id) return;
+        try {
+            await shareEvent(event, String(id));
+            // Show snackbar confirmation on web
+            if (isWeb) {
+                setShareSnackbarVisible(true);
+            }
+        } catch (e: any) {
+            console.error("Failed to share event:", e);
+            // Silently fail - user cancelled or share not available
+        }
+    };
+
     if (!isApplicationAccessEnabled) {
         return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;
     }
@@ -178,6 +194,7 @@ export default function EventDetails() {
             <Appbar.Header>
                 <Appbar.BackAction onPress={() => router.back()} />
                 <Appbar.Content title={event?.title ?? "Event"} />
+                {event && <Appbar.Action icon="share-variant" onPress={onShare} />}
             </Appbar.Header>
 
             <ScrollView contentContainerStyle={styles.content}>
@@ -338,6 +355,14 @@ export default function EventDetails() {
                     </View>
                 </Modal>
             </Portal>
+
+            <Snackbar
+                visible={shareSnackbarVisible}
+                onDismiss={() => setShareSnackbarVisible(false)}
+                duration={2000}
+            >
+                Link copied to clipboard
+            </Snackbar>
         </View>
     );
 }

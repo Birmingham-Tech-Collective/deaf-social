@@ -24,21 +24,6 @@ public class CreateEventTests
     }
 
     [Fact]
-    public async Task Handle_WhenUserNotAuthenticated_ReturnsUnauthorized()
-    {
-        var currentUser = _fixture.Build<CurrentUser>()
-            .With(user => user.IsAuthenticated, false)
-            .Create();
-        var request = _fixture.Create<CreateEvent.CreateEventRequest>();
-
-        var result = await _sut.Handle(
-            new CreateEvent.Command(request, currentUser),
-            CancellationToken.None);
-
-        result.Status.ShouldBe(ResultStatus.Unauthorized);
-    }
-
-    [Fact]
     public async Task Handle_WhenAuthenticated_CreatesEventWithMappedLocationAndDefaultTimezone()
     {
         var currentUser = _fixture.Build<CurrentUser>()

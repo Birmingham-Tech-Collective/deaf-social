@@ -1,96 +1,47 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Banner, Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
+import { Appbar, Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import * as Crypto from "expo-crypto";
 import * as ImagePicker from "expo-image-picker";
-import { createEvent, finalizeEventImage, presignEventImage } from "@/api/events";
+import { createEvent } from "@/api/events";
 import { fetchPlaceDetails, PlaceDetails, PlacePrediction, searchPlaces } from "@/api/places";
-import { getValidAccessToken } from "@/auth/auth";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { FeatureFlags } from "@/constants/featureFlags";
+import { toDurationString, getTimezone } from "@/utils/dateTime";
+import { uploadImagesParallel, pickImages } from "@/utils/imageUpload";
+import { validateEventForm } from "@/utils/validation";
+import { commonStyles } from "@/styles/common";
+import { spacing } from "@/styles/spacing";
+import { useAuthMe } from "@/hooks/useAuthMe";
+import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 
 const MAX_IMAGES = 3;
-
-async function uploadImage(
-    eventId: string,
-    asset: ImagePicker.ImagePickerAsset
-): Promise<void> {
-    const fileName = asset.fileName ?? `image-${Date.now()}.jpg`;
-    const contentType = asset.mimeType ?? "image/jpeg";
-    const fileSizeBytes = asset.fileSize ?? 0;
-
-    const { intentId, uploadUrl } = await presignEventImage(eventId, fileName, contentType, fileSizeBytes);
-
-    const response = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": contentType },
-        body: await fetch(asset.uri).then((r) => r.blob()),
-    });
-
-    if (!response.ok) {
-        throw new Error(`Upload failed with status ${response.status}`);
-    }
-
-    await finalizeEventImage(eventId, intentId);
-}
-
-async function uploadImagesParallel(
-    eventId: string,
-    assets: ImagePicker.ImagePickerAsset[]
-): Promise<{ succeeded: number; failed: number }> {
-    const CONCURRENCY = 2;
-    let succeeded = 0;
-    let failed = 0;
-    const queue = [...assets];
-
-    async function runWorker() {
-        while (queue.length > 0) {
-            const asset = queue.shift()!;
-            try {
-                await uploadImage(eventId, asset);
-                succeeded++;
-            } catch {
-                failed++;
-            }
-        }
-    }
-
-    const workers = Array.from({ length: Math.min(CONCURRENCY, assets.length) }, runWorker);
-    await Promise.all(workers);
-    return { succeeded, failed };
-}
 
 type LocationType = 0 | 1;
 
 const LOCATION_IN_PERSON: LocationType = 0;
 const LOCATION_ONLINE: LocationType = 1;
 
-function toDurationString(totalMinutes: number) {
-    const safeMinutes = Number.isFinite(totalMinutes) ? Math.max(1, Math.round(totalMinutes)) : 60;
-    const hours = Math.floor(safeMinutes / 60);
-    const minutes = safeMinutes % 60;
-    return `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:00`;
-}
-
-function getTimezone() {
-    try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
-    } catch {
-        return "UTC";
-    }
-}
-
 export default function CreateEvent() {
     const theme = useTheme();
     const queryClient = useQueryClient();
+    const { isAuthenticated, isMeLoaded } = useAuthMe();
+
+    // Invalidate feature flags when auth state changes so they get refetched
+    const invalidateFeatureFlags = useInvalidateFeatureFlags();
+    useEffect(() => {
+        if (isMeLoaded) {
+            invalidateFeatureFlags();
+        }
+    }, [isMeLoaded, isAuthenticated, invalidateFeatureFlags]);
+
     const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
     const isCreateEventEnabled = useFeatureFlag(FeatureFlags.CreateEvent);
     const isWeb = Platform.OS === "web";
     const isAndroid = Platform.OS === "android";
-    const [isGuest, setIsGuest] = useState(false);
     const DateTimePicker = isWeb || isAndroid
         ? null
         : require("@react-native-community/datetimepicker").default;
@@ -120,12 +71,6 @@ export default function CreateEvent() {
     const [imageUploadWarning, setImageUploadWarning] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const deferredLocationQuery = useDeferredValue(locationQuery);
-
-    useEffect(() => {
-        getValidAccessToken().then((token) => {
-            if (!token) setIsGuest(true);
-        });
-    }, []);
 
     const locationName = useMemo(() => {
         if (selectedLocation?.name) return selectedLocation.name;
@@ -178,24 +123,6 @@ export default function CreateEvent() {
         }
     };
 
-    const validateForm = () => {
-        if (!title.trim()) return "Title is required.";
-        if (!accessibilityInfo.trim()) return "Accessibility information is required.";
-        const parsedStartAt = startAt ?? (startAtText ? new Date(startAtText) : null);
-        if (!parsedStartAt || Number.isNaN(parsedStartAt.getTime())) {
-            return "Start date/time is required.";
-        }
-        if (!durationMinutes.trim() || Number.isNaN(Number(durationMinutes))) {
-            return "Duration must be a number of minutes.";
-        }
-        if (locationType === LOCATION_IN_PERSON && !locationName) {
-            return "Please select or enter a location.";
-        }
-        if (locationType === LOCATION_ONLINE && !onlineUrl.trim()) {
-            return "Online URL is required for online events.";
-        }
-        return null;
-    };
 
     const openAndroidDateTimePicker = async () => {
         if (!DateTimePickerAndroid) return;
@@ -235,15 +162,10 @@ export default function CreateEvent() {
         });
     };
 
-    const pickImages = async () => {
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ["images"],
-            allowsMultipleSelection: true,
-            selectionLimit: MAX_IMAGES - selectedImages.length,
-            quality: 0.8,
-        });
-        if (!result.canceled) {
-            setSelectedImages((prev) => [...prev, ...result.assets].slice(0, MAX_IMAGES));
+    const onPickImages = async () => {
+        const assets = await pickImages(selectedImages.length, MAX_IMAGES);
+        if (assets.length > 0) {
+            setSelectedImages((prev) => [...prev, ...assets].slice(0, MAX_IMAGES));
         }
     };
 
@@ -254,19 +176,26 @@ export default function CreateEvent() {
     const onSubmit = async () => {
         setError(null);
         setImageUploadWarning(null);
-        const validationError = validateForm();
+        const resolvedStartAt = startAt ?? (startAtText ? new Date(startAtText) : null);
+        const validationError = validateEventForm({
+            title,
+            accessibilityInfo,
+            startAt: resolvedStartAt,
+            durationMinutes,
+            locationType,
+            locationName,
+            onlineUrl,
+        });
         if (validationError) {
             setError(validationError);
             return;
         }
 
-        const accessToken = await getValidAccessToken();
-        if (!accessToken) {
+        if (!isAuthenticated) {
             setError("Session expired. Please sign in again.");
             return;
         }
 
-        const resolvedStartAt = startAt ?? new Date(startAtText);
         const request = {
             title: title.trim(),
             description: description.trim() || null,
@@ -331,6 +260,17 @@ export default function CreateEvent() {
         return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;
     }
 
+    if (!isAuthenticated) {
+        return (
+            <RestrictedAccessView
+                title="Sign in required"
+                message="You need to be signed in to create events."
+                showBackButton={true}
+                onBackPress={() => router.back()}
+            />
+        );
+    }
+
     if (!isCreateEventEnabled) {
         return (
             <RestrictedAccessView
@@ -344,7 +284,7 @@ export default function CreateEvent() {
 
     return (
     <KeyboardAvoidingView
-            style={[styles.safe, { backgroundColor: theme.colors.background }]}
+            style={[commonStyles.safe, { backgroundColor: theme.colors.background }]}
             behavior={Platform.OS === "ios" ? "padding" : "height"}
             keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
         >
@@ -353,18 +293,8 @@ export default function CreateEvent() {
                 <Appbar.Content title="Create Event" />
             </Appbar.Header>
 
-            <Banner
-                visible={isGuest}
-                icon="account-lock"
-                actions={[
-                    { label: "Sign in", onPress: () => router.replace("/") },
-                ]}
-            >
-                You need to be signed in to create events.
-            </Banner>
-
             <ScrollView
-                contentContainerStyle={styles.container}
+                contentContainerStyle={commonStyles.container}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
                 automaticallyAdjustKeyboardInsets
@@ -374,7 +304,7 @@ export default function CreateEvent() {
                 </Text>
 
                 {error && (
-                    <Text style={[styles.errorText, { color: theme.colors.error }]}>{error}</Text>
+                    <Text style={[commonStyles.errorText, { color: theme.colors.error }]}>{error}</Text>
                 )}
 
                 <TextInput
@@ -502,7 +432,7 @@ export default function CreateEvent() {
                 />
 
                 {locationType === LOCATION_IN_PERSON ? (
-                    <View style={styles.locationSection}>
+                    <View style={commonStyles.section}>
                         {selectedLocation && (
                             <List.Item
                                 title={selectedLocation.name}
@@ -523,13 +453,13 @@ export default function CreateEvent() {
                     />
                 )}
 
-                <View style={styles.imagesSection}>
+                <View style={commonStyles.section}>
                     <Text variant="labelLarge">Images (optional, up to {MAX_IMAGES})</Text>
                     {selectedImages.length > 0 && (
-                        <View style={styles.imageRow}>
+                        <View style={commonStyles.imageRow}>
                             {selectedImages.map((asset, index) => (
-                                <View key={asset.uri} style={styles.imageThumbWrapper}>
-                                    <Image source={{ uri: asset.uri }} style={styles.imageThumb} />
+                                <View key={asset.uri} style={commonStyles.imageThumbWrapper}>
+                                    <Image source={{ uri: asset.uri }} style={commonStyles.imageThumb} />
                                     <Button
                                         mode="text"
                                         compact
@@ -542,12 +472,12 @@ export default function CreateEvent() {
                         </View>
                     )}
                     {selectedImages.length < MAX_IMAGES && (
-                        <Button mode="outlined" onPress={pickImages} icon="image-plus">
+                        <Button mode="outlined" onPress={onPickImages} icon="image-plus">
                             {selectedImages.length === 0 ? "Add images" : "Add more"}
                         </Button>
                     )}
                     {imageUploadWarning && (
-                        <Text style={[styles.errorText, { color: theme.colors.error }]}>
+                        <Text style={[commonStyles.errorText, { color: theme.colors.error }]}>
                             {imageUploadWarning}
                         </Text>
                     )}
@@ -568,7 +498,7 @@ export default function CreateEvent() {
                     visible={locationModalOpen}
                     onDismiss={() => setLocationModalOpen(false)}
                     contentContainerStyle={[
-                        styles.locationModal,
+                        commonStyles.modal,
                         { backgroundColor: theme.colors.surface },
                     ]}
                 >
@@ -585,7 +515,7 @@ export default function CreateEvent() {
                     />
                     {loadingPlaces && <Text variant="bodySmall">Searching locations...</Text>}
                     {loadingDetails && <Text variant="bodySmall">Loading location details...</Text>}
-                    <ScrollView keyboardShouldPersistTaps="handled" style={styles.locationResults}>
+                    <ScrollView keyboardShouldPersistTaps="handled" style={commonStyles.modalResults}>
                         {locationResults.map((result) => (
                             <List.Item
                                 key={result.placeId}
@@ -606,62 +536,20 @@ export default function CreateEvent() {
 }
 
 const styles = StyleSheet.create({
-    safe: {
-        flex: 1,
-    },
-    container: {
-        padding: 16,
-        gap: 12,
-        flexGrow: 1,
-        paddingBottom: 32,
-    },
-    errorText: {
-        paddingVertical: 4,
-    },
-    locationSection: {
-        gap: 8,
-    },
-    locationModal: {
-        margin: 16,
-        padding: 16,
-        borderRadius: 16,
-        maxHeight: "85%",
-        gap: 12,
-    },
-    locationResults: {
-        flexGrow: 0,
-    },
-    imagesSection: {
-        gap: 8,
-    },
-    imageRow: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-    },
-    imageThumbWrapper: {
-        alignItems: "center",
-        gap: 2,
-    },
-    imageThumb: {
-        width: 80,
-        height: 80,
-        borderRadius: 8,
-    },
     dateTimeRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 12,
+        gap: spacing.md,
     },
     dateTimeInfo: {
         flex: 1,
-        gap: 4,
+        gap: spacing.xs,
     },
     webDateWrapper: {
-        gap: 6,
+        gap: spacing.sm,
     },
     webDateLabel: {
-        paddingHorizontal: 2,
+        paddingHorizontal: spacing.xs,
     },
 });

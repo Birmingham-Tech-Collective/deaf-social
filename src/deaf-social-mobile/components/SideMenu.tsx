@@ -7,6 +7,7 @@ type SideMenuProps = {
     userName: string;
     onDismiss: () => void;
     onSignOut?: () => void;
+    onSignIn?: () => void;
     onCreateEvent?: () => void;
     isDark: boolean;
     onToggleTheme: () => void;
@@ -19,6 +20,7 @@ export function SideMenu({
     userName,
     onDismiss,
     onSignOut,
+    onSignIn,
     onCreateEvent,
     isDark,
     onToggleTheme,
@@ -74,6 +76,14 @@ export function SideMenu({
                     <Drawer.Item
                         label="Sign out"
                         onPress={onSignOut}
+                        labelStyle={[styles.itemLabel, { color: labelColor }]}
+                        style={[styles.item, { backgroundColor: theme.colors.surfaceVariant }]}
+                    />
+                )}
+                {onSignIn && !onSignOut && (
+                    <Drawer.Item
+                        label="Sign in"
+                        onPress={onSignIn}
                         labelStyle={[styles.itemLabel, { color: labelColor }]}
                         style={[styles.item, { backgroundColor: theme.colors.surfaceVariant }]}
                     />

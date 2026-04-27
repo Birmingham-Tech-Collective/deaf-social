@@ -23,6 +23,9 @@ public sealed class EventBookingConfiguration : IEntityTypeConfiguration<EventBo
         builder.Property(b => b.CancellationReason)
             .HasMaxLength(1000);
 
+        // Composite index for efficient attendee filtering
+        builder.HasIndex(b => new { b.EventId, b.BookingConfirmed, b.Cancelled });
+
         // If you later add navigation properties:
         builder.HasOne(eb => eb.Event)
             .WithMany(e => e.Bookings)

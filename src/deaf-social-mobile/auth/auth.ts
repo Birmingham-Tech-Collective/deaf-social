@@ -28,6 +28,21 @@ const ACCESS_TOKEN_CHUNK_SIZE = 1800;
 let sessionAccessToken: string | null = null;
 let sessionExpiresAt = 0;
 
+type TokenChangeCallback = () => void;
+const tokenChangeListeners: TokenChangeCallback[] = [];
+
+export function addTokenChangeListener(callback: TokenChangeCallback) {
+    tokenChangeListeners.push(callback);
+    return () => {
+        const index = tokenChangeListeners.indexOf(callback);
+        if (index > -1) tokenChangeListeners.splice(index, 1);
+    };
+}
+
+function notifyTokenChange() {
+    tokenChangeListeners.forEach(cb => cb());
+}
+
 export function getAuthConfig() {
     const domain = (process.env.EXPO_PUBLIC_COGNITO_DOMAIN ?? "").replace(/\/$/, "");
     const clientId = process.env.EXPO_PUBLIC_COGNITO_CLIENT_ID ?? "";
@@ -90,7 +105,7 @@ export async function saveTokens(tokens: Tokens) {
     await storageSet(TOKENS_KEY, JSON.stringify(meta));
 }
 
-export async function clearTokens() {
+export async function clearTokens(queryClient?: { invalidateQueries: (options: any) => Promise<void> }) {
     const stored = await getStoredTokens();
     const chunkCount = (stored as { accessTokenChunks?: number } | null)?.accessTokenChunks ?? 0;
     for (let i = 0; i < chunkCount; i += 1) {
@@ -99,6 +114,14 @@ export async function clearTokens() {
     await storageDelete(TOKENS_KEY);
     sessionAccessToken = null;
     sessionExpiresAt = 0;
+    notifyTokenChange();
+
+    if (queryClient) {
+        queryClient.invalidateQueries({ queryKey: ["me"] });
+        queryClient.invalidateQueries({ queryKey: ["events"] });
+        queryClient.invalidateQueries({ queryKey: ["event"] });
+        queryClient.invalidateQueries({ queryKey: ["featureFlags"] });
+    }
 }
 
 export function setSessionAccessToken(accessToken: string, expiresAt: number) {

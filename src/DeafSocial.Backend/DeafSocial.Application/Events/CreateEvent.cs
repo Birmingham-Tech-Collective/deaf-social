@@ -49,11 +49,6 @@ public static class CreateEvent
 
         public async Task<Result<Guid>> Handle(Command command, CancellationToken cancellationToken)
         {
-            if (!command.CurrentUser.IsAuthenticated)
-            {
-                return Result.Unauthorized();
-            }
-
             var isCreateEventEnabled = await _featureFlagService.IsEnabledAsync(FeatureFlags.CreateEvent, command.CurrentUser.UserId);
             if (!isCreateEventEnabled)
             {

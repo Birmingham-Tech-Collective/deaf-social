@@ -1,19 +1,34 @@
 import { useLocalSearchParams, router } from "expo-router";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Image, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Card, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
-import { getValidAccessToken } from "@/auth/auth";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { FeatureFlags } from "@/constants/featureFlags";
+import { commonStyles } from "@/styles/common";
+import { spacing } from "@/styles/spacing";
+import { useAuthMe } from "@/hooks/useAuthMe";
+import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 import { shareEvent } from "@/utils/eventSharing";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const theme = useTheme();
     const queryClient = useQueryClient();
+    const { isAuthenticated, isMeLoaded } = useAuthMe();
+
+    // Invalidate feature flags and event queries when auth state changes
+    const invalidateFeatureFlags = useInvalidateFeatureFlags();
+    useEffect(() => {
+        if (isMeLoaded) {
+            invalidateFeatureFlags();
+            // Invalidate event queries so they refetch with updated auth state
+            queryClient.invalidateQueries({ queryKey: ["event"] });
+        }
+    }, [isMeLoaded, isAuthenticated, invalidateFeatureFlags, queryClient]);
+
     const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
     const isWeb = Platform.OS === "web";
     const isAndroid = Platform.OS === "android";
@@ -69,11 +84,10 @@ export default function EventDetails() {
         queryFn: async () => getEventAttendees(String(id)),
     });
 
-    const onRsvp = async () => {
+    const onRsvp = useCallback(async () => {
         if (!event) return;
         setActionError(null);
-        const token = await getValidAccessToken();
-        if (!token) {
+        if (!isAuthenticated) {
             router.replace("/");
             return;
         }
@@ -89,7 +103,7 @@ export default function EventDetails() {
         } catch (e: any) {
             setActionError(e?.message ?? "Failed to update RSVP");
         }
-    };
+    }, [event, isAuthenticated, data?.isGoing, queryClient, id]);
 
     const openCloneModal = () => {
         setActionError(null);
@@ -138,12 +152,11 @@ export default function EventDetails() {
         });
     };
 
-    const onClone = async () => {
+    const onClone = useCallback(async () => {
         if (!event) return;
 
         setActionError(null);
-        const token = await getValidAccessToken();
-        if (!token) {
+        if (!isAuthenticated) {
             router.replace("/");
             return;
         }
@@ -169,7 +182,7 @@ export default function EventDetails() {
         } finally {
             setCloneSubmitting(false);
         }
-    };
+    }, [event, isAuthenticated, cloneStartAt, cloneStartAtText, cloneTitle, queryClient, id]);
 
     const onShare = async () => {
         if (!event || !id) return;
@@ -185,19 +198,28 @@ export default function EventDetails() {
         }
     };
 
-    if (!isApplicationAccessEnabled) {
+    // Only check ApplicationAccess for authenticated users
+    if (isAuthenticated && !isApplicationAccessEnabled) {
         return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;
     }
 
+    const handleBack = () => {
+        if (router.canGoBack()) {
+            router.back();
+        } else {
+            router.replace("/home");
+        }
+    };
+
     return (
-        <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+        <View style={[commonStyles.safe, { backgroundColor: theme.colors.background }]}>
             <Appbar.Header>
-                <Appbar.BackAction onPress={() => router.back()} />
+                <Appbar.BackAction onPress={handleBack} />
                 <Appbar.Content title={event?.title ?? "Event"} />
                 {event && <Appbar.Action icon="share-variant" onPress={onShare} />}
             </Appbar.Header>
 
-            <ScrollView contentContainerStyle={styles.content}>
+            <ScrollView contentContainerStyle={[commonStyles.container, { paddingBottom: spacing.xxxl }]}>
                 {isLoading && <Text variant="titleMedium">Loading event...</Text>}
                 {error && (
                     <Text style={{ color: theme.colors.error }}>
@@ -287,7 +309,7 @@ export default function EventDetails() {
                 <Modal
                     visible={cloneOpen}
                     onDismiss={() => setCloneOpen(false)}
-                    contentContainerStyle={[styles.cloneModal, { backgroundColor: theme.colors.surface }]}
+                    contentContainerStyle={[commonStyles.modal, { backgroundColor: theme.colors.surface }]}
                 >
                     <Text variant="titleLarge">Clone event</Text>
                     <TextInput
@@ -345,7 +367,7 @@ export default function EventDetails() {
                     <Text variant="bodySmall">
                         The clone will keep the same details and create a new event row.
                     </Text>
-                    <View style={styles.cloneActions}>
+                    <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.md }}>
                         <Button mode="text" onPress={() => setCloneOpen(false)} disabled={cloneSubmitting}>
                             Cancel
                         </Button>
@@ -368,33 +390,14 @@ export default function EventDetails() {
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-    },
-    content: {
-        padding: 16,
-        gap: 16,
-        paddingBottom: 32,
-    },
     cover: {
         height: 180,
     },
     cardContent: {
-        gap: 6,
-        paddingTop: 12,
+        gap: spacing.xs,
+        paddingTop: spacing.lg,
     },
     meta: {
-        gap: 6,
-    },
-    cloneModal: {
-        margin: 16,
-        padding: 16,
-        borderRadius: 16,
-        gap: 12,
-    },
-    cloneActions: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: 12,
+        gap: spacing.xs,
     },
 });

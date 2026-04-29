@@ -155,10 +155,17 @@ catch (Exception ex)
     app.Logger.LogWarning(ex, "Media storage bucket could not be initialised. Image uploads will not work until storage is configured.");
 }
 
-if (app.Environment.IsDevelopment())
+// Run migrations only when explicitly requested (via Aspire AppHost)
+if (Environment.GetEnvironmentVariable("RunMigrations") == "true")
 {
-    var seeder = scope.ServiceProvider.GetRequiredService<DevEventSeeder>();
-    await seeder.SeedAsync();
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await dbContext.Database.MigrateAsync();
+
+    if (app.Environment.IsDevelopment())
+    {
+        var seeder = scope.ServiceProvider.GetRequiredService<DevEventSeeder>();
+        await seeder.SeedAsync();
+    }
 }
 
 app.Run();

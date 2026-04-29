@@ -88,7 +88,7 @@ public static class EventEndpoints
         return result.ToHttpResult(x => $"/events/{x}");
     }
 
-    private static async Task<Microsoft.AspNetCore.Http.IResult> GetEvent(
+    private static async Task<IResult> GetEvent(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
@@ -97,7 +97,7 @@ public static class EventEndpoints
         return result.ToHttpResult();
     }
 
-    private static async Task<Microsoft.AspNetCore.Http.IResult> GetEventAttendees(
+    private static async Task<IResult> GetEventAttendees(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
@@ -106,7 +106,7 @@ public static class EventEndpoints
         return result.ToHttpResult();
     }
 
-    private static async Task<Microsoft.AspNetCore.Http.IResult> BookEvent(
+    private static async Task<IResult> BookEvent(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
         [FromServices] ISender sender)
@@ -115,7 +115,7 @@ public static class EventEndpoints
         return result.ToHttpResult();
     }
 
-    private static async Task<Microsoft.AspNetCore.Http.IResult> CancelEventBooking(
+    private static async Task<IResult> CancelEventBooking(
         Guid eventId,
         [FromBody] CancelEventBookingRequest request,
         [FromServices] CurrentUser currentUser,

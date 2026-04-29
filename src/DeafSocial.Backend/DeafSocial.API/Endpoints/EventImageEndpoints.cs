@@ -45,7 +45,7 @@ public static class EventImageEndpoints
         return result.ToHttpResult();
     }
 
-    private static async Task<Microsoft.AspNetCore.Http.IResult> FinalizeImage(
+    private static async Task<IResult> FinalizeImage(
         Guid eventId,
         [FromBody] FinalizeRequest request,
         [FromServices] CurrentUser currentUser,

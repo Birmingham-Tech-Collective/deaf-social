@@ -1,6 +1,5 @@
 using ConfigCat.Client;
 using DeafSocial.Domain.Abstractions.Services;
-using DeafSocial.Infrastructure.Caching;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -26,11 +25,7 @@ public static class FeatureFlagsModule
             return client;
         });
 
-        services.AddSingleton<IFeatureFlagService>(sp =>
-            new ConfigCatFeatureFlagService(
-                sp.GetRequiredService<IConfigCatClient>(),
-                sp.GetRequiredService<ICacheService>(),
-                sp.GetRequiredService<ILogger<ConfigCatFeatureFlagService>>()));
+        services.AddSingleton<IFeatureFlagService, ConfigCatFeatureFlagService>();
 
         return services;
     }

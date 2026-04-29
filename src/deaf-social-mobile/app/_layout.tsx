@@ -73,7 +73,7 @@ function RootStack() {
 
     return (
         <Stack>
-            <Stack.Screen name="index" options={{ title: "Deaf Social" }} />
+            <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="home" options={{ headerShown: false }} />
             <Stack.Screen name="create-event" options={{ headerShown: false }} />
             <Stack.Screen name="events/[id]" options={{ headerShown: false }} />

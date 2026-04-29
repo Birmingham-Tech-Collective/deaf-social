@@ -30,6 +30,7 @@ public sealed class DevEventSeeder
             return;
         }
 
+        var now = DateTime.UtcNow;
         var organiser = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == SeedUserId);
         if (organiser is null)
         {
@@ -41,13 +42,12 @@ public sealed class DevEventSeeder
                 IsActive = true,
                 CognitoSub = SeedUserSub,
                 DisplayName = "Deaf Social",
-                CreatedUtc = DateTimeOffset.UtcNow,
-                UpdatedUtc = DateTimeOffset.UtcNow
+                CreatedUtc = now,
+                UpdatedUtc = now
             };
             await _dbContext.Users.AddAsync(organiser);
         }
 
-        var now = DateTimeOffset.UtcNow;
 
         var events = new[]
         {
@@ -57,7 +57,7 @@ public sealed class DevEventSeeder
                 OrganiserUserId = organiser.Id,
                 Title = "Quiet Coffee + ASL Social",
                 Description = "A calm meetup with space for signing and conversation.",
-                StartAtUtc = now.AddDays(1).Date.AddHours(14),
+                StartAtUtc = new DateTimeOffset(now.AddDays(1).Date.AddHours(14), TimeSpan.Zero),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 30,
                 Tags = ["social", "asl"],
@@ -77,7 +77,7 @@ public sealed class DevEventSeeder
                 OrganiserUserId = organiser.Id,
                 Title = "Deaf Creators Meetup",
                 Description = "Show-and-tell for creators, makers, and artists.",
-                StartAtUtc = now.AddDays(3).Date.AddHours(11),
+                StartAtUtc = new DateTimeOffset(now.AddDays(3).Date.AddHours(11), TimeSpan.Zero),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 60,
                 Tags = ["creators", "networking"],
@@ -97,7 +97,7 @@ public sealed class DevEventSeeder
                 OrganiserUserId = organiser.Id,
                 Title = "Walk & Talk Riverside",
                 Description = "Easy pace walk with signing stops.",
-                StartAtUtc = now.AddDays(5).Date.AddHours(18).AddMinutes(30),
+                StartAtUtc = new DateTimeOffset(now.AddDays(5).Date.AddHours(18).AddMinutes(30), TimeSpan.Zero),
                 Duration = TimeSpan.FromHours(1.5),
                 MaxCapacity = 20,
                 Tags = ["outdoors", "social"],
@@ -117,7 +117,7 @@ public sealed class DevEventSeeder
                 OrganiserUserId = organiser.Id,
                 Title = "Film Night: Open Captions",
                 Description = "Community screening with open captions.",
-                StartAtUtc = now.AddDays(7).Date.AddHours(19),
+                StartAtUtc = new DateTimeOffset(now.AddDays(7).Date.AddHours(19), TimeSpan.Zero),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 80,
                 Tags = ["film", "captions"],
@@ -148,7 +148,7 @@ public sealed class DevEventSeeder
                 SizeBytes = 0,
                 IsCover = true,
                 SortOrder = 0,
-                CreatedUtc = DateTimeOffset.UtcNow
+                CreatedUtc = new DateTimeOffset(DateTime.UtcNow, TimeSpan.Zero)
             },
             new EventImage
             {
@@ -161,7 +161,7 @@ public sealed class DevEventSeeder
                 SizeBytes = 0,
                 IsCover = true,
                 SortOrder = 0,
-                CreatedUtc = DateTimeOffset.UtcNow
+                CreatedUtc = new DateTimeOffset(DateTime.UtcNow, TimeSpan.Zero)
             },
             new EventImage
             {
@@ -174,7 +174,7 @@ public sealed class DevEventSeeder
                 SizeBytes = 0,
                 IsCover = true,
                 SortOrder = 0,
-                CreatedUtc = DateTimeOffset.UtcNow
+                CreatedUtc = new DateTimeOffset(DateTime.UtcNow, TimeSpan.Zero)
             },
             new EventImage
             {
@@ -187,7 +187,7 @@ public sealed class DevEventSeeder
                 SizeBytes = 0,
                 IsCover = true,
                 SortOrder = 0,
-                CreatedUtc = DateTimeOffset.UtcNow
+                CreatedUtc = new DateTimeOffset(DateTime.UtcNow, TimeSpan.Zero)
             }
         };
 

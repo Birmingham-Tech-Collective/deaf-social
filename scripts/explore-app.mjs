@@ -47,7 +47,7 @@ await snap("welcome");
 
 // ── 2. Events list (guest) ───────────────────────────────────────────────────
 console.log("\n── Events list (guest) ─────────────────────────────────");
-await page.getByText(/continue as guest/i).click();
+await page.getByText(/browse as guest/i).click();
 await page.waitForURL(/home/, { timeout: 10000 });
 await page.getByText(/going/i).first().waitFor({ timeout: 10000 }).catch(() => {});
 // Wait for cover images to finish loading

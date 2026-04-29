@@ -128,6 +128,11 @@ resource "aws_lambda_function" "api" {
       Logging__LogLevel__Default                = "Information"
       Logging__LogLevel__Microsoft              = "Warning"
       Logging__LogLevel__DeafSocial             = "Information"
+      # OpenTelemetry for Grafana Cloud
+      OTEL_EXPORTER_OTLP_ENDPOINT               = var.grafana_otlp_endpoint
+      OTEL_EXPORTER_OTLP_HEADERS                = "Authorization=${var.grafana_otlp_auth_header}"
+      OTEL_SERVICE_NAME                         = "${local.name_prefix}-api"
+      OTEL_RESOURCE_ATTRIBUTES                  = "service.version=1.0.0,deployment.environment=production"
     }
   }
 }

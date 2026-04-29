@@ -15,10 +15,21 @@ using DeafSocial.Infrastructure.Postgres;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using Serilog;
+using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+// Configure Serilog for structured logging
+builder.Host.UseSerilog((context, config) =>
+{
+    config
+        .WriteTo.Console(new CompactJsonFormatter())
+        .ReadFrom.Configuration(context.Configuration)
+        .Enrich.FromLogContext();
+});
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(x => 

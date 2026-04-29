@@ -60,3 +60,19 @@ variable "configcat_sdk_key" {
   description = "ConfigCat SDK key for feature flag management. Pass via GitHub secret in CI/CD."
   default     = ""
 }
+
+# Grafana Cloud OTLP endpoint for OpenTelemetry
+variable "grafana_otlp_endpoint" {
+  type        = string
+  sensitive   = true
+  description = "Grafana Cloud OTLP HTTP endpoint (e.g., https://otlp-gateway-eu-west-2.grafana.net/otlp)"
+  default     = ""
+}
+
+# Grafana Cloud OTLP authentication header
+variable "grafana_otlp_auth_header" {
+  type        = string
+  sensitive   = true
+  description = "Grafana Cloud OTLP auth header (base64 encoded: 'username:password')"
+  default     = ""
+}

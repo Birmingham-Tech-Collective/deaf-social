@@ -18,35 +18,36 @@ public sealed class ExceptionLoggingMiddleware(ILogger<ExceptionLoggingMiddlewar
         var requestContext = context.RequestServices.GetRequiredService<RequestContext>();
         requestContext.CorrelationId = correlationId;
 
-        // Add correlation ID to logging scope
-        using (logger.BeginScope(new Dictionary<string, object>
+        try
         {
-            { "CorrelationId", correlationId }
-        }))
+            await next(context);
+        }
+        catch (Exception ex)
         {
-            try
-            {
-                await next(context);
-            }
-            catch (Exception ex)
-            {
-                var errorId = Guid.NewGuid().ToString();
+            var errorId = Guid.NewGuid().ToString();
 
+            // Add correlation ID and user ID to logging scope for structured logs
+            using (logger.BeginScope(new Dictionary<string, object>
+            {
+                { "CorrelationId", correlationId },
+                { "UserId", requestContext.UserId ?? "anonymous" }
+            }))
+            {
                 logger.LogError(ex,
-                    "Unhandled exception occurred. Error ID: {ErrorId}. Correlation ID: {CorrelationId}. User ID: {UserId}. Path: {Path} {Method}",
-                    errorId, requestContext.CorrelationId, requestContext.UserId, context.Request.Path, context.Request.Method);
-
-                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                context.Response.ContentType = "application/json";
-
-                await context.Response.WriteAsJsonAsync(new
-                {
-                    error = "An unexpected error occurred",
-                    errorId = errorId,
-                    correlationId = requestContext.CorrelationId,
-                    timestamp = DateTime.UtcNow
-                });
+                    "Unhandled exception occurred. Error ID: {ErrorId}. Path: {Path} {Method}",
+                    errorId, context.Request.Path, context.Request.Method);
             }
+
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.ContentType = "application/json";
+
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "An unexpected error occurred",
+                errorId = errorId,
+                correlationId = requestContext.CorrelationId,
+                timestamp = DateTime.UtcNow
+            });
         }
     }
 }

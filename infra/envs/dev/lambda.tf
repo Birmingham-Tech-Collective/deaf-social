@@ -112,6 +112,12 @@ resource "aws_lambda_function" "api" {
 
   timeout     = 30
   memory_size = 512
+  publish     = true
+
+  # Enable SnapStart for faster cold starts on .NET Lambda
+  snap_start {
+    apply_on = "PublishedVersions"
+  }
 
   environment {
     variables = {
@@ -135,4 +141,11 @@ resource "aws_lambda_function" "api" {
       OTEL_RESOURCE_ATTRIBUTES    = "service.version=1.0.0,deployment.environment=production"
     }
   }
+}
+
+# Create an alias pointing to the published version (API Gateway uses this)
+resource "aws_lambda_alias" "api_live" {
+  name             = "live"
+  function_name    = aws_lambda_function.api.function_name
+  function_version = aws_lambda_function.api.version
 }

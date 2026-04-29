@@ -143,7 +143,7 @@ resource "aws_lambda_function" "api" {
 }
 
 # Publish a version for SnapStart to use
-resource "aws_lambda_function_version" "api" {
+resource "aws_lambda_function_published_version" "api" {
   function_name = aws_lambda_function.api.function_name
 
   depends_on = [aws_lambda_function.api]
@@ -153,13 +153,7 @@ resource "aws_lambda_function_version" "api" {
 resource "aws_lambda_alias" "api_live" {
   name             = "live"
   function_name    = aws_lambda_function.api.function_name
-  function_version = aws_lambda_function_version.api.version
-  routing_config {
-    additional_version_weight_config {
-      function_version          = aws_lambda_function.api.version
-      additional_version_weight = 0.0
-    }
-  }
+  function_version = aws_lambda_function_published_version.api.version
 
-  depends_on = [aws_lambda_function_version.api]
+  depends_on = [aws_lambda_function_published_version.api]
 }

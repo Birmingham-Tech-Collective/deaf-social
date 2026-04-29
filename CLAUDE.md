@@ -20,3 +20,12 @@ npm add package-name
 ```
 
 This prevents version conflicts, broken dependencies, and ensures compatibility with the rest of the dependency tree.
+
+## Git Hooks
+
+A **pre-push hook** auto-formats Terraform files before pushing. It will:
+1. Format all files in `infra/`
+2. Stage changes if any formatting was applied
+3. Block the push and ask you to push again
+
+No manual action needed — just push normally.

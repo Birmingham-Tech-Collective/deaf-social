@@ -5,6 +5,10 @@ on:
     workflows: ["terraform-apply"]
     types: [completed]
     branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "src/deaf-social-mobile/**"
   workflow_dispatch:
 
 permissions:
@@ -14,7 +18,7 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' || github.event_name == 'push' }}
     timeout-minutes: 30
 
     steps:

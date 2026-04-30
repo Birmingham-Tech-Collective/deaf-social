@@ -1,15 +1,15 @@
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Button, Chip, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
-import * as Crypto from "expo-crypto";
+import { Appbar, Button, Chip, List, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import * as ImagePicker from "expo-image-picker";
 import { createEvent } from "@/api/events";
 import { EVENT_TAGS } from "@/constants/eventTags";
-import { fetchPlaceDetails, PlaceDetails, PlacePrediction, searchPlaces } from "@/api/places";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
+import { LocationSearchModal } from "@/components/LocationSearchModal";
+import { EventDateTimePicker } from "@/components/EventDateTimePicker";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { toDurationString, getTimezone } from "@/utils/dateTime";
 import { uploadImagesParallel, pickImages } from "@/utils/imageUpload";
@@ -18,11 +18,11 @@ import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
 import { useAuthMe } from "@/hooks/useAuthMe";
 import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
+import { useLocationSearch } from "@/hooks/useLocationSearch";
 
 const MAX_IMAGES = 3;
 
 type LocationType = 0 | 1;
-
 const LOCATION_IN_PERSON: LocationType = 0;
 const LOCATION_ONLINE: LocationType = 1;
 
@@ -31,136 +31,39 @@ export default function CreateEvent() {
     const queryClient = useQueryClient();
     const { isAuthenticated, isMeLoaded } = useAuthMe();
 
-    // Invalidate feature flags when auth state changes so they get refetched
     const invalidateFeatureFlags = useInvalidateFeatureFlags();
     useEffect(() => {
-        if (isMeLoaded) {
-            invalidateFeatureFlags();
-        }
+        if (isMeLoaded) invalidateFeatureFlags();
     }, [isMeLoaded, isAuthenticated, invalidateFeatureFlags]);
 
     const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
     const isCreateEventEnabled = useFeatureFlag(FeatureFlags.CreateEvent);
-    const isWeb = Platform.OS === "web";
-    const isAndroid = Platform.OS === "android";
-    const DateTimePicker = isWeb || isAndroid
-        ? null
-        : require("@react-native-community/datetimepicker").default;
-    const DateTimePickerAndroid = isAndroid
-        ? require("@react-native-community/datetimepicker").DateTimePickerAndroid
-        : null;
+
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [startAt, setStartAt] = useState<Date | null>(null);
-    const [startAtText, setStartAtText] = useState("");
-    const [showDatePicker, setShowDatePicker] = useState(false);
     const [durationMinutes, setDurationMinutes] = useState("90");
     const [maxCapacity, setMaxCapacity] = useState("");
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [locationType, setLocationType] = useState<LocationType>(LOCATION_IN_PERSON);
-    const [locationQuery, setLocationQuery] = useState("");
     const [onlineUrl, setOnlineUrl] = useState("");
-    const [locationResults, setLocationResults] = useState<PlacePrediction[]>([]);
-    const [selectedLocation, setSelectedLocation] = useState<PlaceDetails | null>(null);
-    const [locationModalOpen, setLocationModalOpen] = useState(false);
-    const [sessionToken, setSessionToken] = useState(() => Crypto.randomUUID());
-    const [loadingPlaces, setLoadingPlaces] = useState(false);
-    const [loadingDetails, setLoadingDetails] = useState(false);
     const [selectedImages, setSelectedImages] = useState<ImagePicker.ImagePickerAsset[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [imageUploadWarning, setImageUploadWarning] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const deferredLocationQuery = useDeferredValue(locationQuery);
 
-    const locationName = useMemo(() => {
-        if (selectedLocation?.name) return selectedLocation.name;
-        return locationQuery.trim();
-    }, [locationQuery, selectedLocation]);
-
-    useEffect(() => {
-        if (locationType !== LOCATION_IN_PERSON) {
-            setLocationResults([]);
-            setSelectedLocation(null);
-            return;
-        }
-
-        if (!locationModalOpen) return;
-
-        const trimmed = deferredLocationQuery.trim();
-        if (trimmed.length < 4) {
-            setLocationResults([]);
-            return;
-        }
-
-        const handle = setTimeout(async () => {
-            try {
-                setLoadingPlaces(true);
-                const results = await searchPlaces(trimmed, sessionToken);
-                setLocationResults(results);
-            } catch (e: any) {
-                setError(e?.message ?? "Failed to search places");
-            } finally {
-                setLoadingPlaces(false);
-            }
-        }, 800);
-
-        return () => clearTimeout(handle);
-    }, [deferredLocationQuery, locationType, sessionToken, locationModalOpen]);
-
-    const onSelectPlace = async (prediction: PlacePrediction) => {
-        try {
-            setLoadingDetails(true);
-            const details = await fetchPlaceDetails(prediction.placeId, sessionToken);
-            setSelectedLocation(details);
-            setLocationQuery(details.name || prediction.description);
-            setLocationResults([]);
-            setSessionToken(Crypto.randomUUID());
-            setLocationModalOpen(false);
-        } catch (e: any) {
-            setError(e?.message ?? "Failed to load place details");
-        } finally {
-            setLoadingDetails(false);
-        }
-    };
-
-
-    const openAndroidDateTimePicker = async () => {
-        if (!DateTimePickerAndroid) return;
-        const current = startAt ?? new Date();
-        let selectedDate = current;
-        await new Promise<void>((resolve) => {
-            DateTimePickerAndroid.open({
-                value: current,
-                mode: "date",
-                onChange: (_, date) => {
-                    if (date) {
-                        const next = new Date(date);
-                        next.setHours(current.getHours(), current.getMinutes(), 0, 0);
-                        selectedDate = next;
-                        setStartAt(next);
-                        setStartAtText(next.toISOString().slice(0, 16));
-                    }
-                    resolve();
-                },
-            });
-        });
-        await new Promise<void>((resolve) => {
-            DateTimePickerAndroid.open({
-                value: selectedDate,
-                mode: "time",
-                onChange: (_, time) => {
-                    if (time) {
-                        const next = new Date(selectedDate);
-                        next.setHours(time.getHours(), time.getMinutes(), 0, 0);
-                        selectedDate = next;
-                        setStartAt(next);
-                        setStartAtText(next.toISOString().slice(0, 16));
-                    }
-                    resolve();
-                },
-            });
-        });
-    };
+    const {
+        locationName,
+        selectedLocation,
+        locationQuery,
+        setLocationQuery,
+        locationResults,
+        locationModalOpen,
+        setLocationModalOpen,
+        loadingPlaces,
+        loadingDetails,
+        onSelectPlace,
+    } = useLocationSearch(locationType, setError);
 
     const onPickImages = async () => {
         const assets = await pickImages(selectedImages.length, MAX_IMAGES);
@@ -176,10 +79,10 @@ export default function CreateEvent() {
     const onSubmit = async () => {
         setError(null);
         setImageUploadWarning(null);
-        const resolvedStartAt = startAt ?? (startAtText ? new Date(startAtText) : null);
+
         const validationError = validateEventForm({
             title,
-            startAt: resolvedStartAt,
+            startAt,
             durationMinutes,
             locationType,
             locationName,
@@ -198,7 +101,7 @@ export default function CreateEvent() {
         const request = {
             title: title.trim(),
             description: description.trim() || null,
-            startAtUtc: resolvedStartAt.toISOString(),
+            startAtUtc: startAt!.toISOString(),
             duration: toDurationString(Number(durationMinutes)),
             maxCapacity: maxCapacity.trim() ? Number(maxCapacity) : null,
             tags: selectedTags.length > 0 ? selectedTags : null,
@@ -277,7 +180,7 @@ export default function CreateEvent() {
     }
 
     return (
-    <KeyboardAvoidingView
+        <KeyboardAvoidingView
             style={[commonStyles.safe, { backgroundColor: theme.colors.background }]}
             behavior={Platform.OS === "ios" ? "padding" : "height"}
             keyboardVerticalOffset={Platform.OS === "ios" ? 80 : 0}
@@ -301,12 +204,7 @@ export default function CreateEvent() {
                     <Text style={[commonStyles.errorText, { color: theme.colors.error }]}>{error}</Text>
                 )}
 
-                <TextInput
-                    label="Title"
-                    mode="outlined"
-                    value={title}
-                    onChangeText={setTitle}
-                />
+                <TextInput label="Title" mode="outlined" value={title} onChangeText={setTitle} />
 
                 <TextInput
                     label="Description"
@@ -316,70 +214,7 @@ export default function CreateEvent() {
                     multiline
                 />
 
-                {isWeb ? (
-                    <View style={styles.webDateWrapper}>
-                        <Text variant="labelSmall" style={[styles.webDateLabel, { color: theme.colors.onSurfaceVariant }]}>
-                            Start date/time
-                        </Text>
-                        {/* @ts-ignore — raw HTML input is valid on React Native Web */}
-                        <input
-                            type="datetime-local"
-                            value={startAtText}
-                            onChange={(e: any) => {
-                                const val = e.target.value;
-                                setStartAtText(val);
-                                const d = new Date(val);
-                                if (!Number.isNaN(d.getTime())) setStartAt(d);
-                            }}
-                            style={{
-                                width: "100%",
-                                padding: 14,
-                                fontSize: 16,
-                                borderRadius: 4,
-                                border: `1px solid ${theme.colors.outline}`,
-                                backgroundColor: theme.colors.surface,
-                                color: theme.colors.onSurface,
-                                boxSizing: "border-box",
-                            } as any}
-                        />
-                    </View>
-                ) : (
-                    <>
-                        <View style={styles.dateTimeRow}>
-                            <View style={styles.dateTimeInfo}>
-                                <Text variant="labelLarge">Start date/time</Text>
-                                <Text variant="bodyMedium">
-                                    {startAt ? startAt.toLocaleString() : "Select date and time"}
-                                </Text>
-                            </View>
-                            <Button
-                                mode="outlined"
-                                onPress={() =>
-                                    isAndroid ? openAndroidDateTimePicker() : setShowDatePicker(true)
-                                }
-                            >
-                                Pick
-                            </Button>
-                        </View>
-                        <HelperText type="info" visible>
-                            Time will be saved in UTC with your local timezone.
-                        </HelperText>
-                        {showDatePicker && DateTimePicker && (
-                            <DateTimePicker
-                                value={startAt ?? new Date()}
-                                mode="datetime"
-                                display={Platform.OS === "ios" ? "spinner" : "default"}
-                                onChange={(_, date) => {
-                                    setShowDatePicker(false);
-                                    if (date) {
-                                        setStartAt(date);
-                                        setStartAtText(date.toISOString().slice(0, 16));
-                                    }
-                                }}
-                            />
-                        )}
-                    </>
-                )}
+                <EventDateTimePicker value={startAt} onChange={setStartAt} />
 
                 <TextInput
                     label="Duration (minutes)"
@@ -425,8 +260,7 @@ export default function CreateEvent() {
                 <SegmentedButtons
                     value={String(locationType)}
                     onValueChange={(value) => {
-                        const next = Number(value) as LocationType;
-                        setLocationType(next);
+                        setLocationType(Number(value) as LocationType);
                         setError(null);
                     }}
                     buttons={[
@@ -464,11 +298,7 @@ export default function CreateEvent() {
                             {selectedImages.map((asset, index) => (
                                 <View key={asset.uri} style={commonStyles.imageThumbWrapper}>
                                     <Image source={{ uri: asset.uri }} style={commonStyles.imageThumb} />
-                                    <Button
-                                        mode="text"
-                                        compact
-                                        onPress={() => removeImage(index)}
-                                    >
+                                    <Button mode="text" compact onPress={() => removeImage(index)}>
                                         Remove
                                     </Button>
                                 </View>
@@ -487,75 +317,26 @@ export default function CreateEvent() {
                     )}
                 </View>
 
-                <Button
-                    mode="contained"
-                    onPress={onSubmit}
-                    loading={submitting}
-                    disabled={submitting}
-                >
+                <Button mode="contained" onPress={onSubmit} loading={submitting} disabled={submitting}>
                     Create event
                 </Button>
             </ScrollView>
 
-            <Portal>
-                <Modal
-                    visible={locationModalOpen}
-                    onDismiss={() => setLocationModalOpen(false)}
-                    contentContainerStyle={[
-                        commonStyles.modal,
-                        { backgroundColor: theme.colors.surface },
-                    ]}
-                >
-                    <Text variant="titleLarge">Search location</Text>
-                    <TextInput
-                        label="Search"
-                        mode="outlined"
-                        autoFocus
-                        value={locationQuery}
-                        onChangeText={(value) => {
-                            setLocationQuery(value);
-                            setSelectedLocation(null);
-                        }}
-                    />
-                    {loadingPlaces && <Text variant="bodySmall">Searching locations...</Text>}
-                    {loadingDetails && <Text variant="bodySmall">Loading location details...</Text>}
-                    <ScrollView keyboardShouldPersistTaps="handled" style={commonStyles.modalResults}>
-                        {locationResults.map((result) => (
-                            <List.Item
-                                key={result.placeId}
-                                title={result.mainText ?? result.description}
-                                description={result.secondaryText ?? result.description}
-                                onPress={() => onSelectPlace(result)}
-                                left={(props) => <List.Icon {...props} icon="map-marker" />}
-                            />
-                        ))}
-                    </ScrollView>
-                    <Button mode="text" onPress={() => setLocationModalOpen(false)}>
-                        Close
-                    </Button>
-                </Modal>
-            </Portal>
+            <LocationSearchModal
+                visible={locationModalOpen}
+                onDismiss={() => setLocationModalOpen(false)}
+                locationQuery={locationQuery}
+                onChangeQuery={setLocationQuery}
+                results={locationResults}
+                onSelectPlace={onSelectPlace}
+                loadingPlaces={loadingPlaces}
+                loadingDetails={loadingDetails}
+            />
         </KeyboardAvoidingView>
     );
 }
 
 const styles = StyleSheet.create({
-    dateTimeRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: spacing.md,
-    },
-    dateTimeInfo: {
-        flex: 1,
-        gap: spacing.xs,
-    },
-    webDateWrapper: {
-        gap: spacing.sm,
-    },
-    webDateLabel: {
-        paddingHorizontal: spacing.xs,
-    },
     tagsRow: {
         flexDirection: "row",
         flexWrap: "wrap",

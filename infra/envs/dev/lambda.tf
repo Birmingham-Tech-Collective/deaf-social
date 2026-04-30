@@ -135,13 +135,8 @@ resource "aws_lambda_function" "api" {
   handler = "DeafSocial.Api"
 
   timeout     = 30
-  memory_size = 512
+  memory_size = 1024
   publish     = true
-
-  # Enable SnapStart for faster cold starts on .NET Lambda
-  snap_start {
-    apply_on = "PublishedVersions"
-  }
 
   environment {
     variables = {
@@ -172,4 +167,12 @@ resource "aws_lambda_alias" "api_live" {
   name             = "live"
   function_name    = aws_lambda_function.api.function_name
   function_version = aws_lambda_function.api.version
+}
+
+resource "aws_lambda_provisioned_concurrency_config" "api_live" {
+  function_name                      = aws_lambda_function.api.function_name
+  qualifier                          = aws_lambda_alias.api_live.name
+  provisioned_concurrent_executions  = 1
+
+  depends_on = [aws_lambda_alias.api_live]
 }

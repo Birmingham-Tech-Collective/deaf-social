@@ -155,6 +155,12 @@ catch (Exception ex)
     app.Logger.LogWarning(ex, "Media storage bucket could not be initialised. Image uploads will not work until storage is configured.");
 }
 
+// Force eager SSM fetch during Lambda initialization
+if (!app.Environment.IsDevelopment())
+{
+    app.Services.GetRequiredService<ISecretsManagerClient>();
+}
+
 // Run migrations only when explicitly requested (via Aspire AppHost)
 if (Environment.GetEnvironmentVariable("RunMigrations") == "true")
 {

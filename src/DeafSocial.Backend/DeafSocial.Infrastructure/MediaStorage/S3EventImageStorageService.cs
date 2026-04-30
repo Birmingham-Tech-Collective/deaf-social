@@ -67,24 +67,6 @@ internal sealed class S3EventImageStorageService(IAmazonS3 s3, IOptions<MediaSto
             // Bucket already exists — nothing to do
         }
 
-        // Set public-read policy so uploaded event images are directly accessible by URL.
-        var policy = $$"""
-            {
-              "Version": "2012-10-17",
-              "Statement": [{
-                "Effect": "Allow",
-                "Principal": "*",
-                "Action": ["s3:GetObject"],
-                "Resource": ["arn:aws:s3:::{{_settings.BucketName}}/*"]
-              }]
-            }
-            """;
-
-        await s3.PutBucketPolicyAsync(new PutBucketPolicyRequest
-        {
-            BucketName = _settings.BucketName,
-            Policy = policy
-        });
     }
 
     private static string SanitizeFileName(string fileName)

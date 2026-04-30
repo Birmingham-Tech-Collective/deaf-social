@@ -404,7 +404,7 @@ export default function CreateEvent() {
                             const selected = selectedTags.includes(tag.label);
                             return (
                                 <Chip
-                                    key={tag.id}
+                                    key={tag.label}
                                     selected={selected}
                                     onPress={() =>
                                         setSelectedTags((prev) =>

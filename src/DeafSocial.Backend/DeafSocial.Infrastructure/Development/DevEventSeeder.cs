@@ -60,7 +60,7 @@ public sealed class DevEventSeeder
                 StartAtUtc = new DateTimeOffset(now.AddDays(1).Date.AddHours(14), TimeSpan.Zero),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 30,
-                Tags = ["social", "asl"],
+                Tags = ["Quiet", "BSL beginner friendly"],
                 AccessibilityInformation = "Quiet space, good lighting.",
                 Location = new Domain.Entities.Location
                 {
@@ -80,7 +80,7 @@ public sealed class DevEventSeeder
                 StartAtUtc = new DateTimeOffset(now.AddDays(3).Date.AddHours(11), TimeSpan.Zero),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 60,
-                Tags = ["creators", "networking"],
+                Tags = ["Creative", "Interpreters"],
                 AccessibilityInformation = "Open seating, clear sight lines.",
                 Location = new Domain.Entities.Location
                 {
@@ -100,7 +100,7 @@ public sealed class DevEventSeeder
                 StartAtUtc = new DateTimeOffset(now.AddDays(5).Date.AddHours(18).AddMinutes(30), TimeSpan.Zero),
                 Duration = TimeSpan.FromHours(1.5),
                 MaxCapacity = 20,
-                Tags = ["outdoors", "social"],
+                Tags = ["Outdoor", "Wheelchair accessible"],
                 AccessibilityInformation = "Flat route with rest stops.",
                 Location = new Domain.Entities.Location
                 {
@@ -120,7 +120,7 @@ public sealed class DevEventSeeder
                 StartAtUtc = new DateTimeOffset(now.AddDays(7).Date.AddHours(19), TimeSpan.Zero),
                 Duration = TimeSpan.FromHours(2),
                 MaxCapacity = 80,
-                Tags = ["film", "captions"],
+                Tags = ["Subtitled film", "Wheelchair accessible"],
                 AccessibilityInformation = "Captioned film, accessible seating.",
                 Location = new Domain.Entities.Location
                 {

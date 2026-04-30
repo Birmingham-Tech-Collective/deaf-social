@@ -72,7 +72,7 @@ export function EventFilterModal({
                         const selected = draft.tags.includes(tag.label);
                         return (
                             <Chip
-                                key={tag.id}
+                                key={tag.label}
                                 selected={selected}
                                 onPress={() =>
                                     onDraftChange({

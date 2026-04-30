@@ -7,17 +7,15 @@
  */
 export function validateEventForm(params: {
   title: string;
-  accessibilityInfo: string;
   startAt: Date | null;
   durationMinutes: string;
   locationType: number;
   locationName: string;
   onlineUrl: string;
 }): string | null {
-  const { title, accessibilityInfo, startAt, durationMinutes, locationType, locationName, onlineUrl } = params;
+  const { title, startAt, durationMinutes, locationType, locationName, onlineUrl } = params;
 
   if (!title.trim()) return "Title is required.";
-  if (!accessibilityInfo.trim()) return "Accessibility information is required.";
 
   if (!startAt || Number.isNaN(startAt.getTime())) {
     return "Start date/time is required.";

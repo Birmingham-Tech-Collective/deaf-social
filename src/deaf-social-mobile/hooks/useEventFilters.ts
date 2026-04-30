@@ -9,6 +9,7 @@ export type Filters = {
     startBeforeText: string;
     viewPastEvents: boolean;
     onlyMyEvents: boolean;
+    tags: string[];
 };
 
 const defaultFilters: Filters = {
@@ -18,6 +19,7 @@ const defaultFilters: Filters = {
     startBeforeText: "",
     viewPastEvents: false,
     onlyMyEvents: false,
+    tags: [],
 };
 
 export function useEventFilters() {

@@ -1,6 +1,7 @@
-import { View } from "react-native";
-import { Button, Modal, Portal, Switch, Text, TextInput, useTheme } from "react-native-paper";
+import { StyleSheet, View } from "react-native";
+import { Button, Chip, Modal, Portal, Switch, Text, TextInput, useTheme } from "react-native-paper";
 import { Filters } from "@/hooks/useEventFilters";
+import { EVENT_TAGS } from "@/constants/eventTags";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
 
@@ -65,6 +66,30 @@ export function EventFilterModal({
                     placeholder="2026-02-12T18:30"
                 />
 
+                <Text variant="labelLarge">Tags</Text>
+                <View style={styles.tagsRow}>
+                    {EVENT_TAGS.map((tag) => {
+                        const selected = draft.tags.includes(tag.label);
+                        return (
+                            <Chip
+                                key={tag.id}
+                                selected={selected}
+                                onPress={() =>
+                                    onDraftChange({
+                                        ...draft,
+                                        tags: selected
+                                            ? draft.tags.filter((t) => t !== tag.label)
+                                            : [...draft.tags, tag.label],
+                                    })
+                                }
+                                style={styles.tagChip}
+                            >
+                                {`${tag.emoji} ${tag.label}`}
+                            </Chip>
+                        );
+                    })}
+                </View>
+
                 <View style={commonStyles.row}>
                     <Text variant="bodyMedium">View past events</Text>
                     <Switch
@@ -81,7 +106,7 @@ export function EventFilterModal({
                     />
                 </View>
 
-                <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.md }}>
+                <View style={styles.actions}>
                     <Button mode="text" onPress={onCancel}>
                         Cancel
                     </Button>
@@ -93,3 +118,19 @@ export function EventFilterModal({
         </Portal>
     );
 }
+
+const styles = StyleSheet.create({
+    tagsRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: spacing.xs,
+    },
+    tagChip: {
+        alignSelf: "flex-start",
+    },
+    actions: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        gap: spacing.md,
+    },
+});

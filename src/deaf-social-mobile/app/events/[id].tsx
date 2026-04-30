@@ -241,6 +241,7 @@ export default function EventDetails() {
                             description={event.description}
                             accessibilityInfo={event.accessibilityInformation}
                             guestCount={event.guestCount}
+                            tags={event.tags}
                         />
 
                         {data?.isOrganiser && (

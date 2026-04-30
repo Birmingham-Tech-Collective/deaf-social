@@ -15,6 +15,7 @@ import { toDurationString, getTimezone } from "@/utils/dateTime";
 import { uploadImagesParallel, pickImages } from "@/utils/imageUpload";
 import { validateEventForm } from "@/utils/validation";
 import { commonStyles } from "@/styles/common";
+import { grid } from "@/styles/grid";
 import { spacing } from "@/styles/spacing";
 import { useAuthMe } from "@/hooks/useAuthMe";
 import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
@@ -199,11 +200,12 @@ export default function CreateEvent() {
             </Appbar.Header>
 
             <ScrollView
-                contentContainerStyle={commonStyles.container}
+                contentContainerStyle={styles.scrollContent}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
                 automaticallyAdjustKeyboardInsets
             >
+            <View style={styles.contentContainer}>
                 <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
                     Share the details so others can join.
                 </Text>
@@ -328,6 +330,7 @@ export default function CreateEvent() {
                 <Button mode="contained" onPress={onSubmit} loading={submitting} disabled={submitting}>
                     Create event
                 </Button>
+            </View>
             </ScrollView>
 
             <LocationSearchModal
@@ -345,6 +348,15 @@ export default function CreateEvent() {
 }
 
 const styles = StyleSheet.create({
+    scrollContent: {
+        flexGrow: 1,
+        alignItems: "center",
+    },
+    contentContainer: {
+        ...commonStyles.container,
+        width: "100%",
+        maxWidth: grid.detailMaxWidth,
+    },
     tagsRow: {
         flexDirection: "row",
         flexWrap: "wrap",

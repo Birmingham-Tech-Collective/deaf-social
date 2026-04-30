@@ -25,12 +25,18 @@ public sealed class DevEventSeeder
 
     public async Task SeedAsync()
     {
-        if (await _dbContext.Events.AnyAsync())
+        var now = DateTime.UtcNow;
+
+        if (!await _dbContext.Events.AnyAsync())
         {
-            return;
+            await SeedEventsAsync(now);
         }
 
-        var now = DateTime.UtcNow;
+        await SeedMissingImagesAsync();
+    }
+
+    private async Task SeedEventsAsync(DateTime now)
+    {
         var organiser = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == SeedUserId);
         if (organiser is null)
         {
@@ -47,7 +53,6 @@ public sealed class DevEventSeeder
             };
             await _dbContext.Users.AddAsync(organiser);
         }
-
 
         var events = new[]
         {
@@ -134,8 +139,12 @@ public sealed class DevEventSeeder
         };
 
         await _dbContext.Events.AddRangeAsync(events);
+        await _dbContext.SaveChangesAsync();
+    }
 
-        var images = new[]
+    private async Task SeedMissingImagesAsync()
+    {
+        var allImages = new[]
         {
             new EventImage
             {
@@ -148,6 +157,32 @@ public sealed class DevEventSeeder
                 SizeBytes = 0,
                 IsCover = true,
                 SortOrder = 0,
+                CreatedUtc = new DateTimeOffset(DateTime.UtcNow, TimeSpan.Zero)
+            },
+            new EventImage
+            {
+                Id = Guid.Parse("bbbbbbbb-0001-0001-0001-000000000011"),
+                EventId = Event1Id,
+                ObjectKey = "dev/seed/event1/gallery1.jpg",
+                Url = "https://picsum.photos/seed/asl-social-2/800/400",
+                FileName = "gallery1.jpg",
+                ContentType = "image/jpeg",
+                SizeBytes = 0,
+                IsCover = false,
+                SortOrder = 1,
+                CreatedUtc = new DateTimeOffset(DateTime.UtcNow, TimeSpan.Zero)
+            },
+            new EventImage
+            {
+                Id = Guid.Parse("bbbbbbbb-0001-0001-0001-000000000012"),
+                EventId = Event1Id,
+                ObjectKey = "dev/seed/event1/gallery2.jpg",
+                Url = "https://picsum.photos/seed/asl-social-3/800/400",
+                FileName = "gallery2.jpg",
+                ContentType = "image/jpeg",
+                SizeBytes = 0,
+                IsCover = false,
+                SortOrder = 2,
                 CreatedUtc = new DateTimeOffset(DateTime.UtcNow, TimeSpan.Zero)
             },
             new EventImage
@@ -191,7 +226,15 @@ public sealed class DevEventSeeder
             }
         };
 
-        await _dbContext.EventImages.AddRangeAsync(images);
-        await _dbContext.SaveChangesAsync();
+        var existingIds = await _dbContext.EventImages
+            .Select(i => i.Id)
+            .ToHashSetAsync();
+
+        var missing = allImages.Where(i => !existingIds.Contains(i.Id)).ToArray();
+        if (missing.Length > 0)
+        {
+            await _dbContext.EventImages.AddRangeAsync(missing);
+            await _dbContext.SaveChangesAsync();
+        }
     }
 }

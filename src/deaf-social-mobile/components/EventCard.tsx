@@ -19,6 +19,7 @@ type FullVariant = {
     accessibilityInfo?: string | null;
     guestCount: number;
     tags?: string[] | null;
+    onCoverPress?: () => void;
 };
 
 type EventCardProps = (CompactVariant | FullVariant) & {
@@ -31,6 +32,7 @@ type EventCardProps = (CompactVariant | FullVariant) & {
 export function EventCard(props: EventCardProps) {
     const { title, coverImageUrl, onPress, style } = props;
     const isCompact = !props.variant || props.variant === "compact";
+    const onCoverPress = !isCompact ? (props as FullVariant).onCoverPress : undefined;
 
     return (
         <Card mode="elevated" style={[styles.card, style]} onPress={onPress}>
@@ -38,6 +40,7 @@ export function EventCard(props: EventCardProps) {
                 title={title}
                 imageUrl={coverImageUrl}
                 height={isCompact ? 110 : 180}
+                onPress={onCoverPress}
             />
             <Card.Content style={styles.content}>
                 {isCompact ? (

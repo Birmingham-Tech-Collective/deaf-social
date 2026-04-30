@@ -1,0 +1,40 @@
+name: release
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Compute next minor version
+        id: version
+        uses: reecetech/version-increment@2024.10.1
+        with:
+          scheme: semver
+          increment: minor
+
+      - name: Create and push tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag "${{ steps.version.outputs.v-version }}"
+          git push origin "${{ steps.version.outputs.v-version }}"
+
+      - name: Create GitHub release
+        run: |
+          gh release create "${{ steps.version.outputs.v-version }}" \
+            --title "${{ steps.version.outputs.v-version }}" \
+            --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

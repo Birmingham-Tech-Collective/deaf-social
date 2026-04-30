@@ -1,0 +1,29 @@
+name: production release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  deploy-infrastructure:
+    uses: ./.github/workflows/terraform-apply.yml
+    secrets: inherit
+    permissions:
+      id-token: write
+      contents: read
+
+  deploy-web:
+    needs: deploy-infrastructure
+    uses: ./.github/workflows/web-deploy.yml
+    secrets: inherit
+    permissions:
+      id-token: write
+      contents: read
+
+  tag-release:
+    needs: [deploy-infrastructure, deploy-web]
+    uses: ./.github/workflows/release.yml
+    secrets: inherit
+    permissions:
+      contents: write

@@ -20,6 +20,7 @@ export function useSearchEvents(filters: Filters) {
                 startAfter: effectiveStartAfter ?? null,
                 startBefore: parsedStartBefore?.toISOString() ?? null,
                 onlyMyEvents: filters.onlyMyEvents,
+                tags: filters.tags.length > 0 ? filters.tags : null,
             });
 
             let items = (response?.events ?? []).map(mapEvent);

@@ -1,7 +1,8 @@
-import { StyleSheet, StyleProp, ViewStyle } from "react-native";
-import { Card, Text } from "react-native-paper";
+import { StyleSheet, StyleProp, View, ViewStyle } from "react-native";
+import { Card, Chip, Text } from "react-native-paper";
 import { EventCardCover } from "./EventCardCover";
 import { spacing } from "@/styles/spacing";
+import { getTagByLabel } from "@/constants/eventTags";
 
 type CompactVariant = {
     variant?: "compact";
@@ -17,6 +18,7 @@ type FullVariant = {
     description?: string | null;
     accessibilityInfo?: string | null;
     guestCount: number;
+    tags?: string[] | null;
 };
 
 type EventCardProps = (CompactVariant | FullVariant) & {
@@ -50,6 +52,18 @@ export function EventCard(props: EventCardProps) {
                         <Text variant="bodyMedium">{props.date}</Text>
                         {props.location ? <Text variant="bodyMedium">{props.location}</Text> : null}
                         {props.description ? <Text variant="bodyMedium">{props.description}</Text> : null}
+                        {props.tags && props.tags.length > 0 && (
+                            <View style={styles.tagsRow}>
+                                {props.tags.map((label) => {
+                                    const tag = getTagByLabel(label);
+                                    return (
+                                        <Chip key={label} compact style={styles.tagChip}>
+                                            {tag ? `${tag.emoji} ${label}` : label}
+                                        </Chip>
+                                    );
+                                })}
+                            </View>
+                        )}
                         {props.accessibilityInfo ? (
                             <>
                                 <Text variant="titleSmall" style={styles.sectionLabel}>Accessibility</Text>
@@ -85,5 +99,14 @@ const styles = StyleSheet.create({
     },
     sectionLabel: {
         marginTop: spacing.sm,
+    },
+    tagsRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: spacing.xs,
+        marginTop: spacing.xs,
+    },
+    tagChip: {
+        alignSelf: "flex-start",
     },
 });

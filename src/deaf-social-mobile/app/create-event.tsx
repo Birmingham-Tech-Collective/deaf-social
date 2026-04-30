@@ -1,9 +1,10 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Button, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
+import { Appbar, Button, Chip, HelperText, List, Modal, Portal, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import * as Crypto from "expo-crypto";
 import * as ImagePicker from "expo-image-picker";
 import { createEvent } from "@/api/events";
+import { EVENT_TAGS } from "@/constants/eventTags";
 import { fetchPlaceDetails, PlaceDetails, PlacePrediction, searchPlaces } from "@/api/places";
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -55,8 +56,7 @@ export default function CreateEvent() {
     const [showDatePicker, setShowDatePicker] = useState(false);
     const [durationMinutes, setDurationMinutes] = useState("90");
     const [maxCapacity, setMaxCapacity] = useState("");
-    const [tags, setTags] = useState("");
-    const [accessibilityInfo, setAccessibilityInfo] = useState("");
+    const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [locationType, setLocationType] = useState<LocationType>(LOCATION_IN_PERSON);
     const [locationQuery, setLocationQuery] = useState("");
     const [onlineUrl, setOnlineUrl] = useState("");
@@ -179,7 +179,6 @@ export default function CreateEvent() {
         const resolvedStartAt = startAt ?? (startAtText ? new Date(startAtText) : null);
         const validationError = validateEventForm({
             title,
-            accessibilityInfo,
             startAt: resolvedStartAt,
             durationMinutes,
             locationType,
@@ -202,13 +201,8 @@ export default function CreateEvent() {
             startAtUtc: resolvedStartAt.toISOString(),
             duration: toDurationString(Number(durationMinutes)),
             maxCapacity: maxCapacity.trim() ? Number(maxCapacity) : null,
-            tags: tags.trim()
-                ? tags
-                      .split(",")
-                      .map((tag) => tag.trim())
-                      .filter(Boolean)
-                : null,
-            accessibilityInformation: accessibilityInfo.trim(),
+            tags: selectedTags.length > 0 ? selectedTags : null,
+            accessibilityInformation: "",
             location:
                 locationType === LOCATION_ONLINE
                     ? {
@@ -403,20 +397,30 @@ export default function CreateEvent() {
                     onChangeText={setMaxCapacity}
                 />
 
-                <TextInput
-                    label="Tags (comma-separated)"
-                    mode="outlined"
-                    value={tags}
-                    onChangeText={setTags}
-                />
-
-                <TextInput
-                    label="Accessibility information"
-                    mode="outlined"
-                    value={accessibilityInfo}
-                    onChangeText={setAccessibilityInfo}
-                    multiline
-                />
+                <View style={commonStyles.section}>
+                    <Text variant="labelLarge">Tags</Text>
+                    <View style={styles.tagsRow}>
+                        {EVENT_TAGS.map((tag) => {
+                            const selected = selectedTags.includes(tag.label);
+                            return (
+                                <Chip
+                                    key={tag.label}
+                                    selected={selected}
+                                    onPress={() =>
+                                        setSelectedTags((prev) =>
+                                            selected
+                                                ? prev.filter((t) => t !== tag.label)
+                                                : [...prev, tag.label]
+                                        )
+                                    }
+                                    style={styles.tagChip}
+                                >
+                                    {`${tag.emoji} ${tag.label}`}
+                                </Chip>
+                            );
+                        })}
+                    </View>
+                </View>
 
                 <SegmentedButtons
                     value={String(locationType)}
@@ -551,5 +555,13 @@ const styles = StyleSheet.create({
     },
     webDateLabel: {
         paddingHorizontal: spacing.xs,
+    },
+    tagsRow: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: spacing.xs,
+    },
+    tagChip: {
+        alignSelf: "flex-start",
     },
 });

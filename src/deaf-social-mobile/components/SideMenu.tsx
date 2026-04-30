@@ -43,12 +43,21 @@ export function SideMenu({
     const contents = (
         <>
             <View style={styles.header}>
-                <Avatar.Text
-                    size={40}
-                    label={userName.slice(0, 1).toUpperCase()}
-                    style={[styles.avatar, { backgroundColor: theme.colors.tertiary }]}
-                    labelStyle={[styles.avatarLabel, { color: theme.colors.onSurface }]}
-                />
+                {onSignOut ? (
+                    <Avatar.Text
+                        size={40}
+                        label={userName.slice(0, 1).toUpperCase()}
+                        style={[styles.avatar, { backgroundColor: theme.colors.tertiary }]}
+                        labelStyle={[styles.avatarLabel, { color: theme.colors.onTertiary }]}
+                    />
+                ) : (
+                    <Avatar.Icon
+                        size={40}
+                        icon="account"
+                        style={[styles.avatar, { backgroundColor: theme.colors.surfaceVariant }]}
+                        color={theme.colors.onSurfaceVariant}
+                    />
+                )}
                 <Text variant="titleMedium" style={[styles.title, { color: labelColor }]}>
                     {userName}
                 </Text>

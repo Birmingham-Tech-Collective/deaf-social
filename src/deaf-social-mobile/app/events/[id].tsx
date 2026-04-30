@@ -7,6 +7,7 @@ import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees,
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { EventCard } from "@/components/EventCard";
+import { ImageGallery } from "@/components/ImageGallery";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
@@ -41,6 +42,7 @@ export default function EventDetails() {
     const DateTimePickerAndroid = isAndroid
         ? require("@react-native-community/datetimepicker").DateTimePickerAndroid
         : null;
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
     const [cloneOpen, setCloneOpen] = useState(false);
     const [cloneTitle, setCloneTitle] = useState("");
@@ -62,6 +64,8 @@ export default function EventDetails() {
     });
 
     const event = data?.event;
+    const sortedImages = event ? [...event.images].sort((a, b) => a.sortOrder - b.sortOrder) : [];
+    const nonCoverImages = sortedImages.filter((img) => !img.isCover);
 
     const getDefaultCloneStartAtText = () => {
         if (!event?.startAtUtc) return "";
@@ -260,7 +264,18 @@ export default function EventDetails() {
                             accessibilityInfo={event.accessibilityInformation}
                             guestCount={event.guestCount}
                             tags={event.tags}
+                            onCoverPress={sortedImages.length > 0 ? () => setLightboxIndex(0) : undefined}
                         />
+
+                        {nonCoverImages.length > 0 && (
+                            <ImageGallery
+                                images={sortedImages}
+                                thumbnailImages={nonCoverImages}
+                                lightboxIndex={lightboxIndex}
+                                onOpen={setLightboxIndex}
+                                onClose={() => setLightboxIndex(null)}
+                            />
+                        )}
 
                         {event.location?.locationType === 0 && (
                             <View style={styles.locationActions}>

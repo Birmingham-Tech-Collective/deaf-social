@@ -1,4 +1,4 @@
-import { Image, StyleSheet } from "react-native";
+import { Image, Pressable, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 const GRADIENT_PALETTES: [string, string][] = [
@@ -24,22 +24,29 @@ type EventCardCoverProps = {
     title: string;
     imageUrl?: string | null;
     height?: number;
+    onPress?: () => void;
 };
 
-export function EventCardCover({ title, imageUrl, height = 110 }: EventCardCoverProps) {
+export function EventCardCover({ title, imageUrl, height = 110, onPress }: EventCardCoverProps) {
     const coverStyle = { height };
 
-    if (imageUrl) {
-        return <Image source={{ uri: imageUrl }} style={coverStyle} resizeMode="cover" />;
+    const content = imageUrl
+        ? <Image source={{ uri: imageUrl }} style={coverStyle} resizeMode="cover" />
+        : (() => {
+            const [colorA, colorB] = getPalette(title);
+            return (
+                <LinearGradient
+                    colors={[colorA, colorB]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={coverStyle}
+                />
+            );
+        })();
+
+    if (onPress) {
+        return <Pressable onPress={onPress}>{content}</Pressable>;
     }
 
-    const [colorA, colorB] = getPalette(title);
-    return (
-        <LinearGradient
-            colors={[colorA, colorB]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={coverStyle}
-        />
-    );
+    return content;
 }

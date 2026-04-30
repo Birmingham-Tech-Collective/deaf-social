@@ -20,7 +20,7 @@ export async function uploadImage(
   const response = await fetch(uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": contentType },
-    body: await fetch(asset.uri).then((r) => r.blob()),
+    body: await fetch(asset.uri).then((r) => r.arrayBuffer()),
   });
 
   if (!response.ok) {

@@ -1,14 +1,16 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Image, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Button, Card, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Appbar, Button, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
+import { EventCard } from "@/components/EventCard";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
+import { grid } from "@/styles/grid";
 import { useAuthMe } from "@/hooks/useAuthMe";
 import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 import { shareEvent } from "@/utils/eventSharing";
@@ -219,7 +221,8 @@ export default function EventDetails() {
                 {event && <Appbar.Action icon="share-variant" onPress={onShare} />}
             </Appbar.Header>
 
-            <ScrollView contentContainerStyle={[commonStyles.container, { paddingBottom: spacing.xxxl }]}>
+            <ScrollView contentContainerStyle={styles.scrollContent}>
+                <View style={styles.detailContainer}>
                 {isLoading && <Text variant="titleMedium">Loading event...</Text>}
                 {error && (
                     <Text style={{ color: theme.colors.error }}>
@@ -229,33 +232,16 @@ export default function EventDetails() {
 
                 {event && (
                     <>
-                        <Card mode="elevated">
-                            {event.coverImageUrl ? (
-                                <Image
-                                    source={{ uri: event.coverImageUrl }}
-                                    style={styles.cover}
-                                    resizeMode="cover"
-                                />
-                            ) : (
-                                <View style={[styles.cover, { backgroundColor: theme.colors.tertiary }]} />
-                            )}
-                            <Card.Content style={styles.cardContent}>
-                                <Text variant="bodyMedium">
-                                    {new Date(event.startAtUtc).toLocaleString()}
-                                </Text>
-                                <Text variant="bodyMedium">{event.location?.locationName}</Text>
-                                {event.description ? (
-                                    <Text variant="bodyMedium">{event.description}</Text>
-                                ) : null}
-                            </Card.Content>
-                        </Card>
-
-                        <View style={styles.meta}>
-                            <Text variant="titleSmall">Accessibility</Text>
-                            <Text variant="bodyMedium">{event.accessibilityInformation}</Text>
-                            <Text variant="titleSmall">Going</Text>
-                            <Text variant="bodyMedium">{event.guestCount} people</Text>
-                        </View>
+                        <EventCard
+                            variant="full"
+                            title={event.title}
+                            coverImageUrl={event.coverImageUrl}
+                            date={new Date(event.startAtUtc).toLocaleString()}
+                            location={event.location?.locationName}
+                            description={event.description}
+                            accessibilityInfo={event.accessibilityInformation}
+                            guestCount={event.guestCount}
+                        />
 
                         {data?.isOrganiser && (
                             <>
@@ -303,6 +289,7 @@ export default function EventDetails() {
                         Try again
                     </Button>
                 )}
+                </View>
             </ScrollView>
 
             <Portal>
@@ -390,14 +377,14 @@ export default function EventDetails() {
 }
 
 const styles = StyleSheet.create({
-    cover: {
-        height: 180,
+    scrollContent: {
+        flexGrow: 1,
+        alignItems: "center",
+        paddingBottom: spacing.xxxl,
     },
-    cardContent: {
-        gap: spacing.xs,
-        paddingTop: spacing.lg,
-    },
-    meta: {
-        gap: spacing.xs,
+    detailContainer: {
+        ...commonStyles.container,
+        width: "100%",
+        maxWidth: grid.detailMaxWidth,
     },
 });

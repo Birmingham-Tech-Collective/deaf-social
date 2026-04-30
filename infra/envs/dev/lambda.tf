@@ -138,6 +138,10 @@ resource "aws_lambda_function" "api" {
   memory_size = 1024
   publish     = true
 
+  snap_start {
+    apply_on = "PublishedVersions"
+  }
+
   environment {
     variables = {
       ASPNETCORE_ENVIRONMENT                    = "Production"
@@ -167,12 +171,4 @@ resource "aws_lambda_alias" "api_live" {
   name             = "live"
   function_name    = aws_lambda_function.api.function_name
   function_version = aws_lambda_function.api.version
-}
-
-resource "aws_lambda_provisioned_concurrency_config" "api_live" {
-  function_name                      = aws_lambda_function.api.function_name
-  qualifier                          = aws_lambda_alias.api_live.name
-  provisioned_concurrent_executions  = 1
-
-  depends_on = [aws_lambda_alias.api_live]
 }

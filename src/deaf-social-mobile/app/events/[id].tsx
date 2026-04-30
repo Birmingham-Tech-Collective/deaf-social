@@ -14,6 +14,7 @@ import { grid } from "@/styles/grid";
 import { useAuthMe } from "@/hooks/useAuthMe";
 import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 import { shareEvent } from "@/utils/eventSharing";
+import { openInMaps, copyLocationToClipboard } from "@/utils/locationActions";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,7 +48,7 @@ export default function EventDetails() {
     const [cloneStartAtText, setCloneStartAtText] = useState("");
     const [showCloneDatePicker, setShowCloneDatePicker] = useState(false);
     const [cloneSubmitting, setCloneSubmitting] = useState(false);
-    const [shareSnackbarVisible, setShareSnackbarVisible] = useState(false);
+    const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
 
     const {
         data,
@@ -190,13 +191,30 @@ export default function EventDetails() {
         if (!event || !id) return;
         try {
             await shareEvent(event, String(id));
-            // Show snackbar confirmation on web
             if (isWeb) {
-                setShareSnackbarVisible(true);
+                setSnackbarMessage("Link copied to clipboard");
             }
         } catch (e: any) {
             console.error("Failed to share event:", e);
-            // Silently fail - user cancelled or share not available
+        }
+    };
+
+    const onOpenInMaps = async () => {
+        if (!event?.location) return;
+        try {
+            await openInMaps(event.location);
+        } catch {
+            setActionError("Could not open maps");
+        }
+    };
+
+    const onCopyAddress = async () => {
+        if (!event?.location) return;
+        try {
+            await copyLocationToClipboard(event.location);
+            setSnackbarMessage("Address copied to clipboard");
+        } catch {
+            setActionError("Could not copy address");
         }
     };
 
@@ -243,6 +261,17 @@ export default function EventDetails() {
                             guestCount={event.guestCount}
                             tags={event.tags}
                         />
+
+                        {event.location?.locationType === 0 && (
+                            <View style={styles.locationActions}>
+                                <Button icon="map" mode="outlined" onPress={onOpenInMaps} style={styles.locationButton}>
+                                    Open in Maps
+                                </Button>
+                                <Button icon="content-copy" mode="outlined" onPress={onCopyAddress} style={styles.locationButton}>
+                                    Copy Address
+                                </Button>
+                            </View>
+                        )}
 
                         {data?.isOrganiser && (
                             <>
@@ -367,11 +396,11 @@ export default function EventDetails() {
             </Portal>
 
             <Snackbar
-                visible={shareSnackbarVisible}
-                onDismiss={() => setShareSnackbarVisible(false)}
+                visible={snackbarMessage !== null}
+                onDismiss={() => setSnackbarMessage(null)}
                 duration={2000}
             >
-                Link copied to clipboard
+                {snackbarMessage}
             </Snackbar>
         </View>
     );
@@ -387,5 +416,12 @@ const styles = StyleSheet.create({
         ...commonStyles.container,
         width: "100%",
         maxWidth: grid.detailMaxWidth,
+    },
+    locationActions: {
+        flexDirection: "row",
+        gap: spacing.sm,
+    },
+    locationButton: {
+        flex: 1,
     },
 });

@@ -11,9 +11,6 @@ export function getAddressString(location: EventLocation): string {
 /** Builds a universal Google Maps URL that works on all platforms.
  *  On mobile, the OS will offer to open in the native maps app. */
 export function buildMapsUrl(location: EventLocation): string {
-  if (location.placeId) {
-    return `https://www.google.com/maps/place/?q=place_id:${location.placeId}`;
-  }
   const query = encodeURIComponent(getAddressString(location));
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }

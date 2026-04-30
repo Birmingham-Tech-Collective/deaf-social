@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Chip, List, SegmentedButtons, Text, TextInput, useTheme } from "react-native-paper";
 import * as ImagePicker from "expo-image-picker";
 import { createEvent } from "@/api/events";
@@ -152,6 +152,14 @@ export default function CreateEvent() {
             setSubmitting(false);
         }
     };
+
+    if (!isMeLoaded) {
+        return (
+            <View style={[commonStyles.safe, { backgroundColor: theme.colors.background, justifyContent: "center", alignItems: "center" }]}>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+            </View>
+        );
+    }
 
     if (!isApplicationAccessEnabled) {
         return <RestrictedAccessView showBackButton={true} onBackPress={() => router.back()} />;

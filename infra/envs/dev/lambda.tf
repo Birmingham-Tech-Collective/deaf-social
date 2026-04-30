@@ -20,9 +20,25 @@ resource "aws_s3_bucket_public_access_block" "media" {
   bucket = aws_s3_bucket.media.id
 
   block_public_acls       = true
-  block_public_policy     = true
+  block_public_policy     = false
   ignore_public_acls      = true
-  restrict_public_buckets = true
+  restrict_public_buckets = false
+}
+
+resource "aws_s3_bucket_policy" "media_public_read" {
+  bucket = aws_s3_bucket.media.id
+
+  depends_on = [aws_s3_bucket_public_access_block.media]
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = "*"
+      Action    = ["s3:GetObject"]
+      Resource  = "${aws_s3_bucket.media.arn}/*"
+    }]
+  })
 }
 
 # ----------------------------
@@ -80,11 +96,8 @@ resource "aws_iam_policy" "lambda_s3_media_storage" {
         Resource = "${aws_s3_bucket.media.arn}/*"
       },
       {
-        Effect = "Allow"
-        Action = [
-          "s3:CreateBucket",
-          "s3:PutBucketPolicy"
-        ]
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
         Resource = aws_s3_bucket.media.arn
       }
     ]

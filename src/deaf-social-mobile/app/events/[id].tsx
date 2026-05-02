@@ -8,7 +8,6 @@ import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { EventCard } from "@/components/EventCard";
 import { ImageGallery } from "@/components/ImageGallery";
-import { detectVideoPlatform, platformLabel } from "@/utils/videoEmbed";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
@@ -278,19 +277,15 @@ export default function EventDetails() {
                             />
                         )}
 
-                        {event.videoUrl && (() => {
-                            const platform = detectVideoPlatform(event.videoUrl!);
-                            const label = platform ? platformLabel[platform] : "video";
-                            return (
-                                <Button
-                                    mode="outlined"
-                                    icon="play-circle-outline"
-                                    onPress={() => Linking.openURL(event.videoUrl!)}
-                                >
-                                    Watch on {label}
-                                </Button>
-                            );
-                        })()}
+                        {event.videoUrl && (
+                            <Button
+                                mode="outlined"
+                                icon="play-circle-outline"
+                                onPress={() => Linking.openURL(event.videoUrl!)}
+                            >
+                                Information video
+                            </Button>
+                        )}
 
                         {event.location?.locationType === 0 && (
                             <View style={styles.locationActions}>

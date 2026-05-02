@@ -135,10 +135,9 @@ resource "aws_lambda_function" "api" {
   handler = "DeafSocial.Api"
 
   timeout     = 30
-  memory_size = 512
+  memory_size = 1024
   publish     = true
 
-  # Enable SnapStart for faster cold starts on .NET Lambda
   snap_start {
     apply_on = "PublishedVersions"
   }

@@ -7,25 +7,21 @@ namespace DeafSocial.Infrastructure.Aws;
 
 public class SsmParameterClient : ISecretsManagerClient
 {
-    private readonly IAmazonSimpleSystemsManagement _ssm;
-    private readonly Lazy<string> _cachedConnectionString;
+    private readonly string _connectionString;
 
     public SsmParameterClient(IAmazonSimpleSystemsManagement ssm, IOptions<AwsSettings> settings)
     {
-        _ssm = ssm;
-        _cachedConnectionString = new Lazy<string>(() =>
+        var response = ssm.GetParameterAsync(new GetParameterRequest
         {
-            var response = _ssm.GetParameterAsync(new GetParameterRequest
-            {
-                Name = settings.Value.DbConnectionSsmParameterName,
-                WithDecryption = true
-            })
-            .GetAwaiter()
-            .GetResult();
+            Name = settings.Value.DbConnectionSsmParameterName,
+            WithDecryption = true
+        })
+        .GetAwaiter()
+        .GetResult();
 
-            return response.Parameter.Value ?? throw new InvalidOperationException("Database connection string was not found in SSM.");
-        });
+        _connectionString = response.Parameter.Value
+            ?? throw new InvalidOperationException("Database connection string was not found in SSM.");
     }
 
-    public string GetDbConnectionString() => _cachedConnectionString.Value;
+    public string GetDbConnectionString() => _connectionString;
 }

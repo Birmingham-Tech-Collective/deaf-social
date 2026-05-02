@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Abstractions.Services;
 using DeafSocial.Domain.Entities;
@@ -24,7 +25,8 @@ public static class CreateEvent
         string[]? Tags,
         string AccessibilityInformation,
         LocationRequest Location,
-        string? Timezone);
+        string? Timezone,
+        string? VideoUrl = null);
 
     public sealed record LocationRequest(
         LocationType LocationType,
@@ -56,6 +58,14 @@ public static class CreateEvent
             }
 
             var request = command.Request;
+
+            if (request.VideoUrl is not null && !VideoUrlValidator.IsValid(request.VideoUrl))
+            {
+                return Result.Invalid(new ValidationError(
+                    nameof(request.VideoUrl),
+                    "Video URL must be a YouTube, Instagram or Facebook video link."));
+            }
+
             var location = new Domain.Entities.Location
             {
                 LocationType = request.Location.LocationType,
@@ -82,9 +92,31 @@ public static class CreateEvent
                     request.Tags,
                     request.AccessibilityInformation,
                     location,
-                    request.Timezone ?? "Europe/London"));
+                    request.Timezone ?? "Europe/London",
+                    VideoUrl: request.VideoUrl));
 
             return Result.Created(evt.Id);
         }
+    }
+
+    internal static class VideoUrlValidator
+    {
+        private static readonly Regex YoutubeWatch = new(
+            @"^https?://(www\.)?youtube\.com/watch\?.*v=[\w-]+", RegexOptions.IgnoreCase);
+        private static readonly Regex YoutubeShort = new(
+            @"^https?://youtu\.be/[\w-]+", RegexOptions.IgnoreCase);
+        private static readonly Regex Instagram = new(
+            @"^https?://(www\.)?instagram\.com/(p|reel)/[\w-]+", RegexOptions.IgnoreCase);
+        private static readonly Regex FacebookWatch = new(
+            @"^https?://(www\.)?facebook\.com/.*(\?v=\d+|/videos/\d+)", RegexOptions.IgnoreCase);
+        private static readonly Regex FacebookShort = new(
+            @"^https?://fb\.watch/[\w-]+", RegexOptions.IgnoreCase);
+
+        public static bool IsValid(string url) =>
+            YoutubeWatch.IsMatch(url) ||
+            YoutubeShort.IsMatch(url) ||
+            Instagram.IsMatch(url) ||
+            FacebookWatch.IsMatch(url) ||
+            FacebookShort.IsMatch(url);
     }
 }

@@ -34,6 +34,7 @@ export type EventDto = {
     timezone: string;
     images: EventImageDto[];
     coverImageUrl?: string | null;
+    videoUrl?: string | null;
 };
 
 export type EventDetailResponse = {
@@ -78,6 +79,7 @@ export type CreateEventRequest = {
     accessibilityInformation: string;
     location: EventLocation;
     timezone?: string | null;
+    videoUrl?: string | null;
 };
 
 export type CloneEventRequest = {

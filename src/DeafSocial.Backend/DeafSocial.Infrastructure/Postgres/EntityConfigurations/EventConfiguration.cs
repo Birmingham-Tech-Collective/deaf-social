@@ -27,6 +27,8 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
 
         builder.Property(e => e.SourceEventId);
 
+        builder.Property(e => e.VideoUrl).HasMaxLength(2000);
+
         // Npgsql maps TimeSpan <-> interval by default
         builder.Property(e => e.Duration)
             .IsRequired();

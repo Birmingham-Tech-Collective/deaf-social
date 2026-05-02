@@ -30,7 +30,8 @@ public static class GetEvent
         LocationDto Location,
         string Timezone,
         IEnumerable<EventImageDto> Images,
-        string? CoverImageUrl);
+        string? CoverImageUrl,
+        string? VideoUrl);
 
     public sealed record EventImageDto(
         Guid Id,
@@ -99,7 +100,8 @@ public static class GetEvent
                     evt.Location.Coordinates?.X),
                 evt.Timezone,
                 imageDtos,
-                imageDtos.FirstOrDefault(i => i.IsCover)?.Url ?? imageDtos.FirstOrDefault()?.Url);
+                imageDtos.FirstOrDefault(i => i.IsCover)?.Url ?? imageDtos.FirstOrDefault()?.Url,
+                evt.VideoUrl);
 
             return Result.Success(new Response(dto, isOrganiser, isGoing));
         }

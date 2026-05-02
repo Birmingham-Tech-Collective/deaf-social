@@ -1,6 +1,6 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Button, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
@@ -275,6 +275,16 @@ export default function EventDetails() {
                                 onOpen={setLightboxIndex}
                                 onClose={() => setLightboxIndex(null)}
                             />
+                        )}
+
+                        {event.videoUrl && (
+                            <Button
+                                mode="outlined"
+                                icon="play-circle-outline"
+                                onPress={() => Linking.openURL(event.videoUrl!)}
+                            >
+                                Information video
+                            </Button>
                         )}
 
                         {event.location?.locationType === 0 && (

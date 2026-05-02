@@ -38,6 +38,7 @@ internal class EventRepository : IEventRepository
             AccessibilityInformation = data.AccessibilityInformation,
             Location = data.Location,
             Timezone = data.Timezone,
+            VideoUrl = data.VideoUrl,
             GuestCount = 0
         };
 
@@ -76,7 +77,8 @@ internal class EventRepository : IEventRepository
             AccessibilityInformation = data.AccessibilityInformation ?? source.AccessibilityInformation,
             GuestCount = 0,
             Timezone = data.Timezone ?? source.Timezone,
-            Location = CloneLocation(data.Location ?? source.Location)
+            Location = CloneLocation(data.Location ?? source.Location),
+            VideoUrl = source.VideoUrl
         };
 
         var saved = await _dbContext.Events.AddAsync(evt);

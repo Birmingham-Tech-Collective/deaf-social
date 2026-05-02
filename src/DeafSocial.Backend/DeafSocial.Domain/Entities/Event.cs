@@ -17,6 +17,8 @@ public class Event
     public string Timezone { get; init; } = "Europe/London";
     public User Organiser { get; set; } = null!;
 
+    public string? VideoUrl { get; set; }
+
     public ICollection<EventBooking> Bookings { get; set; } = new HashSet<EventBooking>();
     public ICollection<EventImage> Images { get; set; } = new List<EventImage>();
 }

@@ -14,6 +14,7 @@ import { FeatureFlags } from "@/constants/featureFlags";
 import { toDurationString, getTimezone } from "@/utils/dateTime";
 import { uploadImagesParallel, pickImages } from "@/utils/imageUpload";
 import { validateEventForm } from "@/utils/validation";
+import { parseVideoUrl } from "@/utils/videoEmbed";
 import { commonStyles } from "@/styles/common";
 import { grid } from "@/styles/grid";
 import { spacing } from "@/styles/spacing";
@@ -49,6 +50,7 @@ export default function CreateEvent() {
     const [locationType, setLocationType] = useState<LocationType>(LOCATION_IN_PERSON);
     const [onlineUrl, setOnlineUrl] = useState("");
     const [selectedImages, setSelectedImages] = useState<ImagePicker.ImagePickerAsset[]>([]);
+    const [videoUrl, setVideoUrl] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [imageUploadWarning, setImageUploadWarning] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -99,6 +101,12 @@ export default function CreateEvent() {
             return;
         }
 
+        const trimmedVideoUrl = videoUrl.trim();
+        if (trimmedVideoUrl && !parseVideoUrl(trimmedVideoUrl)) {
+            setError("Video URL must be a YouTube, Instagram or Facebook video link.");
+            return;
+        }
+
         const request = {
             title: title.trim(),
             description: description.trim() || null,
@@ -130,6 +138,7 @@ export default function CreateEvent() {
                           longitude: selectedLocation?.longitude ?? null,
                       },
             timezone: getTimezone(),
+            videoUrl: videoUrl.trim() || null,
         };
 
         try {
@@ -323,6 +332,31 @@ export default function CreateEvent() {
                     {imageUploadWarning && (
                         <Text style={[commonStyles.errorText, { color: theme.colors.error }]}>
                             {imageUploadWarning}
+                        </Text>
+                    )}
+                </View>
+
+                <View style={commonStyles.section}>
+                    <Text variant="labelLarge">Video (optional)</Text>
+                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                        Paste a YouTube, Instagram or Facebook video link
+                    </Text>
+                    <TextInput
+                        label="Video URL"
+                        mode="outlined"
+                        value={videoUrl}
+                        onChangeText={setVideoUrl}
+                        autoCapitalize="none"
+                        keyboardType="url"
+                    />
+                    {videoUrl.trim() !== "" && !parseVideoUrl(videoUrl.trim()) && (
+                        <Text style={{ color: theme.colors.error }}>
+                            URL must be a YouTube, Instagram or Facebook video link
+                        </Text>
+                    )}
+                    {videoUrl.trim() !== "" && parseVideoUrl(videoUrl.trim()) && (
+                        <Text style={{ color: theme.colors.primary }}>
+                            ✓ {parseVideoUrl(videoUrl.trim())!.platform} video detected
                         </Text>
                     )}
                 </View>

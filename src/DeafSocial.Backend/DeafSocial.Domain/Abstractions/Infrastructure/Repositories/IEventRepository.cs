@@ -17,7 +17,8 @@ public sealed record CreateEventData(
     string AccessibilityInformation,
     Location Location,
     string Timezone,
-    Guid? SourceEventId = null);
+    Guid? SourceEventId = null,
+    string? VideoUrl = null);
 
 public sealed record SearchEventsData(
     double? Latitude,

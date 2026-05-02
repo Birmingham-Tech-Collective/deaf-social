@@ -8,6 +8,7 @@ import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { EventCard } from "@/components/EventCard";
 import { ImageGallery } from "@/components/ImageGallery";
+import { EventVideoPlayer } from "@/components/EventVideoPlayer";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
@@ -275,6 +276,10 @@ export default function EventDetails() {
                                 onOpen={setLightboxIndex}
                                 onClose={() => setLightboxIndex(null)}
                             />
+                        )}
+
+                        {event.videoUrl && (
+                            <EventVideoPlayer videoUrl={event.videoUrl} />
                         )}
 
                         {event.location?.locationType === 0 && (

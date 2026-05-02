@@ -38,6 +38,7 @@ internal class EventRepository : IEventRepository
             AccessibilityInformation = data.AccessibilityInformation,
             Location = data.Location,
             Timezone = data.Timezone,
+            VideoUrl = data.VideoUrl,
             GuestCount = 0
         };
 

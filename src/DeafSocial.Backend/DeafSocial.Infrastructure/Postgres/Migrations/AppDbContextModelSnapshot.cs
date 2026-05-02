@@ -82,6 +82,11 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("title");
 
+                    b.Property<string>("VideoUrl")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("video_url");
+
                     b.HasKey("Id")
                         .HasName("pk_events");
 

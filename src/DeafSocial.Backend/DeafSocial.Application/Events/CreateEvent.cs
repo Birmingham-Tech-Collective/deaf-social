@@ -24,7 +24,8 @@ public static class CreateEvent
         string[]? Tags,
         string AccessibilityInformation,
         LocationRequest Location,
-        string? Timezone);
+        string? Timezone,
+        string? VideoUrl = null);
 
     public sealed record LocationRequest(
         LocationType LocationType,
@@ -82,7 +83,8 @@ public static class CreateEvent
                     request.Tags,
                     request.AccessibilityInformation,
                     location,
-                    request.Timezone ?? "Europe/London"));
+                    request.Timezone ?? "Europe/London",
+                    VideoUrl: request.VideoUrl));
 
             return Result.Created(evt.Id);
         }

@@ -14,7 +14,7 @@ import { FeatureFlags } from "@/constants/featureFlags";
 import { toDurationString, getTimezone } from "@/utils/dateTime";
 import { uploadImagesParallel, pickImages } from "@/utils/imageUpload";
 import { validateEventForm } from "@/utils/validation";
-import { parseVideoUrl } from "@/utils/videoEmbed";
+import { detectVideoPlatform, platformLabel } from "@/utils/videoEmbed";
 import { commonStyles } from "@/styles/common";
 import { grid } from "@/styles/grid";
 import { spacing } from "@/styles/spacing";
@@ -102,7 +102,7 @@ export default function CreateEvent() {
         }
 
         const trimmedVideoUrl = videoUrl.trim();
-        if (trimmedVideoUrl && !parseVideoUrl(trimmedVideoUrl)) {
+        if (trimmedVideoUrl && !detectVideoPlatform(trimmedVideoUrl)) {
             setError("Video URL must be a YouTube, Instagram or Facebook video link.");
             return;
         }
@@ -349,16 +349,19 @@ export default function CreateEvent() {
                         autoCapitalize="none"
                         keyboardType="url"
                     />
-                    {videoUrl.trim() !== "" && !parseVideoUrl(videoUrl.trim()) && (
+                    {videoUrl.trim() !== "" && !detectVideoPlatform(videoUrl.trim()) && (
                         <Text style={{ color: theme.colors.error }}>
                             URL must be a YouTube, Instagram or Facebook video link
                         </Text>
                     )}
-                    {videoUrl.trim() !== "" && parseVideoUrl(videoUrl.trim()) && (
-                        <Text style={{ color: theme.colors.primary }}>
-                            ✓ {parseVideoUrl(videoUrl.trim())!.platform} video detected
-                        </Text>
-                    )}
+                    {videoUrl.trim() !== "" && (() => {
+                        const platform = detectVideoPlatform(videoUrl.trim());
+                        return platform ? (
+                            <Text style={{ color: theme.colors.primary }}>
+                                ✓ {platformLabel[platform]} video detected
+                            </Text>
+                        ) : null;
+                    })()}
                 </View>
 
                 <Button mode="contained" onPress={onSubmit} loading={submitting} disabled={submitting}>

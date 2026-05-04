@@ -75,7 +75,7 @@ builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
 
 if (builder.Environment.IsDevelopment())
 {
-    builder.Services.AddDevelopmentModule();
+    builder.Services.AddDevelopmentModule(builder.Configuration);
 }
 else
 {
@@ -131,6 +131,7 @@ app.MapMeEndpoints();
 app.MapEventEndpoints();
 app.MapEventImageEndpoints();
 app.MapLocationEndpoints();
+app.MapUserEndpoints();
 
 app.UseMiddleware<UserMiddleware>();
 

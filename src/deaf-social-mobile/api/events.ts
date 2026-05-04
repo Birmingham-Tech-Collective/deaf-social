@@ -189,3 +189,27 @@ export async function finalizeEventImage(
         body: { intentId },
     });
 }
+
+export type EventUpdateDto = {
+    id: string;
+    message: string;
+    createdAtUtc: string;
+};
+
+export type EventUpdatesResponse = {
+    updates: EventUpdateDto[];
+};
+
+export async function getEventUpdates(eventId: string): Promise<EventUpdatesResponse> {
+    return apiFetch<EventUpdatesResponse>(`/events/${eventId}/updates`, {
+        auth: "none",
+    });
+}
+
+export async function postEventUpdate(eventId: string, message: string): Promise<string> {
+    return apiFetch<string>(`/events/${eventId}/updates`, {
+        method: "POST",
+        auth: "required",
+        body: { message },
+    });
+}

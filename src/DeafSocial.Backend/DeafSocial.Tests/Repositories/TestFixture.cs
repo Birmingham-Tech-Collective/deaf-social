@@ -25,7 +25,7 @@ public sealed class TestFixture : IAsyncLifetime
 
         IServiceCollection serviceCollection = new ServiceCollection()
             .AddSingleton<IConfiguration>(config)
-            .AddDevelopmentModule()
+            .AddDevelopmentModule(config)
             .AddPostgresModule(config);
 
         ServiceProvider = serviceCollection.BuildServiceProvider();

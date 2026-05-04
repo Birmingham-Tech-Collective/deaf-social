@@ -1,13 +1,14 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Button, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
+import { Appbar, Button, Menu, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, postEventUpdate, EventDetailResponse, Attendee } from "@/api/events";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { EventCard } from "@/components/EventCard";
 import { ImageGallery } from "@/components/ImageGallery";
+import { EventUpdatesPanel } from "@/components/EventUpdatesPanel";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
@@ -51,6 +52,19 @@ export default function EventDetails() {
     const [showCloneDatePicker, setShowCloneDatePicker] = useState(false);
     const [cloneSubmitting, setCloneSubmitting] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+    const [organiserMenuOpen, setOrganiserMenuOpen] = useState(false);
+    const [updateModalOpen, setUpdateModalOpen] = useState(false);
+    const [updateMessage, setUpdateMessage] = useState("");
+
+    const postUpdateMutation = useMutation({
+        mutationFn: (message: string) => postEventUpdate(String(id), message),
+        onSuccess: () => {
+            setUpdateMessage("");
+            setUpdateModalOpen(false);
+            queryClient.invalidateQueries({ queryKey: ["event", id, "updates"] });
+            setSnackbarMessage("Update sent to attendees");
+        },
+    });
 
     const {
         data,
@@ -240,6 +254,27 @@ export default function EventDetails() {
             <Appbar.Header>
                 <Appbar.BackAction onPress={handleBack} />
                 <Appbar.Content title={event?.title ?? "Event"} />
+                {event && data?.isOrganiser && (
+                    <Menu
+                        visible={organiserMenuOpen}
+                        onDismiss={() => setOrganiserMenuOpen(false)}
+                        anchorPosition="bottom"
+                        anchor={
+                            <Appbar.Action icon="dots-vertical" onPress={() => setOrganiserMenuOpen(true)} />
+                        }
+                    >
+                        <Menu.Item
+                            leadingIcon="bell-ring-outline"
+                            onPress={() => { setOrganiserMenuOpen(false); setUpdateModalOpen(true); }}
+                            title="Post update"
+                        />
+                        <Menu.Item
+                            leadingIcon="content-copy"
+                            onPress={() => { setOrganiserMenuOpen(false); openCloneModal(); }}
+                            title="Clone event"
+                        />
+                    </Menu>
+                )}
                 {event && <Appbar.Action icon="share-variant" onPress={onShare} />}
             </Appbar.Header>
 
@@ -300,10 +335,6 @@ export default function EventDetails() {
 
                         {data?.isOrganiser && (
                             <>
-                                <Button mode="contained-tonal" onPress={openCloneModal}>
-                                    Clone event
-                                </Button>
-
                                 <View style={styles.meta}>
                                     <Text variant="titleSmall">Attendees</Text>
                                     {isLoadingAttendees && (
@@ -336,6 +367,8 @@ export default function EventDetails() {
                                 )}
                             </>
                         )}
+
+                        <EventUpdatesPanel eventId={String(id)} />
                     </>
                 )}
 
@@ -348,6 +381,42 @@ export default function EventDetails() {
             </ScrollView>
 
             <Portal>
+                <Modal
+                    visible={updateModalOpen}
+                    onDismiss={() => setUpdateModalOpen(false)}
+                    contentContainerStyle={[commonStyles.modal, { backgroundColor: theme.colors.surface }]}
+                >
+                    <Text variant="titleLarge">Post update to attendees</Text>
+                    <TextInput
+                        label="Message"
+                        mode="outlined"
+                        multiline
+                        numberOfLines={4}
+                        value={updateMessage}
+                        onChangeText={setUpdateMessage}
+                        maxLength={4000}
+                        placeholder="e.g. Venue has changed to the main hall"
+                    />
+                    {postUpdateMutation.isError && (
+                        <Text style={{ color: theme.colors.error }}>
+                            {(postUpdateMutation.error as Error)?.message ?? "Failed to send update"}
+                        </Text>
+                    )}
+                    <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.md }}>
+                        <Button mode="text" onPress={() => setUpdateModalOpen(false)} disabled={postUpdateMutation.isPending}>
+                            Cancel
+                        </Button>
+                        <Button
+                            mode="contained"
+                            onPress={() => postUpdateMutation.mutate(updateMessage)}
+                            loading={postUpdateMutation.isPending}
+                            disabled={postUpdateMutation.isPending || !updateMessage.trim()}
+                        >
+                            Send
+                        </Button>
+                    </View>
+                </Modal>
+
                 <Modal
                     visible={cloneOpen}
                     onDismiss={() => setCloneOpen(false)}

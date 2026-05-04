@@ -58,6 +58,19 @@ public static class EventEndpoints
         .Produces(204)
         .Produces(401)
         .Produces(404);
+
+        group.MapGet("/{eventId:guid}/updates", GetEventUpdates)
+        .WithName("GetEventUpdates")
+        .Produces<GetEventUpdates.Response>()
+        .Produces(404);
+
+        group.MapPost("/{eventId:guid}/updates", PostEventUpdate)
+        .RequireAuthorization()
+        .WithName("PostEventUpdate")
+        .Produces<Guid>(201)
+        .Produces(401)
+        .Produces(403)
+        .Produces(404);
     }
 
     private static async Task<Microsoft.AspNetCore.Http.IResult> CreateEvent(
@@ -124,6 +137,25 @@ public static class EventEndpoints
         var result = await sender.Send(new CancelBooking.Command(eventId, request.Reason, currentUser));
         return result.ToHttpResult();
     }
+
+    private static async Task<IResult> GetEventUpdates(
+        Guid eventId,
+        [FromServices] ISender sender)
+    {
+        var result = await sender.Send(new GetEventUpdates.Query(eventId));
+        return result.ToHttpResult();
+    }
+
+    private static async Task<IResult> PostEventUpdate(
+        Guid eventId,
+        [FromBody] PostEventUpdateRequest request,
+        [FromServices] CurrentUser currentUser,
+        [FromServices] ISender sender)
+    {
+        var result = await sender.Send(new PostEventUpdate.Command(eventId, request.Message, currentUser));
+        return result.ToHttpResult(id => $"/events/{eventId}/updates/{id}");
+    }
 }
 
 public sealed record CancelEventBookingRequest(string? Reason);
+public sealed record PostEventUpdateRequest(string Message);

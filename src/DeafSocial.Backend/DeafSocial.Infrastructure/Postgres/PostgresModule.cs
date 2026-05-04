@@ -30,6 +30,7 @@ public static class PostgresModule
         services.AddScoped<IEventBookingRepository, EventBookingRepository>();
         services.AddScoped<IGuestBookingRepository, GuestBookingRepository>();
         services.AddScoped<IEventImageRepository, EventImageRepository>();
+        services.AddScoped<IEventUpdateRepository, EventUpdateRepository>();
         return services;
     }
 }

@@ -1,4 +1,5 @@
-﻿using Amazon.SimpleSystemsManagement;
+﻿using Amazon.SimpleEmailV2;
+using Amazon.SimpleSystemsManagement;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Amazon.Extensions.NETCore.Setup;
@@ -19,6 +20,13 @@ public static class AwsModule
         });
         services.AddAWSService<IAmazonSimpleSystemsManagement>();
         services.AddSingleton<ISecretsManagerClient, SsmParameterClient>();
+
+        services.AddOptions<EmailSettings>()
+            .Bind(config.GetSection("EmailSettings"));
+        services.AddAWSService<IAmazonSimpleEmailServiceV2>();
+        services.AddSingleton<IEmailService, SesEmailService>();
+        services.AddSingleton<IUnsubscribeTokenService, UnsubscribeTokenService>();
+
         return services;
     }
 }

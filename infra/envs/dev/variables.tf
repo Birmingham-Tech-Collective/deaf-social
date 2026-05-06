@@ -75,3 +75,10 @@ variable "axiom_dataset" {
   description = "Axiom dataset name (e.g. deaf-social-dev)"
   default     = "deaf-social-dev"
 }
+
+# Axiom OTLP base URL (region-specific)
+variable "axiom_endpoint" {
+  type        = string
+  description = "Axiom OTLP base URL for your region (e.g. https://eu-central-1.aws.edge.axiom.co)"
+  default     = "https://eu-central-1.aws.edge.axiom.co"
+}

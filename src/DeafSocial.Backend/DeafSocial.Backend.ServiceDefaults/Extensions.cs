@@ -5,6 +5,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.ServiceDiscovery;
 using OpenTelemetry;
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -87,7 +88,18 @@ public static class Extensions
 
         if (useOtlpExporter)
         {
-            builder.Services.AddOpenTelemetry().UseOtlpExporter();
+            builder.Services.AddOpenTelemetry()
+                .WithMetrics(metrics => metrics.AddOtlpExporter(o =>
+                    o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf))
+                .WithTracing(tracing => tracing.AddOtlpExporter(o =>
+                    o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf))
+                // Use Simple (synchronous) processor for logs: Lambda freezes processes between
+                // invocations which prevents batch timers from flushing buffered logs.
+                .WithLogging(logging => logging.AddOtlpExporter((o, processorOptions) =>
+                {
+                    o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
+                    processorOptions.ExportProcessorType = ExportProcessorType.Simple;
+                }));
         }
 
         // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)

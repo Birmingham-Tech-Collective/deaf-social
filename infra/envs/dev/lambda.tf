@@ -120,6 +120,24 @@ resource "aws_iam_role_policy_attachment" "lambda_s3_media_storage_attach" {
   policy_arn = aws_iam_policy.lambda_s3_media_storage.arn
 }
 
+# SES policy for sending event update emails
+resource "aws_iam_policy" "lambda_ses_send" {
+  name = "${local.name_prefix}-lambda-ses-send"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["ses:SendEmail"]
+      Resource = "*"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_ses_send_attach" {
+  role       = aws_iam_role.api_lambda.name
+  policy_arn = aws_iam_policy.lambda_ses_send.arn
+}
+
 # ----------------------------
 # Lambda function (placeholder)
 # ----------------------------
@@ -154,6 +172,9 @@ resource "aws_lambda_function" "api" {
       ExternalApi__GooglePlacesApiKey           = var.google_places_api_key
       ExternalApi__GooglePlacesBaseUrl          = "https://maps.googleapis.com/maps/api/place/"
       FeatureFlags__ConfigCatSdkKey             = var.configcat_sdk_key
+      EmailSettings__FromAddress               = var.ses_from_address
+      EmailSettings__AppBaseUrl                = var.app_base_url
+      EmailSettings__UnsubscribeSecret         = var.ses_unsubscribe_secret
       Logging__LogLevel__Default                = "Information"
       Logging__LogLevel__Microsoft              = "Warning"
       Logging__LogLevel__DeafSocial             = "Information"

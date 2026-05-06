@@ -157,9 +157,9 @@ resource "aws_lambda_function" "api" {
       Logging__LogLevel__Default                = "Information"
       Logging__LogLevel__Microsoft              = "Warning"
       Logging__LogLevel__DeafSocial             = "Information"
-      # OpenTelemetry for Grafana Cloud
-      OTEL_EXPORTER_OTLP_ENDPOINT = var.grafana_otlp_endpoint
-      OTEL_EXPORTER_OTLP_HEADERS  = "Authorization=${var.grafana_otlp_auth_header}"
+      # OpenTelemetry → Axiom (disabled when axiom_api_token is empty)
+      OTEL_EXPORTER_OTLP_ENDPOINT = var.axiom_api_token != "" ? "https://api.axiom.co" : ""
+      OTEL_EXPORTER_OTLP_HEADERS  = var.axiom_api_token != "" ? "Authorization=Bearer ${var.axiom_api_token},X-Axiom-Dataset=${var.axiom_dataset}" : ""
       OTEL_SERVICE_NAME           = "${local.name_prefix}-api"
       OTEL_RESOURCE_ATTRIBUTES    = "service.version=1.0.0,deployment.environment=production"
     }

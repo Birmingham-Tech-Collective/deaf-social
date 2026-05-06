@@ -61,18 +61,17 @@ variable "configcat_sdk_key" {
   default     = ""
 }
 
-# Grafana Cloud OTLP endpoint for OpenTelemetry
-variable "grafana_otlp_endpoint" {
+# Axiom API token for OpenTelemetry log/trace/metric ingestion
+variable "axiom_api_token" {
   type        = string
   sensitive   = true
-  description = "Grafana Cloud OTLP HTTP endpoint (e.g., https://otlp-gateway-eu-west-2.grafana.net/otlp)"
+  description = "Axiom API token. When set, logs/traces/metrics are exported to Axiom via OTLP."
   default     = ""
 }
 
-# Grafana Cloud OTLP authentication header
-variable "grafana_otlp_auth_header" {
+# Axiom dataset to ingest into
+variable "axiom_dataset" {
   type        = string
-  sensitive   = true
-  description = "Grafana Cloud OTLP auth header (base64 encoded: 'username:password')"
-  default     = ""
+  description = "Axiom dataset name (e.g. deaf-social-dev)"
+  default     = "deaf-social-dev"
 }

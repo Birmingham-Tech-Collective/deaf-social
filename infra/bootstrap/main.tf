@@ -12,7 +12,7 @@ locals {
   tf_state_bucket_name = "deaf-social-tfstate-159749281219"
 
   # GitHub repo allowed to assume the role (edit these)
-  github_org  = "smistry7"
+  github_org  = "Birmingham-Tech-Collective"
   github_repo = "deaf-social"
 
   # Lock down which branch can deploy

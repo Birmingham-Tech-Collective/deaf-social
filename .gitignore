@@ -118,3 +118,4 @@ src/api/DeafSocial/.vs
 /infra/envs/dev/dev.auto.tfvars
 src/DeafSocial.Backend/.vs
 .claude/settings.local.json
+.claude/worktrees

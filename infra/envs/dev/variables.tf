@@ -82,3 +82,20 @@ variable "axiom_endpoint" {
   description = "Axiom OTLP base URL for your region (e.g. https://eu-central-1.aws.edge.axiom.co)"
   default     = "https://eu-central-1.aws.edge.axiom.co"
 }
+
+variable "ses_from_address" {
+  type        = string
+  sensitive   = true
+  description = "Verified SES sender address (e.g. noreply@deafsocial.com)"
+}
+
+variable "app_base_url" {
+  type        = string
+  description = "Public app URL used in email links (e.g. https://app.deafsocial.com)"
+}
+
+variable "ses_unsubscribe_secret" {
+  type        = string
+  sensitive   = true
+  description = "Random secret for HMAC unsubscribe tokens. Generate with: openssl rand -base64 32"
+}

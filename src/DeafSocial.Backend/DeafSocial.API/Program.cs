@@ -29,7 +29,7 @@ builder.Host.UseSerilog((context, config) =>
         .WriteTo.Console(new CompactJsonFormatter())
         .ReadFrom.Configuration(context.Configuration)
         .Enrich.FromLogContext();
-});
+}, writeToProviders: true);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(x => 

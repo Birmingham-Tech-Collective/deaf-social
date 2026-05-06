@@ -17,8 +17,6 @@ env:
   TF_VAR_cognito_domain_prefix: ${{ secrets.TF_VAR_COGNITO_DOMAIN_PREFIX }}
   TF_VAR_google_places_api_key: ${{ secrets.TF_VAR_GOOGLE_PLACES_API_KEY }}
   TF_VAR_configcat_sdk_key: ${{ secrets.TF_VAR_CONFIGCAT_SDK_KEY }}
-  TF_VAR_grafana_otlp_endpoint: ${{ secrets.TF_VAR_GRAFANA_OTLP_ENDPOINT }}
-  TF_VAR_grafana_otlp_auth_header: ${{ secrets.TF_VAR_GRAFANA_OTLP_AUTH_HEADER }}
   TF_VAR_neon_org_id: ${{ secrets.TF_VAR_NEON_ORG_ID }}
   NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
 

@@ -29,12 +29,6 @@ jobs:
       - name: Install EAS CLI
         run: npm install -g eas-cli
 
-      - name: Authenticate with EAS
-        env:
-          EAS_TOKEN: ${{ secrets.EAS_TOKEN }}
-        run: |
-          eas login --non-interactive
-
       - name: Build Android (Preview)
         working-directory: src/deaf-social-mobile
         run: |

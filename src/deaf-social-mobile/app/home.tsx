@@ -129,7 +129,7 @@ export default function Home() {
                     onSignIn={!isAuthenticated ? handleSignIn : undefined}
                 />
 
-                <View style={[commonStyles.container, { flex: 1, overflow: "hidden" }]}>
+                <View style={[commonStyles.container, { flex: 1 }]}>
                     {authError && (
                         <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>
                             {authError}
@@ -154,7 +154,7 @@ export default function Home() {
                             keyExtractor={(item) => item.id}
                             numColumns={numColumns}
                             columnWrapperStyle={numColumns > 1 ? { gap: spacing.md } : undefined}
-                            contentContainerStyle={events.length === 0 ? { flexGrow: 1 } : {}}
+                            contentContainerStyle={events.length === 0 ? { flexGrow: 1, paddingHorizontal: spacing.sm } : { paddingHorizontal: spacing.sm }}
                             ListEmptyComponent={
                                 <View style={commonStyles.centerContainer}>
                                     <Avatar.Icon

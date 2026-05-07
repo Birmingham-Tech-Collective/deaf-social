@@ -89,6 +89,7 @@ const styles = StyleSheet.create({
         marginBottom: 12,
         borderRadius: BORDER_RADIUS,
         overflow: "hidden",
+        minWidth: 0,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.18,

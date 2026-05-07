@@ -129,7 +129,7 @@ export default function Home() {
                     onSignIn={!isAuthenticated ? handleSignIn : undefined}
                 />
 
-                <View style={commonStyles.container}>
+                <View style={[commonStyles.container, { flex: 1, overflow: "hidden" }]}>
                     {authError && (
                         <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>
                             {authError}
@@ -148,6 +148,7 @@ export default function Home() {
                         </View>
                     ) : (
                         <FlatList
+                            style={{ flex: 1 }}
                             key={String(numColumns)}
                             data={events}
                             keyExtractor={(item) => item.id}
@@ -176,7 +177,7 @@ export default function Home() {
                                     peopleGoing={item.peopleGoing}
                                     coverImageUrl={item.coverImageUrl}
                                     onPress={() => router.push(`/events/${item.id}`)}
-                                    style={numColumns > 1 ? { flex: 1 } : undefined}
+                                    style={{ flex: 1 }}
                                 />
                             )}
                             refreshControl={

@@ -29,3 +29,4 @@ A **pre-push hook** auto-formats Terraform files before pushing. It will:
 3. Block the push and ask you to push again
 
 No manual action needed — just push normally.
+Never use a worktree, always add code to the currently checked out branch.

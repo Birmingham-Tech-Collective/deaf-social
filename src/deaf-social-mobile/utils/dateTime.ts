@@ -40,3 +40,18 @@ export function dateToISOString(date: Date | null): string | null {
   if (!date || Number.isNaN(date.getTime())) return null;
   return date.toISOString();
 }
+
+/**
+ * Format a UTC date string for display: "12 May 2026, 14:30"
+ */
+export function formatEventDate(dateStr: string): string {
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return dateStr;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}

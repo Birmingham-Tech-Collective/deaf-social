@@ -49,11 +49,12 @@ await snap("welcome");
 console.log("\n── Events list (guest) ─────────────────────────────────");
 await page.getByText(/browse as guest/i).click();
 await page.waitForURL(/home/, { timeout: 10000 });
-await page.getByText(/going/i).first().waitFor({ timeout: 10000 }).catch(() => {});
-// Wait for cover images to finish loading
+// Wait for the loading spinner to disappear, then give images a moment to render
+await page.getByText(/loading events/i).waitFor({ state: "hidden", timeout: 20000 }).catch(() => {});
 await page.waitForFunction(() =>
     [...document.querySelectorAll("img")].every(img => img.complete)
-, { timeout: 5000 }).catch(() => {});
+, { timeout: 8000 }).catch(() => {});
+await page.waitForTimeout(800);
 await snap("events-list");
 const eventsBodyText = await page.locator("body").innerText();
 console.log(eventsBodyText.trim().slice(0, 600));
@@ -79,7 +80,8 @@ console.log("\n── Event detail ───────────────
 const firstEventId = "eeeeeeee-0001-0001-0001-000000000001";
 await page.goto(`http://localhost:8081/events/${firstEventId}`, { waitUntil: "networkidle" });
 await page.waitForURL(/events\//, { timeout: 8000 });
-await page.waitForTimeout(1000);
+await page.getByText(/loading event/i).waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
+await page.waitForTimeout(800);
 await snap("event-detail");
 const detailText = await page.locator("body").innerText();
 console.log(detailText.trim().slice(0, 600));

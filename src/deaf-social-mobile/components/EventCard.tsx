@@ -48,7 +48,9 @@ export function EventCard(props: EventCardProps) {
                         <Text variant="titleMedium">{title}</Text>
                         <Text variant="bodySmall">{props.when}</Text>
                         <Text variant="bodySmall">{props.where}</Text>
-                        <Text variant="bodySmall">{props.peopleGoing} going</Text>
+                        <Text variant="bodySmall">
+                            {props.peopleGoing > 0 ? `${props.peopleGoing} going` : "Be the first to go!"}
+                        </Text>
                     </>
                 ) : (
                     <>

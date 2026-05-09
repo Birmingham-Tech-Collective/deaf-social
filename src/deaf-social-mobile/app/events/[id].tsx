@@ -1,7 +1,7 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Appbar, Button, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
+import { Appbar, Avatar, Button, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";

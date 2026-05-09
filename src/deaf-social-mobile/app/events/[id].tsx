@@ -16,6 +16,7 @@ import { useAuthMe } from "@/hooks/useAuthMe";
 import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 import { shareEvent } from "@/utils/eventSharing";
 import { openInMaps, copyLocationToClipboard } from "@/utils/locationActions";
+import { formatEventDate } from "@/utils/dateTime";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -258,7 +259,7 @@ export default function EventDetails() {
                             variant="full"
                             title={event.title}
                             coverImageUrl={event.coverImageUrl}
-                            date={new Date(event.startAtUtc).toLocaleString()}
+                            date={formatEventDate(event.startAtUtc)}
                             location={event.location?.locationName}
                             description={event.description}
                             accessibilityInfo={event.accessibilityInformation}
@@ -318,9 +319,15 @@ export default function EventDetails() {
                                         <Text variant="bodyMedium">No attendees yet.</Text>
                                     )}
                                     {attendees.map((attendee) => (
-                                        <Text key={attendee.id} variant="bodyMedium">
-                                            {attendee.name}
-                                        </Text>
+                                        <View key={attendee.id} style={styles.attendeeRow}>
+                                            <Avatar.Text
+                                                size={32}
+                                                label={attendee.name.slice(0, 1).toUpperCase()}
+                                                style={{ backgroundColor: theme.colors.secondaryContainer }}
+                                                labelStyle={{ color: theme.colors.onSecondaryContainer, fontSize: 14 }}
+                                            />
+                                            <Text variant="bodyMedium">{attendee.name}</Text>
+                                        </View>
                                     ))}
                                 </View>
                             </>
@@ -444,6 +451,11 @@ const styles = StyleSheet.create({
     },
     locationActions: {
         flexDirection: "row",
+        gap: spacing.sm,
+    },
+    attendeeRow: {
+        flexDirection: "row",
+        alignItems: "center",
         gap: spacing.sm,
     },
     locationButton: {

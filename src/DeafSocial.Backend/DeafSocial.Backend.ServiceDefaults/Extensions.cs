@@ -88,18 +88,28 @@ public static class Extensions
 
         if (useOtlpExporter)
         {
-            builder.Services.AddOpenTelemetry()
-                .WithMetrics(metrics => metrics.AddOtlpExporter(o =>
-                    o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf))
-                .WithTracing(tracing => tracing.AddOtlpExporter(o =>
-                    o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf))
-                // Use Simple (synchronous) processor for logs: Lambda freezes processes between
-                // invocations which prevents batch timers from flushing buffered logs.
-                .WithLogging(logging => logging.AddOtlpExporter((o, processorOptions) =>
-                {
-                    o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
-                    processorOptions.ExportProcessorType = ExportProcessorType.Simple;
-                }));
+            var isLambda = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AWS_LAMBDA_FUNCTION_NAME"));
+
+            if (isLambda)
+            {
+                // Lambda: gRPC keep-alives are unreliable and frozen processes prevent batch
+                // timers from flushing, so use HttpProtobuf + synchronous Simple processor.
+                builder.Services.AddOpenTelemetry()
+                    .WithMetrics(metrics => metrics.AddOtlpExporter(o =>
+                        o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf))
+                    .WithTracing(tracing => tracing.AddOtlpExporter(o =>
+                        o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf))
+                    .WithLogging(logging => logging.AddOtlpExporter((o, processorOptions) =>
+                    {
+                        o.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
+                        processorOptions.ExportProcessorType = ExportProcessorType.Simple;
+                    }));
+            }
+            else
+            {
+                // Local dev via Aspire: dashboard expects gRPC (HTTP/2), use SDK defaults.
+                builder.Services.AddOpenTelemetry().UseOtlpExporter();
+            }
         }
 
         // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)

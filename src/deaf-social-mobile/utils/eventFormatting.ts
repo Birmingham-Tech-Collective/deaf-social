@@ -2,6 +2,7 @@
  * Event formatting and mapping utilities.
  */
 import { EventDto } from "@/api/events";
+import { formatEventDate } from "@/utils/dateTime";
 
 export type EventListItem = {
   id: string;
@@ -19,7 +20,7 @@ export function mapEvent(evt: EventDto): EventListItem {
   return {
     id: evt.id,
     title: evt.title,
-    when: new Date(evt.startAtUtc).toLocaleString(),
+    when: formatEventDate(evt.startAtUtc),
     where: evt.location?.locationName ?? "TBA",
     peopleGoing: evt.guestCount,
     coverImageUrl: evt.coverImageUrl ?? null,

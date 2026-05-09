@@ -1,12 +1,14 @@
 import { useCallback, useState } from "react";
-import { parseDateInput } from "@/utils/dateTime";
-import { validateDateRange } from "@/utils/validation";
+import { CityName } from "@/constants/cities";
+
+export type DatePreset = "today" | "this_week" | "next_week" | "custom";
 
 export type Filters = {
     searchText: string;
-    locationText: string;
-    startAfterText: string;
-    startBeforeText: string;
+    city: CityName | null;
+    datePreset: DatePreset | null;
+    customStartDate: Date | null;
+    customEndDate: Date | null;
     viewPastEvents: boolean;
     onlyMyEvents: boolean;
     tags: string[];
@@ -14,9 +16,10 @@ export type Filters = {
 
 const defaultFilters: Filters = {
     searchText: "",
-    locationText: "",
-    startAfterText: "",
-    startBeforeText: "",
+    city: null,
+    datePreset: null,
+    customStartDate: null,
+    customEndDate: null,
     viewPastEvents: false,
     onlyMyEvents: false,
     tags: [],
@@ -39,18 +42,34 @@ export function useEventFilters() {
         setFilterOpen(false);
     }, [filters]);
 
-    const applyFilters = useCallback(() => {
-        const { error } = validateDateRange(
-            draft.startAfterText,
-            draft.startBeforeText,
-            (value) => {
-                const date = parseDateInput(value);
-                return date ? date.toISOString() : null;
-            }
-        );
+    const toggleQuickTag = useCallback((tag: string) => {
+        setFilters((prev) => {
+            const newTags = prev.tags.includes(tag)
+                ? prev.tags.filter((t) => t !== tag)
+                : [...prev.tags, tag];
+            return { ...prev, tags: newTags };
+        });
+        setDraft((prev) => {
+            const newTags = prev.tags.includes(tag)
+                ? prev.tags.filter((t) => t !== tag)
+                : [...prev.tags, tag];
+            return { ...prev, tags: newTags };
+        });
+    }, []);
 
-        if (error) {
-            setFilterError(error);
+    const clearQuickTags = useCallback(() => {
+        setFilters((prev) => ({ ...prev, tags: [] }));
+        setDraft((prev) => ({ ...prev, tags: [] }));
+    }, []);
+
+    const applyFilters = useCallback(() => {
+        if (
+            draft.datePreset === "custom" &&
+            draft.customStartDate &&
+            draft.customEndDate &&
+            draft.customStartDate > draft.customEndDate
+        ) {
+            setFilterError("Start date must be before end date.");
             return;
         }
 
@@ -67,5 +86,7 @@ export function useEventFilters() {
         openFilter,
         cancelFilter,
         applyFilters,
+        toggleQuickTag,
+        clearQuickTags,
     };
 }

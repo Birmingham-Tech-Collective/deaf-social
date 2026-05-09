@@ -6,9 +6,10 @@ import { spacing } from "@/styles/spacing";
 type Props = {
     value: Date | null;
     onChange: (date: Date) => void;
+    label?: string;
 };
 
-export function EventDateTimePicker({ value, onChange }: Props) {
+export function EventDateTimePicker({ value, onChange, label = "Start date/time" }: Props) {
     const theme = useTheme();
     const isWeb = Platform.OS === "web";
     const isAndroid = Platform.OS === "android";
@@ -62,7 +63,7 @@ export function EventDateTimePicker({ value, onChange }: Props) {
         return (
             <View style={styles.webWrapper}>
                 <Text variant="labelSmall" style={[styles.webLabel, { color: theme.colors.onSurfaceVariant }]}>
-                    Start date/time
+                    {label}
                 </Text>
                 {/* @ts-ignore — raw HTML input is valid on React Native Web */}
                 <input
@@ -93,7 +94,7 @@ export function EventDateTimePicker({ value, onChange }: Props) {
         <>
             <View style={styles.row}>
                 <View style={styles.info}>
-                    <Text variant="labelLarge">Start date/time</Text>
+                    <Text variant="labelLarge">{label}</Text>
                     <Text variant="bodyMedium">
                         {value ? value.toLocaleString() : "Select date and time"}
                     </Text>

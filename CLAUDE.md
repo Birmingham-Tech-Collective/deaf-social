@@ -30,3 +30,28 @@ A **pre-push hook** auto-formats Terraform files before pushing. It will:
 
 No manual action needed — just push normally.
 Never use a worktree, always add code to the currently checked out branch.
+
+## Mobile Testing
+
+Journey tests live in `src/deaf-social-mobile/__tests__/journeys/`. Run them with:
+
+```bash
+cd src/deaf-social-mobile
+npm test
+```
+
+### When to run tests
+- After any change to `app/`, `components/`, `hooks/`, `api/`, `auth/`, `utils/`, or `contexts/`
+- After adding or removing imports in any screen file (import errors cause blank screens in production)
+
+### When to add tests
+- Every new screen gets a journey test file covering its main render paths
+- Every new conditional block gated on auth state or a feature flag needs a test for each branch
+- Any bug fix that was caused by a missing import or incorrect conditional should get a regression test with a comment explaining what it catches and why it was missed before
+
+### Test structure
+- `__tests__/setup/handlers.ts` — default MSW handlers (guest view, all flags on)
+- `__tests__/utils/fixtures.ts` — shared typed test data
+- `__tests__/utils/renderWithProviders.tsx` — wraps with QueryClient, PaperProvider, ThemeContext, FeatureFlagsContext
+- Override a single handler per test with `server.use(http.get(...))` — `afterEach` resets automatically
+- Mock `@/hooks/useAuthMe` directly to control auth state; also mock `@/auth/auth` `getValidAccessToken` when the component makes `auth: "required"` API calls

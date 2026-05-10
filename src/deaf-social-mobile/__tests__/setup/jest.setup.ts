@@ -18,19 +18,16 @@ afterAll(() => server.close());
 // on failures that actually require attention.
 
 const SUPPRESSED_WARNINGS = [
-    // react-native-paper: Surface renders with overflow:hidden in tests, which
-    // prevents the native shadow from displaying. Cosmetic only; not our code.
+    // react-native-paper: Surface renders with overflow:hidden in the test
+    // renderer, preventing the native shadow from displaying. Cosmetic only;
+    // comes from react-native-paper's own Appbar/Button/Modal internals.
     "When setting overflow to hidden on Surface",
 
-    // react-native: deprecating its own SafeAreaView in favour of the community
-    // package. The library itself will update; nothing for us to change.
-    "SafeAreaView has been deprecated",
-
     // React + React Query: EventDetails calls queryClient.invalidateQueries()
-    // inside a useEffect on mount, which triggers a background refetch. That
-    // refetch resolves after our waitFor() completes, producing a state update
-    // outside of act(). The test assertions are still correct; this is expected
-    // async tail behaviour from React Query's background-sync model.
+    // inside a useEffect on mount, triggering a background refetch that resolves
+    // after our waitFor() completes. The test assertions are still correct — this
+    // is expected async-tail behaviour from React Query's background-sync model.
+    // Each test gets a fresh QueryClient so there is no cross-test pollution.
     "not wrapped in act",
 ];
 

@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useCallback, useContext, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, SafeAreaView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, IconButton, Text, useTheme } from "react-native-paper";
 import { useQueryClient } from "@tanstack/react-query";
 import { clearTokens } from "@/auth/auth";

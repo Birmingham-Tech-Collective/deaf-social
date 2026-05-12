@@ -153,6 +153,31 @@ describe("Event Detail Journey", () => {
 
         it.todo("shows an inline error message when the RSVP mutation fails");
 
+        it("shows the organiser name and avatar for non-organiser authenticated users", async () => {
+            mockUseAuthMe.mockReturnValue(USER_AUTH);
+            // isOrganiser: false is the default handler, so no override needed
+
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText(/Organised by/i)).toBeTruthy()
+            );
+
+            expect(screen.getByText("Alice Baker")).toBeTruthy();
+            // Avatar initial for organiser
+            expect(screen.getByText("A")).toBeTruthy();
+        });
+
+        it("shows the organiser name for unauthenticated (guest) users", async () => {
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText(/Organised by/i)).toBeTruthy()
+            );
+
+            expect(screen.getByText("Alice Baker")).toBeTruthy();
+        });
+
         it.todo("shows loading skeleton while the event is being fetched");
 
         it.todo("shows an error state and retry button when the event fetch fails");
@@ -229,6 +254,26 @@ describe("Event Detail Journey", () => {
             await waitFor(() =>
                 expect(screen.getByText("No attendees yet.")).toBeTruthy()
             );
+        });
+
+        it("shows the Edit event button for the organiser", async () => {
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Edit event")).toBeTruthy()
+            );
+        });
+
+        it("navigates to edit-event screen when Edit event is pressed", async () => {
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() => screen.getByText("Edit event"));
+
+            act(() => {
+                fireEvent.press(screen.getByText("Edit event"));
+            });
+
+            expect(mockRouter.push).toHaveBeenCalledWith("/edit-event/event-1");
         });
 
         it.todo("opens the Clone event modal when Clone event is pressed");

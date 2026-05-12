@@ -45,11 +45,26 @@ public sealed record CloneEventData(
     Location? Location = null,
     string? Timezone = null);
 
+public sealed record UpdateEventData(
+    Guid EventId,
+    string Title,
+    string? Description,
+    DateTimeOffset StartAtUtc,
+    TimeSpan Duration,
+    int? MaxCapacity,
+    string[]? Tags,
+    string AccessibilityInformation,
+    Location Location,
+    string Timezone,
+    string? VideoUrl = null);
+
 public interface IEventRepository
 {
     Task<Event?> GetById(Guid eventId);
 
     Task<Event> CreateEvent(CreateEventData data);
+
+    Task UpdateEvent(UpdateEventData data);
 
     Task<Event?> CloneEvent(CloneEventData data);
 

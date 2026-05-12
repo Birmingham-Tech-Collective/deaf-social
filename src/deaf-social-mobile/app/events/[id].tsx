@@ -2,6 +2,7 @@ import { useLocalSearchParams, router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Avatar, Button, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
+import { EventDateTimePicker } from "@/components/EventDateTimePicker";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
@@ -36,20 +37,11 @@ export default function EventDetails() {
 
     const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
     const isWeb = Platform.OS === "web";
-    const isAndroid = Platform.OS === "android";
-    const DateTimePicker = isWeb || isAndroid
-        ? null
-        : require("@react-native-community/datetimepicker").default;
-    const DateTimePickerAndroid = isAndroid
-        ? require("@react-native-community/datetimepicker").DateTimePickerAndroid
-        : null;
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
     const [cloneOpen, setCloneOpen] = useState(false);
     const [cloneTitle, setCloneTitle] = useState("");
     const [cloneStartAt, setCloneStartAt] = useState<Date | null>(null);
-    const [cloneStartAtText, setCloneStartAtText] = useState("");
-    const [showCloneDatePicker, setShowCloneDatePicker] = useState(false);
     const [cloneSubmitting, setCloneSubmitting] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
 
@@ -67,13 +59,6 @@ export default function EventDetails() {
     const event = data?.event;
     const sortedImages = event ? [...event.images].sort((a, b) => a.sortOrder - b.sortOrder) : [];
     const nonCoverImages = sortedImages.filter((img) => !img.isCover);
-
-    const getDefaultCloneStartAtText = () => {
-        if (!event?.startAtUtc) return "";
-        const next = new Date(event.startAtUtc);
-        next.setDate(next.getDate() + 7);
-        return next.toISOString().slice(0, 16);
-    };
 
     const getDefaultCloneStartAt = () => {
         if (!event?.startAtUtc) return null;
@@ -116,48 +101,8 @@ export default function EventDetails() {
     const openCloneModal = () => {
         setActionError(null);
         setCloneTitle(event?.title ? `${event.title} Copy` : "");
-        const defaultCloneStartAt = getDefaultCloneStartAt();
-        setCloneStartAt(defaultCloneStartAt);
-        setCloneStartAtText(getDefaultCloneStartAtText());
+        setCloneStartAt(getDefaultCloneStartAt());
         setCloneOpen(true);
-    };
-
-    const openAndroidCloneDateTimePicker = async () => {
-        if (!DateTimePickerAndroid) return;
-        const current = cloneStartAt ?? getDefaultCloneStartAt() ?? new Date();
-        let selectedDate = current;
-        await new Promise<void>((resolve) => {
-            DateTimePickerAndroid.open({
-                value: current,
-                mode: "date",
-                onChange: (_, date) => {
-                    if (date) {
-                        const next = new Date(date);
-                        next.setHours(current.getHours(), current.getMinutes(), 0, 0);
-                        selectedDate = next;
-                        setCloneStartAt(next);
-                        setCloneStartAtText(next.toISOString().slice(0, 16));
-                    }
-                    resolve();
-                },
-            });
-        });
-        await new Promise<void>((resolve) => {
-            DateTimePickerAndroid.open({
-                value: selectedDate,
-                mode: "time",
-                onChange: (_, time) => {
-                    if (time) {
-                        const next = new Date(selectedDate);
-                        next.setHours(time.getHours(), time.getMinutes(), 0, 0);
-                        selectedDate = next;
-                        setCloneStartAt(next);
-                        setCloneStartAtText(next.toISOString().slice(0, 16));
-                    }
-                    resolve();
-                },
-            });
-        });
     };
 
     const onClone = useCallback(async () => {
@@ -169,16 +114,15 @@ export default function EventDetails() {
             return;
         }
 
-        const parsedStart = cloneStartAt ?? new Date(cloneStartAtText);
-        if ((!cloneStartAt && !cloneStartAtText.trim()) || Number.isNaN(parsedStart.getTime())) {
-            setActionError("Clone start date is invalid. Use ISO format like 2026-03-07T18:30.");
+        if (!cloneStartAt || Number.isNaN(cloneStartAt.getTime())) {
+            setActionError("Please select a start date and time.");
             return;
         }
 
         try {
             setCloneSubmitting(true);
             const clonedEventId = await cloneEvent(event.id, {
-                startAtUtc: parsedStart.toISOString(),
+                startAtUtc: cloneStartAt.toISOString(),
                 title: cloneTitle.trim() || null,
             });
             setCloneOpen(false);
@@ -190,7 +134,7 @@ export default function EventDetails() {
         } finally {
             setCloneSubmitting(false);
         }
-    }, [event, isAuthenticated, cloneStartAt, cloneStartAtText, cloneTitle, queryClient, id]);
+    }, [event, isAuthenticated, cloneStartAt, cloneTitle, queryClient, id]);
 
     const onShare = async () => {
         if (!event || !id) return;
@@ -301,6 +245,13 @@ export default function EventDetails() {
 
                         {data?.isOrganiser && (
                             <>
+                                <Button
+                                    mode="contained"
+                                    icon="pencil"
+                                    onPress={() => router.push(`/edit-event/${event.id}`)}
+                                >
+                                    Edit event
+                                </Button>
                                 <Button mode="contained-tonal" onPress={openCloneModal}>
                                     Clone event
                                 </Button>
@@ -335,6 +286,19 @@ export default function EventDetails() {
 
                         {!data?.isOrganiser && (
                             <>
+                                {event.organiserName && (
+                                    <View style={styles.organiserRow}>
+                                        <Avatar.Text
+                                            size={28}
+                                            label={event.organiserName.slice(0, 1).toUpperCase()}
+                                            style={{ backgroundColor: theme.colors.primaryContainer }}
+                                            labelStyle={{ color: theme.colors.onPrimaryContainer, fontSize: 12 }}
+                                        />
+                                        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                                            Organised by <Text style={{ color: theme.colors.onSurface, fontWeight: "600" }}>{event.organiserName}</Text>
+                                        </Text>
+                                    </View>
+                                )}
                                 <Button mode="contained" onPress={onRsvp}>
                                     {data?.isGoing ? "Cancel RSVP" : "I'm going"}
                                 </Button>
@@ -367,54 +331,13 @@ export default function EventDetails() {
                         value={cloneTitle}
                         onChangeText={setCloneTitle}
                     />
-                    <TextInput
-                        label={isWeb ? "Start date/time (local ISO)" : "Start date/time"}
-                        mode="outlined"
-                        value={
-                            isWeb
-                                ? cloneStartAtText
-                                : cloneStartAt
-                                    ? cloneStartAt.toLocaleString()
-                                    : ""
-                        }
-                        onChangeText={(value) => {
-                            setCloneStartAtText(value);
-                            if (isWeb) {
-                                const next = new Date(value);
-                                setCloneStartAt(Number.isNaN(next.getTime()) ? null : next);
-                            }
-                        }}
-                        placeholder="2026-03-07T18:30"
-                        editable={isWeb}
+                    <EventDateTimePicker
+                        value={cloneStartAt}
+                        onChange={setCloneStartAt}
+                        label="Start date/time"
                     />
-                    {!isWeb && (
-                        <>
-                            <Button
-                                mode="outlined"
-                                onPress={() =>
-                                    isAndroid ? openAndroidCloneDateTimePicker() : setShowCloneDatePicker(true)
-                                }
-                            >
-                                Pick date and time
-                            </Button>
-                            {showCloneDatePicker && DateTimePicker && (
-                                <DateTimePicker
-                                    value={cloneStartAt ?? getDefaultCloneStartAt() ?? new Date()}
-                                    mode="datetime"
-                                    display={Platform.OS === "ios" ? "spinner" : "default"}
-                                    onChange={(_, date) => {
-                                        setShowCloneDatePicker(false);
-                                        if (date) {
-                                            setCloneStartAt(date);
-                                            setCloneStartAtText(date.toISOString().slice(0, 16));
-                                        }
-                                    }}
-                                />
-                            )}
-                        </>
-                    )}
-                    <Text variant="bodySmall">
-                        The clone will keep the same details and create a new event row.
+                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                        All other details are copied from the original. You can edit them further once the clone is created.
                     </Text>
                     <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.md }}>
                         <Button mode="text" onPress={() => setCloneOpen(false)} disabled={cloneSubmitting}>
@@ -460,5 +383,10 @@ const styles = StyleSheet.create({
     },
     locationButton: {
         flex: 1,
+    },
+    organiserRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
     },
 });

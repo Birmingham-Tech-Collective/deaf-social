@@ -82,6 +82,19 @@ export type CreateEventRequest = {
     videoUrl?: string | null;
 };
 
+export type UpdateEventRequest = {
+    title: string;
+    description?: string | null;
+    startAtUtc: string;
+    duration: string;
+    maxCapacity?: number | null;
+    tags?: string[] | null;
+    accessibilityInformation: string;
+    location: EventLocation;
+    timezone?: string | null;
+    videoUrl?: string | null;
+};
+
 export type CloneEventRequest = {
     startAtUtc: string;
     title?: string | null;
@@ -111,6 +124,14 @@ export async function getEvent(eventId: string): Promise<EventDetailResponse> {
 export async function createEvent(request: CreateEventRequest): Promise<string> {
     return apiFetch<string>("/events", {
         method: "POST",
+        auth: "required",
+        body: request,
+    });
+}
+
+export async function updateEvent(eventId: string, request: UpdateEventRequest): Promise<void> {
+    await apiFetch<void>(`/events/${eventId}`, {
+        method: "PUT",
         auth: "required",
         body: request,
     });

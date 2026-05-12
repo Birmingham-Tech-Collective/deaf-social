@@ -42,4 +42,7 @@ export const handlers = [
 
     // Create event
     http.post(`${BASE}/events`, () => HttpResponse.json("new-event-id")),
+
+    // Update event
+    http.put(`${BASE}/events/:id`, () => new HttpResponse(null, { status: 200 })),
 ];

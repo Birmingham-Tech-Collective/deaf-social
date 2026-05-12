@@ -301,6 +301,13 @@ export default function EventDetails() {
 
                         {data?.isOrganiser && (
                             <>
+                                <Button
+                                    mode="contained"
+                                    icon="pencil"
+                                    onPress={() => router.push(`/edit-event/${event.id}`)}
+                                >
+                                    Edit event
+                                </Button>
                                 <Button mode="contained-tonal" onPress={openCloneModal}>
                                     Clone event
                                 </Button>
@@ -335,6 +342,19 @@ export default function EventDetails() {
 
                         {!data?.isOrganiser && (
                             <>
+                                {event.organiserName && (
+                                    <View style={styles.organiserRow}>
+                                        <Avatar.Text
+                                            size={28}
+                                            label={event.organiserName.slice(0, 1).toUpperCase()}
+                                            style={{ backgroundColor: theme.colors.primaryContainer }}
+                                            labelStyle={{ color: theme.colors.onPrimaryContainer, fontSize: 12 }}
+                                        />
+                                        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                                            Organised by <Text style={{ color: theme.colors.onSurface, fontWeight: "600" }}>{event.organiserName}</Text>
+                                        </Text>
+                                    </View>
+                                )}
                                 <Button mode="contained" onPress={onRsvp}>
                                     {data?.isGoing ? "Cancel RSVP" : "I'm going"}
                                 </Button>
@@ -460,5 +480,10 @@ const styles = StyleSheet.create({
     },
     locationButton: {
         flex: 1,
+    },
+    organiserRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
     },
 });

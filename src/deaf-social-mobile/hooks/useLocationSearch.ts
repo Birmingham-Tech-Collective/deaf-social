@@ -75,6 +75,7 @@ export function useLocationSearch(locationType: number, onError: (msg: string) =
         selectedLocation,
         locationQuery,
         setLocationQuery,
+        setLocationQueryDirect: setLocationQueryRaw,
         locationResults,
         locationModalOpen,
         setLocationModalOpen,

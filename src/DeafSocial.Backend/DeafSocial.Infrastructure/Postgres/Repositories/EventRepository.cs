@@ -91,6 +91,25 @@ internal class EventRepository : IEventRepository
         return saved.Entity;
     }
 
+    public async Task UpdateEvent(UpdateEventData data)
+    {
+        var evt = await _dbContext.Events.FindAsync(data.EventId);
+        if (evt is null) return;
+
+        evt.Title = data.Title;
+        evt.Description = data.Description;
+        evt.StartAtUtc = data.StartAtUtc;
+        evt.Duration = data.Duration;
+        evt.MaxCapacity = data.MaxCapacity;
+        evt.Tags = data.Tags;
+        evt.AccessibilityInformation = data.AccessibilityInformation;
+        evt.Location = data.Location;
+        evt.Timezone = data.Timezone;
+        evt.VideoUrl = data.VideoUrl;
+
+        await _dbContext.SaveChangesAsync();
+    }
+
     public async Task<SearchEventsResult> SearchEvents(SearchEventsData data)
     {
         var query = _dbContext.Events

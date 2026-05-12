@@ -3,6 +3,7 @@ using DeafSocial.Domain.Models;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using static DeafSocial.Application.Events.CreateEvent;
+using static DeafSocial.Application.Events.UpdateEvent;
 
 namespace DeafSocial.Api.Endpoints;
 
@@ -35,6 +36,15 @@ public static class EventEndpoints
         group.MapPost("/search", SearchEvents)
         .WithName("SearchEvents")
         .Produces<SearchEvents.Response>();
+
+        group.MapPut("/{eventId:guid}", UpdateEvent)
+        .RequireAuthorization()
+        .WithName("UpdateEvent")
+        .Produces(204)
+        .Produces(400)
+        .Produces(401)
+        .Produces(403)
+        .Produces(404);
 
         group.MapPost("/{eventId:guid}/clone", CloneEvent)
         .RequireAuthorization()
@@ -75,6 +85,16 @@ public static class EventEndpoints
         [FromServices] ISender sender) 
     {
         var result = await sender.Send(new SearchEvents.Command(request, currentUser));
+        return result.ToHttpResult();
+    }
+
+    private static async Task<IResult> UpdateEvent(
+        Guid eventId,
+        [FromBody] UpdateEventRequest request,
+        [FromServices] CurrentUser currentUser,
+        [FromServices] ISender sender)
+    {
+        var result = await sender.Send(new DeafSocial.Application.Events.UpdateEvent.Command(eventId, request, currentUser));
         return result.ToHttpResult();
     }
 

@@ -14,7 +14,7 @@ public class Event
     public string AccessibilityInformation { get; set; } = "";
     public int GuestCount { get; set; } 
     public Location Location { get; set; } = null!; 
-    public string Timezone { get; init; } = "Europe/London";
+    public string Timezone { get; set; } = "Europe/London";
     public User Organiser { get; set; } = null!;
 
     public string? VideoUrl { get; set; }

@@ -40,7 +40,7 @@ public static class EventEndpoints
         group.MapPut("/{eventId:guid}", UpdateEvent)
         .RequireAuthorization()
         .WithName("UpdateEvent")
-        .Produces(204)
+        .Produces(200)
         .Produces(400)
         .Produces(401)
         .Produces(403)

@@ -118,6 +118,117 @@ public class EventEndpointTests(AppHostFixture fixture)
         payload.Events.Select(x => x.Title).ShouldNotContain(otherTitle);
     }
 
+    [Fact]
+    public async Task Events_UpdateAsOrganiser_ReturnsOkAndPersistsChanges()
+    {
+        var (eventId, _) = await CreateEventAsync();
+        var updatedTitle = $"Updated {Guid.NewGuid():N}";
+
+        var updateRequest = new
+        {
+            title = updatedTitle,
+            description = "Updated description",
+            startAtUtc = DateTimeOffset.UtcNow.AddDays(5),
+            duration = "02:00:00",
+            maxCapacity = 30,
+            tags = new[] { "updated" },
+            accessibilityInformation = "BSL available",
+            timezone = "Europe/London",
+            location = new
+            {
+                locationType = 0,
+                locationName = "Updated Venue",
+                locationDescription = (string?)null,
+                placeId = (string?)null,
+                onlineUrl = (string?)null,
+                postcode = "EC1A 1BB",
+                latitude = 51.5,
+                longitude = -0.1
+            }
+        };
+
+        var updateResponse = await fixture.ApiClient.PutAsJsonAsync(
+            $"/events/{eventId}", updateRequest, TestContext.Current.CancellationToken);
+
+        updateResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var getResponse = await fixture.ApiClient.GetAsync($"/events/{eventId}", TestContext.Current.CancellationToken);
+        var payload = await getResponse.Content.ReadFromJsonAsync<GetEvent.Response>(TestContext.Current.CancellationToken);
+        payload!.Event.Title.ShouldBe(updatedTitle);
+    }
+
+    [Fact]
+    public async Task Events_UpdateAsNonOrganiser_ReturnsForbidden()
+    {
+        var (eventId, _) = await CreateEventAsync();
+
+        await UseTestUserAsync(Guid.NewGuid());
+
+        var updateRequest = new
+        {
+            title = "Hijacked title",
+            description = (string?)null,
+            startAtUtc = DateTimeOffset.UtcNow.AddDays(5),
+            duration = "01:00:00",
+            maxCapacity = (int?)null,
+            tags = (string[]?)null,
+            accessibilityInformation = "",
+            timezone = "Europe/London",
+            location = new
+            {
+                locationType = 0,
+                locationName = "Test",
+                locationDescription = (string?)null,
+                placeId = (string?)null,
+                onlineUrl = (string?)null,
+                postcode = (string?)null,
+                latitude = (double?)null,
+                longitude = (double?)null
+            }
+        };
+
+        var response = await fixture.ApiClient.PutAsJsonAsync(
+            $"/events/{eventId}", updateRequest, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        await UseTestUserAsync(AppHostFixture.TestUserSub);
+    }
+
+    [Fact]
+    public async Task Events_UpdateNonExistentEvent_ReturnsNotFound()
+    {
+        var nonExistentId = Guid.NewGuid();
+
+        var updateRequest = new
+        {
+            title = "Ghost Event",
+            description = (string?)null,
+            startAtUtc = DateTimeOffset.UtcNow.AddDays(5),
+            duration = "01:00:00",
+            maxCapacity = (int?)null,
+            tags = (string[]?)null,
+            accessibilityInformation = "",
+            timezone = "Europe/London",
+            location = new
+            {
+                locationType = 0,
+                locationName = "Nowhere",
+                locationDescription = (string?)null,
+                placeId = (string?)null,
+                onlineUrl = (string?)null,
+                postcode = (string?)null,
+                latitude = (double?)null,
+                longitude = (double?)null
+            }
+        };
+
+        var response = await fixture.ApiClient.PutAsJsonAsync(
+            $"/events/{nonExistentId}", updateRequest, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     private async Task<(Guid EventId, string Title)> CreateEventAsync()
     {
         var title = $"Endpoint Event {Guid.NewGuid():N}";

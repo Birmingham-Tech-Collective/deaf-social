@@ -93,7 +93,9 @@ internal class EventRepository : IEventRepository
 
     public async Task UpdateEvent(UpdateEventData data)
     {
-        var evt = await _dbContext.Events.FindAsync(data.EventId);
+        var evt = await _dbContext.Events
+            .AsTracking()
+            .FirstOrDefaultAsync(e => e.Id == data.EventId);
         if (evt is null) return;
 
         evt.Title = data.Title;
@@ -103,9 +105,18 @@ internal class EventRepository : IEventRepository
         evt.MaxCapacity = data.MaxCapacity;
         evt.Tags = data.Tags;
         evt.AccessibilityInformation = data.AccessibilityInformation;
-        evt.Location = data.Location;
         evt.Timezone = data.Timezone;
         evt.VideoUrl = data.VideoUrl;
+
+        // Location is an EF Core owned type — mutate properties in-place so the
+        // change tracker detects them; replacing the reference is not tracked.
+        evt.Location.LocationType = data.Location.LocationType;
+        evt.Location.LocationName = data.Location.LocationName;
+        evt.Location.LocationDescription = data.Location.LocationDescription;
+        evt.Location.PlaceId = data.Location.PlaceId;
+        evt.Location.OnlineUrl = data.Location.OnlineUrl;
+        evt.Location.Postcode = data.Location.Postcode;
+        evt.Location.Coordinates = data.Location.Coordinates;
 
         await _dbContext.SaveChangesAsync();
     }

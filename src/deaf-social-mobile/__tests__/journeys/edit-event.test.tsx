@@ -122,6 +122,26 @@ describe("Edit Event Journey", () => {
         expect(screen.queryByText("Edit the plan.")).toBeNull();
     });
 
+    it("shows 'Event has passed' for past events", async () => {
+        server.use(
+            http.get(`${BASE}/events/:id`, () =>
+                HttpResponse.json({
+                    event: { ...eventFixture, startAtUtc: "2020-01-01T10:00:00Z" },
+                    isOrganiser: true,
+                    isGoing: false,
+                })
+            )
+        );
+
+        renderWithProviders(<EditEvent />);
+
+        await waitFor(() =>
+            expect(screen.getByText("Event has passed")).toBeTruthy()
+        );
+
+        expect(screen.queryByText("Edit the plan.")).toBeNull();
+    });
+
     it("shows 'Not your event' for authenticated non-organisers", async () => {
         server.use(
             http.get(`${BASE}/events/:id`, () =>

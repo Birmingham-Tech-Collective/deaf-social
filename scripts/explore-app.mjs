@@ -63,9 +63,10 @@ async function clearAuth() {
     });
 }
 
-// Known event IDs from the dev seeder / existing data
-const SEEDED_EVENT_ID  = "eeeeeeee-0001-0001-0001-000000000001"; // Quiet Coffee + ASL Social  (not owned by dev user)
-const ORGANISER_EVENT_ID = "3ff793da-aaf2-47ce-b3c2-e2c1dc98f627"; // The Devil Wears Prada 2 (owned by dev user)
+// Known event IDs from the dev seeder — all owned by the dev user (sub 11111111-1111-1111-1111-111111111111)
+// and always dated in the future (seeder uses now.AddDays(N)).
+const SEEDED_EVENT_ID    = "eeeeeeee-0001-0001-0001-000000000001"; // Quiet Coffee + ASL Social
+const ORGANISER_EVENT_ID = "eeeeeeee-0001-0001-0001-000000000002"; // Deaf Creators Meetup (dev user is organiser)
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GUEST FLOW

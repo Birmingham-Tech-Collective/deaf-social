@@ -173,8 +173,10 @@ export default function EditEvent() {
         try {
             setSubmitting(true);
             await updateEvent(String(id), request);
-            await queryClient.invalidateQueries({ queryKey: ["event", id] });
-            await queryClient.invalidateQueries({ queryKey: ["events"] });
+            // Refetch while this page still observes the query so the event detail
+            // page loads with fresh data immediately instead of showing stale cache.
+            await queryClient.refetchQueries({ queryKey: ["event", id] });
+            queryClient.invalidateQueries({ queryKey: ["events"] });
             router.replace(`/events/${id}`);
         } catch (e: any) {
             setError(e?.message ?? "Failed to save changes.");
@@ -193,6 +195,7 @@ export default function EditEvent() {
     if (!isApplicationAccessEnabled) return <RestrictedAccessView showBackButton onBackPress={() => router.back()} />;
     if (!isAuthenticated) return <RestrictedAccessView title="Sign in required" message="You need to be signed in to edit events." showBackButton onBackPress={() => router.back()} />;
     if (data && !isOrganiser) return <RestrictedAccessView title="Not your event" message="Only the organiser can edit this event." showBackButton onBackPress={() => router.back()} />;
+    if (event && new Date(event.startAtUtc) < new Date()) return <RestrictedAccessView title="Event has passed" message="Past events can no longer be edited." showBackButton onBackPress={() => router.back()} />;
 
     const meta = STEP_META[step - 1];
     const isLastStep = step === TOTAL_STEPS;

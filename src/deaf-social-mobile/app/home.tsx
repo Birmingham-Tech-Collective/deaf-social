@@ -33,7 +33,6 @@ export default function Home() {
     useEffect(() => {
         if (isMeLoaded) {
             invalidateFeatureFlags();
-            // Invalidate event queries so they refetch with updated auth state
             queryClient.invalidateQueries({ queryKey: ["events"] });
             queryClient.invalidateQueries({ queryKey: ["event"] });
         }
@@ -75,14 +74,7 @@ export default function Home() {
     // Loading state
     if (!isMeLoaded) {
         return (
-            <View
-                style={{
-                    flex: 1,
-                    justifyContent: "center",
-                    alignItems: "center",
-                    backgroundColor: theme.colors.background,
-                }}
-            >
+            <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: theme.colors.background }}>
                 <ActivityIndicator size="large" color={theme.colors.primary} />
             </View>
         );
@@ -145,7 +137,6 @@ export default function Home() {
                 />
 
                 <View style={styles.content}>
-                    {/* Header lives inside the content column so it slides with the side nav */}
                     <View style={styles.headerTop}>
                         <IconButton icon="menu" onPress={onMenuToggle} style={styles.menuBtn} />
                         <View style={styles.headerTitle}>
@@ -171,9 +162,7 @@ export default function Home() {
                     </View>
 
                     {authError && (
-                        <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>
-                            {authError}
-                        </Text>
+                        <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>{authError}</Text>
                     )}
                     {eventsError && (
                         <Text style={[commonStyles.errorText, { color: theme.colors.secondary }]}>
@@ -194,7 +183,11 @@ export default function Home() {
                             keyExtractor={(item) => item.id}
                             numColumns={numColumns}
                             columnWrapperStyle={numColumns > 1 ? { gap: spacing.md } : undefined}
-                            contentContainerStyle={events.length === 0 ? { flexGrow: 1, paddingHorizontal: spacing.sm } : { paddingHorizontal: spacing.sm }}
+                            contentContainerStyle={
+                                events.length === 0
+                                    ? { flexGrow: 1, paddingHorizontal: spacing.sm }
+                                    : { paddingHorizontal: spacing.sm, paddingBottom: spacing.xl }
+                            }
                             ListEmptyComponent={
                                 <View style={commonStyles.centerContainer}>
                                     <Avatar.Icon
@@ -209,16 +202,36 @@ export default function Home() {
                                     </Text>
                                 </View>
                             }
-                            renderItem={({ item }) => (
-                                <EventCard
-                                    title={item.title}
-                                    when={item.when}
-                                    where={item.where}
-                                    peopleGoing={item.peopleGoing}
-                                    coverImageUrl={item.coverImageUrl}
-                                    onPress={() => router.push(`/events/${item.id}`)}
-                                    style={{ flex: 1 }}
-                                />
+                            renderItem={({ item, index }) => (
+                                <>
+                                    {/* "Featured this week" label above the first event */}
+                                    {index === 0 && numColumns === 1 && (
+                                        <View style={styles.sectionLabel}>
+                                            <View style={[styles.sectionDot, { backgroundColor: theme.colors.secondary }]} />
+                                            <Text variant="labelSmall" style={[styles.sectionLabelText, { color: theme.colors.onSurfaceVariant }]}>
+                                                FEATURED THIS WEEK
+                                            </Text>
+                                        </View>
+                                    )}
+                                    {/* "More upcoming" label above the second event */}
+                                    {index === 1 && numColumns === 1 && (
+                                        <View style={[styles.sectionLabel, { marginTop: spacing.xs }]}>
+                                            <Text variant="labelSmall" style={[styles.sectionLabelText, { color: theme.colors.onSurfaceVariant }]}>
+                                                MORE UPCOMING
+                                            </Text>
+                                        </View>
+                                    )}
+                                    <EventCard
+                                        title={item.title}
+                                        when={item.when}
+                                        where={item.where}
+                                        peopleGoing={item.peopleGoing}
+                                        coverImageUrl={item.coverImageUrl}
+                                        featured={index === 0 && numColumns === 1}
+                                        onPress={() => router.push(`/events/${item.id}`)}
+                                        style={{ flex: 1 }}
+                                    />
+                                </>
                             )}
                             refreshControl={
                                 <RefreshControl
@@ -272,5 +285,22 @@ const styles = StyleSheet.create({
     body: {
         flex: 1,
         flexDirection: "row",
+    },
+    sectionLabel: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        paddingHorizontal: spacing.xs,
+        paddingTop: spacing.md,
+        paddingBottom: spacing.sm,
+    },
+    sectionDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+    },
+    sectionLabelText: {
+        fontWeight: "700",
+        letterSpacing: 1,
     },
 });

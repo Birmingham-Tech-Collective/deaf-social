@@ -12,7 +12,7 @@ const DATE_PRESETS: { key: DatePreset; label: string }[] = [
     { key: "today", label: "Today" },
     { key: "this_week", label: "This week" },
     { key: "next_week", label: "Next week" },
-    { key: "custom", label: "Custom" },
+    { key: "custom", label: "Pick dates" },
 ];
 
 type EventFilterModalProps = {
@@ -61,7 +61,29 @@ export function EventFilterModal({
                 contentContainerStyle={[commonStyles.modal, { backgroundColor: theme.colors.surface }]}
             >
                 <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
-                    <Text variant="titleLarge" style={styles.title}>Filters</Text>
+                    {/* Header row: title + Reset */}
+                    <View style={styles.titleRow}>
+                        <Text variant="titleLarge" style={styles.title}>Filters</Text>
+                        <Button
+                            mode="text"
+                            compact
+                            onPress={() =>
+                                onDraftChange({
+                                    searchText: "",
+                                    city: null,
+                                    datePreset: null,
+                                    customStartDate: null,
+                                    customEndDate: null,
+                                    viewPastEvents: false,
+                                    onlyMyEvents: false,
+                                    tags: [],
+                                })
+                            }
+                        >
+                            Reset
+                        </Button>
+                    </View>
+
                     {error && <Text style={[styles.error, { color: theme.colors.error }]}>{error}</Text>}
 
                     <TextInput
@@ -86,7 +108,7 @@ export function EventFilterModal({
                         ))}
                     </View>
 
-                    <Text variant="labelLarge" style={styles.sectionLabel}>Date</Text>
+                    <Text variant="labelLarge" style={styles.sectionLabel}>When</Text>
                     <View style={styles.pillRow}>
                         {DATE_PRESETS.map(({ key, label }) => (
                             <Chip
@@ -115,7 +137,7 @@ export function EventFilterModal({
                         </View>
                     )}
 
-                    <Text variant="labelLarge" style={styles.sectionLabel}>Tags</Text>
+                    <Text variant="labelLarge" style={styles.sectionLabel}>Type of meet</Text>
                     <View style={styles.pillRow}>
                         {EVENT_TAGS.map((tag) => (
                             <Chip
@@ -129,28 +151,39 @@ export function EventFilterModal({
                         ))}
                     </View>
 
-                    {!draft.datePreset && (
-                        <View style={[commonStyles.row, styles.toggle]}>
-                            <Text variant="bodyMedium">View past events</Text>
+                    {/* Toggle rows */}
+                    <View style={[styles.toggleCard, { backgroundColor: theme.colors.surfaceVariant, borderColor: theme.colors.outline }]}>
+                        {!draft.datePreset && (
+                            <View style={[styles.toggleRow, styles.toggleRowBorder, { borderColor: theme.colors.outline }]}>
+                                <Text variant="bodyMedium">View past events</Text>
+                                <Switch
+                                    value={draft.viewPastEvents}
+                                    onValueChange={(v) => onDraftChange({ ...draft, viewPastEvents: v })}
+                                />
+                            </View>
+                        )}
+                        <View style={styles.toggleRow}>
+                            <Text variant="bodyMedium">Only my events</Text>
                             <Switch
-                                value={draft.viewPastEvents}
-                                onValueChange={(v) => onDraftChange({ ...draft, viewPastEvents: v })}
+                                value={draft.onlyMyEvents}
+                                onValueChange={(v) => onDraftChange({ ...draft, onlyMyEvents: v })}
                             />
                         </View>
-                    )}
-
-                    <View style={[commonStyles.row, styles.toggle]}>
-                        <Text variant="bodyMedium">Only my events</Text>
-                        <Switch
-                            value={draft.onlyMyEvents}
-                            onValueChange={(v) => onDraftChange({ ...draft, onlyMyEvents: v })}
-                        />
                     </View>
 
-                    <View style={styles.actions}>
-                        <Button mode="text" onPress={onCancel}>Cancel</Button>
-                        <Button mode="contained" onPress={onApply}>Apply</Button>
-                    </View>
+                    {/* Full-width Apply + ghost Cancel */}
+                    <Button
+                        mode="contained"
+                        onPress={onApply}
+                        style={[styles.applyButton, { backgroundColor: theme.colors.onBackground }]}
+                        contentStyle={styles.applyButtonContent}
+                        labelStyle={{ color: theme.colors.background, fontSize: 16, fontWeight: "600" }}
+                    >
+                        Show events
+                    </Button>
+                    <Button mode="text" onPress={onCancel} style={styles.cancelButton}>
+                        Cancel
+                    </Button>
                 </ScrollView>
             </Modal>
         </Portal>
@@ -161,11 +194,18 @@ const styles = StyleSheet.create({
     scroll: {
         flexGrow: 0,
     },
+    titleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: spacing.xs,
+    },
     title: {
-        marginBottom: spacing.sm,
+        fontWeight: "700",
     },
     nameInput: {
-        marginTop: spacing.sm,
+        marginTop: spacing.xs,
+        marginBottom: spacing.xs,
     },
     error: {
         marginBottom: spacing.sm,
@@ -173,6 +213,8 @@ const styles = StyleSheet.create({
     sectionLabel: {
         marginTop: spacing.md,
         marginBottom: spacing.sm,
+        fontWeight: "700",
+        letterSpacing: 0.5,
     },
     pillRow: {
         flexDirection: "row",
@@ -186,13 +228,31 @@ const styles = StyleSheet.create({
         gap: spacing.md,
         marginTop: spacing.sm,
     },
-    toggle: {
-        marginTop: spacing.md,
-    },
-    actions: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: spacing.md,
+    toggleCard: {
         marginTop: spacing.lg,
+        borderRadius: 14,
+        borderWidth: 1,
+        overflow: "hidden",
+    },
+    toggleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingVertical: 14,
+        paddingHorizontal: spacing.md,
+    },
+    toggleRowBorder: {
+        borderBottomWidth: 1,
+    },
+    applyButton: {
+        marginTop: spacing.lg,
+        borderRadius: 14,
+    },
+    applyButtonContent: {
+        height: 52,
+    },
+    cancelButton: {
+        marginTop: spacing.sm,
+        marginBottom: spacing.xs,
     },
 });

@@ -16,6 +16,7 @@ export function EventDateTimePicker({ value, onChange, label = "Start date/time"
     const [showPicker, setShowPicker] = useState(false);
     const [textValue, setTextValue] = useState(value ? value.toISOString().slice(0, 16) : "");
 
+    const isDark = theme.dark;
     const DateTimePicker = isWeb || isAndroid
         ? null
         : require("@react-native-community/datetimepicker").default;
@@ -84,6 +85,7 @@ export function EventDateTimePicker({ value, onChange, label = "Start date/time"
                         backgroundColor: theme.colors.surface,
                         color: theme.colors.onSurface,
                         boxSizing: "border-box",
+                        colorScheme: isDark ? "dark" : "light",
                     } as any}
                 />
             </View>

@@ -1,6 +1,6 @@
 import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import { useEffect, useRef } from "react";
-import { Avatar, Drawer, Modal, Portal, Switch, Text, useTheme } from "react-native-paper";
+import { Drawer, Modal, Portal, Switch, Text, useTheme } from "react-native-paper";
 import { LinearGradient } from "expo-linear-gradient";
 
 type SideMenuProps = {

@@ -152,6 +152,14 @@ export async function bookEvent(eventId: string): Promise<void> {
     });
 }
 
+export async function bookEventAsGuest(eventId: string, guestName: string): Promise<void> {
+    await apiFetch<void>(`/events/${eventId}/bookings/guest`, {
+        method: "POST",
+        auth: "none",
+        body: { guestName },
+    });
+}
+
 export async function cancelEventBooking(
     eventId: string,
     reason?: string | null

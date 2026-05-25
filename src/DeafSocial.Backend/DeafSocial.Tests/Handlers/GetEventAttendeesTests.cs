@@ -15,6 +15,7 @@ public class GetEventAttendeesTests
     private readonly IFixture _fixture;
     private readonly Mock<IEventRepository> _eventRepository;
     private readonly Mock<IEventBookingRepository> _bookingRepository;
+    private readonly Mock<IGuestBookingRepository> _guestBookingRepository;
     private readonly GetEventAttendees.Handler _sut;
 
     public GetEventAttendeesTests()
@@ -22,6 +23,9 @@ public class GetEventAttendeesTests
         _fixture = TestFixtureFactory.CreateAutoMoq();
         _eventRepository = _fixture.Freeze<Mock<IEventRepository>>();
         _bookingRepository = _fixture.Freeze<Mock<IEventBookingRepository>>();
+        _guestBookingRepository = _fixture.Freeze<Mock<IGuestBookingRepository>>();
+        _guestBookingRepository.Setup(r => r.GetGuestBookings(It.IsAny<Guid>()))
+            .ReturnsAsync(Array.Empty<GuestBooking>());
         _sut = _fixture.Create<GetEventAttendees.Handler>();
     }
 

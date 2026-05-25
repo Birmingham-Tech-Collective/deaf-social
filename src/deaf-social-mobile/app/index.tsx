@@ -102,11 +102,7 @@ export default function Welcome() {
                     <View style={[styles.circle, { backgroundColor: c.circle }]} />
                 </View>
 
-                {/* BSL pill — floats bottom-left of hero */}
-                <View style={[styles.pillBadge, { backgroundColor: c.pillBg }]}>
-                    <View style={[styles.pillDot, { backgroundColor: c.pillDot }]} />
-                    <Text style={[styles.pillText, { color: c.pillText }]}>BSL · ASL · Captioned</Text>
-                </View>
+
             </View>
 
             {/* ── Content panel ── */}

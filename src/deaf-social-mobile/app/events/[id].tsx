@@ -4,7 +4,7 @@ import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Appbar, Avatar, Button, Modal, Portal, Snackbar, Text, TextInput, useTheme } from "react-native-paper";
 import { EventDateTimePicker } from "@/components/EventDateTimePicker";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { bookEvent, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
+import { bookEvent, bookEventAsGuest, cancelEventBooking, cloneEvent, getEvent, getEventAttendees, EventDetailResponse, Attendee } from "@/api/events";
 import { useFeatureFlag } from "@/contexts/FeatureFlagsContext";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { EventCard } from "@/components/EventCard";
@@ -44,6 +44,10 @@ export default function EventDetails() {
     const [cloneStartAt, setCloneStartAt] = useState<Date | null>(null);
     const [cloneSubmitting, setCloneSubmitting] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+    const [guestRsvpOpen, setGuestRsvpOpen] = useState(false);
+    const [guestName, setGuestName] = useState("");
+    const [guestRsvpSubmitting, setGuestRsvpSubmitting] = useState(false);
+    const [hasGuestRsvpd, setHasGuestRsvpd] = useState(false);
 
     const {
         data,
@@ -81,7 +85,8 @@ export default function EventDetails() {
         if (!event) return;
         setActionError(null);
         if (!isAuthenticated) {
-            router.replace("/");
+            setGuestName("");
+            setGuestRsvpOpen(true);
             return;
         }
 
@@ -97,6 +102,23 @@ export default function EventDetails() {
             setActionError(e?.message ?? "Failed to update RSVP");
         }
     }, [event, isAuthenticated, data?.isGoing, queryClient, id]);
+
+    const onGuestRsvp = useCallback(async () => {
+        if (!event) return;
+        const trimmed = guestName.trim();
+        if (!trimmed) return;
+        setGuestRsvpSubmitting(true);
+        try {
+            await bookEventAsGuest(event.id, trimmed);
+            setHasGuestRsvpd(true);
+            setGuestRsvpOpen(false);
+            setSnackbarMessage("You're going!");
+        } catch (e: any) {
+            setActionError(e?.message ?? "Failed to RSVP");
+        } finally {
+            setGuestRsvpSubmitting(false);
+        }
+    }, [event, guestName]);
 
     const openCloneModal = () => {
         setActionError(null);
@@ -299,8 +321,12 @@ export default function EventDetails() {
                                         </Text>
                                     </View>
                                 )}
-                                <Button mode="contained" onPress={onRsvp}>
-                                    {data?.isGoing ? "Cancel RSVP" : "I'm going"}
+                                <Button
+                                    mode="contained"
+                                    onPress={onRsvp}
+                                    disabled={hasGuestRsvpd}
+                                >
+                                    {data?.isGoing ? "Cancel RSVP" : hasGuestRsvpd ? "You're going!" : "I'm going"}
                                 </Button>
                                 {actionError && (
                                     <Text style={{ color: theme.colors.error }}>{actionError}</Text>
@@ -319,6 +345,39 @@ export default function EventDetails() {
             </ScrollView>
 
             <Portal>
+                <Modal
+                    visible={guestRsvpOpen}
+                    onDismiss={() => setGuestRsvpOpen(false)}
+                    contentContainerStyle={[commonStyles.modal, { backgroundColor: theme.colors.surface }]}
+                >
+                    <Text variant="titleLarge">What's your name?</Text>
+                    <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                        So the organiser knows who's coming.
+                    </Text>
+                    <TextInput
+                        label="Your name"
+                        mode="outlined"
+                        value={guestName}
+                        onChangeText={setGuestName}
+                        autoFocus
+                        returnKeyType="done"
+                        onSubmitEditing={onGuestRsvp}
+                    />
+                    <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: spacing.md }}>
+                        <Button mode="text" onPress={() => setGuestRsvpOpen(false)} disabled={guestRsvpSubmitting}>
+                            Cancel
+                        </Button>
+                        <Button
+                            mode="contained"
+                            onPress={onGuestRsvp}
+                            loading={guestRsvpSubmitting}
+                            disabled={guestRsvpSubmitting || !guestName.trim()}
+                        >
+                            RSVP
+                        </Button>
+                    </View>
+                </Modal>
+
                 <Modal
                     visible={cloneOpen}
                     onDismiss={() => setCloneOpen(false)}

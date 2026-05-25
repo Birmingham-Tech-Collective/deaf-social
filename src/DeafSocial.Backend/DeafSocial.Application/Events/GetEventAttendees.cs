@@ -15,7 +15,8 @@ public static class GetEventAttendees
 
     public sealed class Handler(
         IEventRepository eventRepository,
-        IEventBookingRepository bookingRepository) : IRequestHandler<Query, Result<Response>>
+        IEventBookingRepository bookingRepository,
+        IGuestBookingRepository guestBookingRepository) : IRequestHandler<Query, Result<Response>>
     {
         public async Task<Result<Response>> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -36,8 +37,11 @@ public static class GetEventAttendees
             }
 
             var attendees = await bookingRepository.GetAttendees(query.EventId);
+            var guestBookings = await guestBookingRepository.GetGuestBookings(query.EventId);
+
             var dtos = attendees
                 .Select(a => new AttendeeDto(a.Id, a.Name))
+                .Concat(guestBookings.Select(g => new AttendeeDto(g.Id, g.GuestName)))
                 .ToList();
 
             return Result.Success(new Response(dtos));

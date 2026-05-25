@@ -201,6 +201,36 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                     b.ToTable("event_images", (string)null);
                 });
 
+            modelBuilder.Entity("DeafSocial.Domain.Entities.GuestBooking", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("BookedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("booked_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("GuestName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("guest_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_guest_bookings");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_guest_bookings_event_id");
+
+                    b.ToTable("guest_bookings", (string)null);
+                });
+
             modelBuilder.Entity("DeafSocial.Domain.Entities.PendingImageUpload", b =>
                 {
                     b.Property<Guid>("Id")
@@ -408,6 +438,18 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_event_images_events_event_id");
+
+                    b.Navigation("Event");
+                });
+
+            modelBuilder.Entity("DeafSocial.Domain.Entities.GuestBooking", b =>
+                {
+                    b.HasOne("DeafSocial.Domain.Entities.Event", "Event")
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_guest_bookings_events_event_id");
 
                     b.Navigation("Event");
                 });

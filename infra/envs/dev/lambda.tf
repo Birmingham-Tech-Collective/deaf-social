@@ -138,10 +138,6 @@ resource "aws_lambda_function" "api" {
   memory_size = 1024
   publish     = true
 
-  snap_start {
-    apply_on = "PublishedVersions"
-  }
-
   environment {
     variables = {
       ASPNETCORE_ENVIRONMENT                    = "Production"
@@ -171,4 +167,27 @@ resource "aws_lambda_alias" "api_live" {
   name             = "live"
   function_name    = aws_lambda_function.api.function_name
   function_version = aws_lambda_function.api.version
+}
+
+# ----------------------------
+# Lambda warm-up ping (replaces SnapStart)
+# ----------------------------
+
+resource "aws_cloudwatch_event_rule" "lambda_warmup" {
+  name                = "${local.name_prefix}-lambda-warmup"
+  schedule_expression = "rate(5 minutes)"
+}
+
+resource "aws_cloudwatch_event_target" "lambda_warmup" {
+  rule = aws_cloudwatch_event_rule.lambda_warmup.name
+  arn  = aws_lambda_alias.api_live.arn
+}
+
+resource "aws_lambda_permission" "warmup_invoke" {
+  statement_id  = "AllowWarmupFromEventBridge"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.api.function_name
+  qualifier     = aws_lambda_alias.api_live.name
+  principal     = "events.amazonaws.com"
+  source_arn    = aws_cloudwatch_event_rule.lambda_warmup.arn
 }

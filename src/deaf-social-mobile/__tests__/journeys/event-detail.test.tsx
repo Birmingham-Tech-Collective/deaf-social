@@ -119,7 +119,7 @@ describe("Event Detail Journey", () => {
             expect(screen.queryByText("Clone event")).toBeNull();
         });
 
-        it("redirects to the login screen when a guest presses I'm going", async () => {
+        it("opens a name prompt when a guest presses I'm going", async () => {
             renderWithProviders(<EventDetails />);
 
             await waitFor(() => screen.getByText("I'm going"));
@@ -128,7 +128,8 @@ describe("Event Detail Journey", () => {
                 fireEvent.press(screen.getByText("I'm going"));
             });
 
-            expect(mockRouter.replace).toHaveBeenCalledWith("/");
+            expect(screen.getByText("What's your name?")).toBeTruthy();
+            expect(mockRouter.replace).not.toHaveBeenCalled();
         });
 
         it("shows Cancel RSVP when the authenticated user is already attending", async () => {

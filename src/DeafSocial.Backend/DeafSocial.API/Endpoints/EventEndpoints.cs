@@ -68,6 +68,12 @@ public static class EventEndpoints
         .Produces(204)
         .Produces(401)
         .Produces(404);
+
+        group.MapPost("/{eventId:guid}/bookings/guest", BookEventAsGuest)
+        .WithName("BookEventAsGuest")
+        .Produces<BookEventAsGuest.Response>(201)
+        .Produces(400)
+        .Produces(404);
     }
 
     private static async Task<Microsoft.AspNetCore.Http.IResult> CreateEvent(
@@ -135,6 +141,15 @@ public static class EventEndpoints
         return result.ToHttpResult();
     }
 
+    private static async Task<IResult> BookEventAsGuest(
+        Guid eventId,
+        [FromBody] BookEventAsGuestRequest request,
+        [FromServices] ISender sender)
+    {
+        var result = await sender.Send(new BookEventAsGuest.Command(eventId, request.GuestName));
+        return result.ToHttpResult();
+    }
+
     private static async Task<IResult> CancelEventBooking(
         Guid eventId,
         [FromBody] CancelEventBookingRequest request,
@@ -147,3 +162,4 @@ public static class EventEndpoints
 }
 
 public sealed record CancelEventBookingRequest(string? Reason);
+public sealed record BookEventAsGuestRequest(string GuestName);

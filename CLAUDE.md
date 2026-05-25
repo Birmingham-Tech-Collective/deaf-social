@@ -21,6 +21,9 @@ npm add package-name
 
 This prevents version conflicts, broken dependencies, and ensures compatibility with the rest of the dependency tree.
 
+### iOS Native Dependencies (if ever ejecting to bare workflow)
+The mobile app currently uses **Expo managed workflow** — no native `ios/` directory, no Podfile. If native map rendering is ever needed (e.g. `react-native-maps` with Google Maps provider), install the Google Maps iOS SDK via **Swift Package Manager only**. Google stopped releasing Maps/Places/Navigation SDKs on CocoaPods from version 11.0 onwards (Q2 2026). Do not add a CocoaPods dependency for any Google Maps Platform iOS SDK.
+
 ## Git Hooks
 
 A **pre-push hook** auto-formats Terraform files before pushing. It will:

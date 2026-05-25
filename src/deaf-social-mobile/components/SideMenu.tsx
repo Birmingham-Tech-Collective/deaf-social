@@ -42,6 +42,11 @@ export function SideMenu({
         }).start();
     }, [visible]);
 
+    const handleCreateEvent = () => {
+        onDismiss();
+        onCreateEvent?.();
+    };
+
     const gradientColors: [string, string] = isDark
         ? ["#4A3FB5", "#6B5DD9"]
         : ["#3B33A8", "#6B5DD9"];
@@ -70,16 +75,6 @@ export function SideMenu({
                 <Text style={styles.headerStatus}>
                     {isSignedIn ? "Signed in" : "Browsing as guest"}
                 </Text>
-                {isSignedIn && (
-                    <View style={styles.headerTags}>
-                        <View style={styles.headerTag}>
-                            <Text style={styles.headerTagText}>ASL</Text>
-                        </View>
-                        <View style={styles.headerTag}>
-                            <Text style={styles.headerTagText}>BSL</Text>
-                        </View>
-                    </View>
-                )}
             </LinearGradient>
 
             {/* Nav items */}
@@ -88,7 +83,7 @@ export function SideMenu({
                     <Drawer.Item
                         label="Create event"
                         icon="plus-circle-outline"
-                        onPress={onCreateEvent}
+                        onPress={handleCreateEvent}
                         labelStyle={[styles.itemLabel, { color: labelColor }]}
                         style={styles.item}
                     />
@@ -132,7 +127,7 @@ export function SideMenu({
                             Bring people together. Quiet, signing, anything.
                         </Text>
                         <Pressable
-                            onPress={onCreateEvent}
+                            onPress={handleCreateEvent}
                             style={[styles.promoButton, { backgroundColor: "rgba(255,255,255,0.12)" }]}
                         >
                             <Text style={[styles.promoButtonText, { color: "#FFFFFF" }]}>

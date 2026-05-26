@@ -18,6 +18,7 @@ import { useInvalidateFeatureFlags } from "@/hooks/useFeatureFlagsQuery";
 import { shareEvent } from "@/utils/eventSharing";
 import { openInMaps, copyLocationToClipboard } from "@/utils/locationActions";
 import { formatEventDate } from "@/utils/dateTime";
+import { checkGuestRsvpd, markGuestRsvpd } from "@/utils/guestRsvpStore";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -48,6 +49,11 @@ export default function EventDetails() {
     const [guestName, setGuestName] = useState("");
     const [guestRsvpSubmitting, setGuestRsvpSubmitting] = useState(false);
     const [hasGuestRsvpd, setHasGuestRsvpd] = useState(false);
+
+    useEffect(() => {
+        if (!id) return;
+        checkGuestRsvpd(String(id)).then(setHasGuestRsvpd);
+    }, [id]);
 
     const {
         data,
@@ -110,6 +116,7 @@ export default function EventDetails() {
         setGuestRsvpSubmitting(true);
         try {
             await bookEventAsGuest(event.id, trimmed);
+            await markGuestRsvpd(event.id);
             setHasGuestRsvpd(true);
             setGuestRsvpOpen(false);
             setSnackbarMessage("You're going!");

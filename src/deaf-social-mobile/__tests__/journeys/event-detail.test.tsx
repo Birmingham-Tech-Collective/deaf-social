@@ -132,6 +132,22 @@ describe("Event Detail Journey", () => {
             expect(mockRouter.replace).not.toHaveBeenCalled();
         });
 
+        it("shows You're going! on reload when the guest previously RSVPd", async () => {
+            // Regression: hasGuestRsvpd was in-memory state only — reloading the
+            // page reset it to false, letting the guest RSVP again.
+            const { getItemAsync } = jest.requireMock("expo-secure-store") as {
+                getItemAsync: jest.Mock;
+            };
+            getItemAsync.mockResolvedValueOnce("1");
+
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText("You're going!")).toBeTruthy()
+            );
+            expect(screen.queryByText("I'm going")).toBeNull();
+        });
+
         it("shows Cancel RSVP when the authenticated user is already attending", async () => {
             server.use(
                 http.get(`${BASE}/events/:id`, () =>

@@ -54,6 +54,22 @@ resource "aws_apigatewayv2_route" "events_detail" {
   authorization_type = "NONE"
 }
 
+resource "aws_apigatewayv2_route" "options_events_guest_booking" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events/{eventId}/bookings/guest"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "events_guest_booking" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "POST /events/{eventId}/bookings/guest"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
 resource "aws_apigatewayv2_route" "options_locations_autocomplete" {
   api_id    = aws_apigatewayv2_api.http_api.id
   route_key = "OPTIONS /locations/autocomplete"

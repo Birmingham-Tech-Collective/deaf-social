@@ -24,6 +24,10 @@ This prevents version conflicts, broken dependencies, and ensures compatibility 
 ### iOS Native Dependencies (if ever ejecting to bare workflow)
 The mobile app currently uses **Expo managed workflow** — no native `ios/` directory, no Podfile. If native map rendering is ever needed (e.g. `react-native-maps` with Google Maps provider), install the Google Maps iOS SDK via **Swift Package Manager only**. Google stopped releasing Maps/Places/Navigation SDKs on CocoaPods from version 11.0 onwards (Q2 2026). Do not add a CocoaPods dependency for any Google Maps Platform iOS SDK.
 
+## API Gateway Routes
+
+The catch-all `ANY /{proxy+}` route in `infra/envs/dev/apigw.tf` requires JWT auth. Any endpoint that must be publicly accessible (no token) needs an explicit route with `authorization_type = "NONE"` defined **before** the catch-all. Also add a matching `OPTIONS` route for CORS preflight. Forgetting this causes a 401 from API Gateway before the request reaches the Lambda.
+
 ## Git Hooks
 
 A **pre-push hook** auto-formats Terraform files before pushing. It will:

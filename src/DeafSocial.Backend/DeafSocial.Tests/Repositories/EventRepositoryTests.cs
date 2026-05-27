@@ -187,4 +187,130 @@ public class EventRepositoryTests(TestFixture testFixture) : RepositoryTestBase(
         result.TotalCount.ShouldBe(1);
         result.Events.Select(e => e.Id).ShouldBe(new[] { ownEvent.Id });
     }
+
+    [Fact]
+    public async Task SearchEvents_WhenFilteredByForUserId_IncludesOrganisedAndBookedEvents()
+    {
+        // ForUserId matches: OrganiserUserId == userId OR a non-cancelled booking exists.
+        // This test covers both branches in a single query to mirror real "my events" usage.
+        using var scope = testFixture.CreateScope();
+        var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var eventRepository = scope.ServiceProvider.GetRequiredService<IEventRepository>();
+        var bookingRepository = scope.ServiceProvider.GetRequiredService<IEventBookingRepository>();
+
+        var me = await userRepository.AddUser(
+            name: _fixture.Create<string>(),
+            email: $"{Guid.NewGuid():N}@example.com",
+            sub: Guid.NewGuid(),
+            displayName: _fixture.Create<string>());
+        var otherOrganiser = await userRepository.AddUser(
+            name: _fixture.Create<string>(),
+            email: $"{Guid.NewGuid():N}@example.com",
+            sub: Guid.NewGuid(),
+            displayName: _fixture.Create<string>());
+
+        // Event A: I am the organiser
+        var organisedEvent = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            me.Id,
+            title: "My Organised Event",
+            startAtUtc: DateTimeOffset.UtcNow.AddDays(3)));
+
+        // Event B: Someone else organised it, but I have an active booking
+        var bookedEvent = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            otherOrganiser.Id,
+            title: "Event I RSVPd To",
+            startAtUtc: DateTimeOffset.UtcNow.AddDays(4)));
+        await bookingRepository.AddBooking(_fixture.CreateBooking(bookedEvent.Id, me.Id, cancelled: false));
+
+        // Event C: I am not involved — should not appear
+        await eventRepository.CreateEvent(_fixture.CreateEventData(
+            otherOrganiser.Id,
+            title: "Unrelated Event",
+            startAtUtc: DateTimeOffset.UtcNow.AddDays(5)));
+
+        var result = await eventRepository.SearchEvents(new SearchEventsData(
+            null, null, null, null, null, null, null,
+            1, 10,
+            ForUserId: me.Id));
+
+        result.TotalCount.ShouldBe(2);
+        result.Events.Select(e => e.Id).ShouldContain(organisedEvent.Id);
+        result.Events.Select(e => e.Id).ShouldContain(bookedEvent.Id);
+    }
+
+    [Fact]
+    public async Task SearchEvents_WhenFilteredByForUserId_ExcludesEventWhereCancelledBookingExists()
+    {
+        // A cancelled booking does not qualify as "my event" — the user opted out.
+        using var scope = testFixture.CreateScope();
+        var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var eventRepository = scope.ServiceProvider.GetRequiredService<IEventRepository>();
+        var bookingRepository = scope.ServiceProvider.GetRequiredService<IEventBookingRepository>();
+
+        var me = await userRepository.AddUser(
+            name: _fixture.Create<string>(),
+            email: $"{Guid.NewGuid():N}@example.com",
+            sub: Guid.NewGuid(),
+            displayName: _fixture.Create<string>());
+        var organiser = await userRepository.AddUser(
+            name: _fixture.Create<string>(),
+            email: $"{Guid.NewGuid():N}@example.com",
+            sub: Guid.NewGuid(),
+            displayName: _fixture.Create<string>());
+
+        var evt = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            organiser.Id,
+            title: "Event With Cancelled Booking",
+            startAtUtc: DateTimeOffset.UtcNow.AddDays(2)));
+
+        // Booking exists but is cancelled — must not surface under ForUserId
+        await bookingRepository.AddBooking(_fixture.CreateBooking(evt.Id, me.Id, cancelled: true));
+
+        var result = await eventRepository.SearchEvents(new SearchEventsData(
+            null, null, null, null, null, null, null,
+            1, 10,
+            ForUserId: me.Id));
+
+        result.TotalCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task SearchEvents_WhenSortDescendingTrue_ReturnsMostRecentEventFirst()
+    {
+        using var scope = testFixture.CreateScope();
+        var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var eventRepository = scope.ServiceProvider.GetRequiredService<IEventRepository>();
+
+        var organiser = await userRepository.AddUser(
+            name: _fixture.Create<string>(),
+            email: $"{Guid.NewGuid():N}@example.com",
+            sub: Guid.NewGuid(),
+            displayName: _fixture.Create<string>());
+
+        // Create in reverse order to ensure the result order is driven by the DB sort, not insertion order
+        var later = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            organiser.Id,
+            title: "Later Event",
+            startAtUtc: DateTimeOffset.UtcNow.AddDays(10)));
+        var earlier = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            organiser.Id,
+            title: "Earlier Event",
+            startAtUtc: DateTimeOffset.UtcNow.AddDays(2)));
+
+        var ascending = await eventRepository.SearchEvents(new SearchEventsData(
+            null, null, null, null, null, null, null,
+            1, 10,
+            SortDescending: false));
+
+        var descending = await eventRepository.SearchEvents(new SearchEventsData(
+            null, null, null, null, null, null, null,
+            1, 10,
+            SortDescending: true));
+
+        var ascIds = ascending.Events.Select(e => e.Id).ToList();
+        ascIds.IndexOf(earlier.Id).ShouldBeLessThan(ascIds.IndexOf(later.Id));
+
+        var descIds = descending.Events.Select(e => e.Id).ToList();
+        descIds.IndexOf(later.Id).ShouldBeLessThan(descIds.IndexOf(earlier.Id));
+    }
 }

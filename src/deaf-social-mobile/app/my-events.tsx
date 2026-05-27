@@ -1,12 +1,13 @@
 import { router } from "expo-router";
 import { useEffect, useMemo } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, SectionList, StyleSheet, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, IconButton, Text, useTheme } from "react-native-paper";
-import { EventCard } from "@/components/EventCard";
+import { EventGrid } from "@/components/EventGrid";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
 import { useAuthMe } from "@/hooks/useAuthMe";
+import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { useSearchEvents } from "@/hooks/useSearchEvents";
 import { Filters } from "@/hooks/useEventFilters";
 import { EventListItem } from "@/utils/eventFormatting";
@@ -27,6 +28,7 @@ type Section = { title: string; data: EventListItem[] };
 export default function MyEvents() {
     const theme = useTheme();
     const { isMeLoaded, isAuthenticated } = useAuthMe();
+    const { numColumns } = useResponsiveLayout();
 
     useEffect(() => {
         if (isMeLoaded && !isAuthenticated) {
@@ -86,11 +88,8 @@ export default function MyEvents() {
                     </Text>
                 </View>
             ) : (
-                <SectionList
-                    sections={sections}
-                    keyExtractor={(item) => item.id}
+                <ScrollView
                     contentContainerStyle={{ paddingHorizontal: spacing.sm, paddingBottom: spacing.xl }}
-                    stickySectionHeadersEnabled={false}
                     refreshControl={
                         <RefreshControl
                             refreshing={isFetching}
@@ -99,28 +98,24 @@ export default function MyEvents() {
                             colors={[theme.colors.primary]}
                         />
                     }
-                    renderSectionHeader={({ section }) => (
-                        <View style={styles.sectionLabel}>
-                            <Text
-                                variant="labelSmall"
-                                style={[styles.sectionLabelText, { color: theme.colors.onSurfaceVariant }]}
-                            >
-                                {section.title}
-                            </Text>
+                >
+                    {sections.map((section) => (
+                        <View key={section.title}>
+                            <View style={styles.sectionLabel}>
+                                <Text
+                                    variant="labelSmall"
+                                    style={[styles.sectionLabelText, { color: theme.colors.onSurfaceVariant }]}
+                                >
+                                    {section.title}
+                                </Text>
+                            </View>
+                            <EventGrid
+                                events={section.data}
+                                numColumns={numColumns}
+                            />
                         </View>
-                    )}
-                    renderItem={({ item }) => (
-                        <EventCard
-                            title={item.title}
-                            when={item.when}
-                            where={item.where}
-                            peopleGoing={item.peopleGoing}
-                            coverImageUrl={item.coverImageUrl}
-                            featured={false}
-                            onPress={() => router.push(`/events/${item.id}`)}
-                        />
-                    )}
-                />
+                    ))}
+                </ScrollView>
             )}
         </SafeAreaView>
     );

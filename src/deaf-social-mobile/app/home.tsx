@@ -1,11 +1,11 @@
 import { router } from "expo-router";
 import { useCallback, useContext, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, IconButton, Text, useTheme } from "react-native-paper";
 import { useQueryClient } from "@tanstack/react-query";
 import { clearTokens } from "@/auth/auth";
-import { EventCard } from "@/components/EventCard";
+import { EventGrid } from "@/components/EventGrid";
 import { SideMenu } from "@/components/SideMenu";
 import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { EventFilterModal } from "@/components/EventFilterModal";
@@ -181,64 +181,23 @@ export default function Home() {
                             <Text variant="titleMedium">Loading events...</Text>
                             <Text variant="bodySmall">Hang tight for a moment.</Text>
                         </View>
+                    ) : events.length === 0 ? (
+                        <View style={commonStyles.centerContainer}>
+                            <Avatar.Icon
+                                size={80}
+                                icon="calendar-blank-outline"
+                                style={{ backgroundColor: theme.colors.surfaceVariant }}
+                                color={theme.colors.onSurfaceVariant}
+                            />
+                            <Text variant="titleMedium">No events found</Text>
+                            <Text variant="bodySmall">
+                                Try adjusting your filters or check back later.
+                            </Text>
+                        </View>
                     ) : (
-                        <FlatList
+                        <ScrollView
                             style={{ flex: 1 }}
-                            key={String(numColumns)}
-                            data={events}
-                            keyExtractor={(item) => item.id}
-                            numColumns={numColumns}
-                            columnWrapperStyle={numColumns > 1 ? { gap: spacing.md } : undefined}
-                            contentContainerStyle={
-                                events.length === 0
-                                    ? { flexGrow: 1, paddingHorizontal: spacing.sm }
-                                    : { paddingHorizontal: spacing.sm, paddingBottom: spacing.xl }
-                            }
-                            ListEmptyComponent={
-                                <View style={commonStyles.centerContainer}>
-                                    <Avatar.Icon
-                                        size={80}
-                                        icon="calendar-blank-outline"
-                                        style={{ backgroundColor: theme.colors.surfaceVariant }}
-                                        color={theme.colors.onSurfaceVariant}
-                                    />
-                                    <Text variant="titleMedium">No events found</Text>
-                                    <Text variant="bodySmall">
-                                        Try adjusting your filters or check back later.
-                                    </Text>
-                                </View>
-                            }
-                            renderItem={({ item, index }) => (
-                                <>
-                                    {/* "Featured this week" label above the first event */}
-                                    {index === 0 && numColumns === 1 && (
-                                        <View style={styles.sectionLabel}>
-                                            <View style={[styles.sectionDot, { backgroundColor: theme.colors.secondary }]} />
-                                            <Text variant="labelSmall" style={[styles.sectionLabelText, { color: theme.colors.onSurfaceVariant }]}>
-                                                FEATURED THIS WEEK
-                                            </Text>
-                                        </View>
-                                    )}
-                                    {/* "More upcoming" label above the second event */}
-                                    {index === 1 && numColumns === 1 && (
-                                        <View style={[styles.sectionLabel, { marginTop: spacing.xs }]}>
-                                            <Text variant="labelSmall" style={[styles.sectionLabelText, { color: theme.colors.onSurfaceVariant }]}>
-                                                MORE UPCOMING
-                                            </Text>
-                                        </View>
-                                    )}
-                                    <EventCard
-                                        title={item.title}
-                                        when={item.when}
-                                        where={item.where}
-                                        peopleGoing={item.peopleGoing}
-                                        coverImageUrl={item.coverImageUrl}
-                                        featured={index === 0 && numColumns === 1}
-                                        onPress={() => router.push(`/events/${item.id}`)}
-                                        style={{ flex: 1 }}
-                                    />
-                                </>
-                            )}
+                            contentContainerStyle={{ paddingHorizontal: spacing.sm, paddingBottom: spacing.xl }}
                             refreshControl={
                                 <RefreshControl
                                     refreshing={isFetchingEvents}
@@ -247,7 +206,35 @@ export default function Home() {
                                     colors={[theme.colors.primary]}
                                 />
                             }
-                        />
+                        >
+                            {/* Section labels — mobile only (single column) */}
+                            {numColumns === 1 && events.length > 0 && (
+                                <View style={styles.sectionLabel}>
+                                    <View style={[styles.sectionDot, { backgroundColor: theme.colors.secondary }]} />
+                                    <Text variant="labelSmall" style={[styles.sectionLabelText, { color: theme.colors.onSurfaceVariant }]}>
+                                        FEATURED THIS WEEK
+                                    </Text>
+                                </View>
+                            )}
+                            {numColumns === 1 && events.length > 0 && (
+                                <EventGrid
+                                    events={events.slice(0, 1)}
+                                    numColumns={1}
+                                    featuredFirst
+                                />
+                            )}
+                            {numColumns === 1 && events.length > 1 && (
+                                <View style={[styles.sectionLabel, { marginTop: spacing.xs }]}>
+                                    <Text variant="labelSmall" style={[styles.sectionLabelText, { color: theme.colors.onSurfaceVariant }]}>
+                                        MORE UPCOMING
+                                    </Text>
+                                </View>
+                            )}
+                            <EventGrid
+                                events={numColumns === 1 ? events.slice(1) : events}
+                                numColumns={numColumns}
+                            />
+                        </ScrollView>
                     )}
                 </View>
             </View>

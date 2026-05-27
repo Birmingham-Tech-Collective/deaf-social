@@ -62,6 +62,7 @@ export function useSearchEvents(filters: Filters) {
                 latitude: cityCoords?.lat ?? null,
                 longitude: cityCoords?.lng ?? null,
                 radiusKm: cityCoords?.radiusKm ?? null,
+                sortDescending: filters.viewPastEvents,
             });
 
             return (response?.events ?? []).map(mapEvent);

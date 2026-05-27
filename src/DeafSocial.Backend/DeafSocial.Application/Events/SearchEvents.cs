@@ -22,7 +22,8 @@ public static class SearchEvents
         string? SearchText,
         bool OnlyMyEvents = false,
         int Page = 1,
-        int PageSize = 20);
+        int PageSize = 20,
+        bool SortDescending = false);
 
     public sealed record Response(
         IEnumerable<EventDto> Events,
@@ -84,7 +85,8 @@ public static class SearchEvents
                 request.SearchText,
                 page,
                 pageSize,
-                request.OnlyMyEvents ? command.CurrentUser.UserId : null));
+                ForUserId: request.OnlyMyEvents ? command.CurrentUser.UserId : null,
+                SortDescending: request.SortDescending));
 
             var eventDtos = result.Events.Select(e =>
             {

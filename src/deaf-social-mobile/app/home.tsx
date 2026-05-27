@@ -71,6 +71,10 @@ export default function Home() {
         router.push("/create-event");
     }, []);
 
+    const handleMyEvents = useCallback(() => {
+        router.push("/my-events");
+    }, []);
+
     // Loading state
     if (!isMeLoaded) {
         return (
@@ -92,6 +96,7 @@ export default function Home() {
                     onDismiss={onMenuToggle}
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
+                    onMyEvents={handleMyEvents}
                     onSignOut={handleSignOut}
                 />
             </View>
@@ -132,6 +137,7 @@ export default function Home() {
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
                     onCreateEvent={isAuthenticated && isCreateEventEnabled ? handleCreateEvent : undefined}
+                    onMyEvents={isAuthenticated ? handleMyEvents : undefined}
                     onSignOut={isAuthenticated ? handleSignOut : undefined}
                     onSignIn={!isAuthenticated ? handleSignIn : undefined}
                 />

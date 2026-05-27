@@ -62,3 +62,21 @@ npm test
 - `__tests__/utils/renderWithProviders.tsx` — wraps with QueryClient, PaperProvider, ThemeContext, FeatureFlagsContext
 - Override a single handler per test with `server.use(http.get(...))` — `afterEach` resets automatically
 - Mock `@/hooks/useAuthMe` directly to control auth state; also mock `@/auth/auth` `getValidAccessToken` when the component makes `auth: "required"` API calls
+
+## Backend Testing
+
+Handler tests live in `src/DeafSocial.Backend/DeafSocial.Tests/Handlers/`. Repository tests live in `DeafSocial.Tests/Repositories/`. Run them with:
+
+```bash
+scripts/stop.sh   # stop Aspire first to release DLL locks
+cd src/DeafSocial.Backend
+dotnet test DeafSocial.Tests/DeafSocial.Tests.csproj
+```
+
+### When to add/update backend tests
+- **Handler change** (new field on request/response, new guard, new repository call): update the corresponding `*Tests.cs` in `Handlers/`. Capture the `SearchEventsData` / command passed to the repo mock and assert every new field.
+- **Repository change** (new filter, new sort, new query branch): add a fact in `Repositories/EventRepositoryTests.cs` (or the relevant file) that exercises the new branch against a real Postgres container. Cover both the positive case and the exclusion case (e.g. cancelled booking must not match).
+- **Stale assertions**: if you rename or repurpose a field, find every test that asserts the old field and fix it — a test that passes while asserting the wrong thing is worse than no test.
+
+### Shift-left rule
+Tests are part of the same change, not a follow-up. A PR that adds or modifies backend behaviour without corresponding test updates is incomplete and must not be opened.

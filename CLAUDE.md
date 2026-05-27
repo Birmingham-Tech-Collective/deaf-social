@@ -73,10 +73,21 @@ cd src/DeafSocial.Backend
 dotnet test DeafSocial.Tests/DeafSocial.Tests.csproj
 ```
 
-### When to add/update backend tests
-- **Handler change** (new field on request/response, new guard, new repository call): update the corresponding `*Tests.cs` in `Handlers/`. Capture the `SearchEventsData` / command passed to the repo mock and assert every new field.
-- **Repository change** (new filter, new sort, new query branch): add a fact in `Repositories/EventRepositoryTests.cs` (or the relevant file) that exercises the new branch against a real Postgres container. Cover both the positive case and the exclusion case (e.g. cancelled booking must not match).
-- **Stale assertions**: if you rename or repurpose a field, find every test that asserts the old field and fix it — a test that passes while asserting the wrong thing is worse than no test.
+### Three test levels and when to use each
+
+**Handler tests** (`Handlers/`) — unit tests with Moq, fast, no infrastructure.
+- New request field → capture the data object passed to the repo mock and assert the field is forwarded correctly.
+- New guard (auth, feature flag) → assert the expected `ResultStatus` when the condition is unmet.
+- Field rename / repurpose → fix every stale assertion immediately; a test that passes while asserting the wrong thing is worse than no test.
+
+**Repository tests** (`Repositories/`) — integration tests against a real Postgres container.
+- New filter or query branch → add a fact that exercises the branch. Always cover the positive case and the exclusion case (e.g. a cancelled booking must not match a `ForUserId` filter).
+- New sort → assert position of known records, inserting in reverse order to rule out insertion-order coincidence.
+
+**Component/endpoint tests** (`Endpoints/`) — full-stack tests via `DistributedApplicationTestingBuilder` with `Auth:Mode=Test`. Slower; test HTTP contracts, not every edge case.
+- New endpoint → add a happy-path fact.
+- New auth rule → add a fact asserting the correct status code for the unauthorised caller (see `Events_UpdateAsNonOrganiser_ReturnsForbidden`).
+- New request field that changes the response shape or status code → add a fact (see `Events_SearchOnlyMyEvents_ReturnsOnlyCurrentUsersEvents`).
 
 ### Shift-left rule
 Tests are part of the same change, not a follow-up. A PR that adds or modifies backend behaviour without corresponding test updates is incomplete and must not be opened.

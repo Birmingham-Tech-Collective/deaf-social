@@ -85,7 +85,7 @@ async function shareEventWeb(message: string, url: string): Promise<void> {
   if (typeof navigator !== "undefined" && navigator.share) {
     try {
       await navigator.share({
-        title: "Deaf Social Event",
+        title: `Deaf Social — ${event.title}`,
         text: message,
         url: url,
       });

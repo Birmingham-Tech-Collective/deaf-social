@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import Head from "expo-router/head";
 import { createContext, useEffect, useMemo, useState } from "react";
 import { Appearance, ColorSchemeName, View, ActivityIndicator } from "react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -47,6 +48,11 @@ function AppContent() {
     }, []);
 
     return (
+        <>
+        <Head>
+            <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+            <title>Deaf Social</title>
+        </Head>
         <ThemeContext.Provider value={{ isDark, toggleTheme: () => setIsDark((v) => !v) }}>
             <QueryClientProvider client={queryClient}>
                 <FeatureFlagsProvider>
@@ -56,6 +62,7 @@ function AppContent() {
                 </FeatureFlagsProvider>
             </QueryClientProvider>
         </ThemeContext.Provider>
+        </>
     );
 }
 

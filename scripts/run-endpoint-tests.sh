@@ -26,6 +26,9 @@ docker run --rm \
   bash -c "
     set -euo pipefail
 
+    echo '--- Installing Docker CLI ---'
+    apt-get update -qq && apt-get install -y -qq docker.io
+
     echo '--- Installing Aspire CLI ---'
     curl -fsSL https://aspire.dev/install.sh | bash
     export PATH=\"/root/.aspire/bin:\$PATH\"

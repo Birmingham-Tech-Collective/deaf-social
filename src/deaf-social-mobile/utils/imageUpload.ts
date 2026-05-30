@@ -31,36 +31,27 @@ export async function uploadImage(
 }
 
 /**
- * Upload multiple images in parallel with concurrency control.
+ * Upload multiple images sequentially. Sequential order ensures each
+ * FinalizeEventImage call sees the previous image committed, so cover
+ * status and sort order are assigned correctly without conflicts.
  */
 export async function uploadImagesParallel(
   eventId: string,
   assets: ImagePicker.ImagePickerAsset[]
 ): Promise<{ succeeded: number; failed: number }> {
-  // Sequential uploads (CONCURRENCY = 1) are required to avoid a race condition
-  // where two simultaneous FinalizeEventImage calls both read existingCount = 0,
-  // both set isCover = true, and the second INSERT fails the unique partial index
-  // ix_event_images_one_cover_per_event.
-  const CONCURRENCY = 1;
   let succeeded = 0;
   let failed = 0;
-  const queue = [...assets];
 
-  async function runWorker() {
-    while (queue.length > 0) {
-      const asset = queue.shift()!;
-      try {
-        await uploadImage(eventId, asset);
-        succeeded++;
-      } catch (err) {
-        console.warn("Image upload failed:", err);
-        failed++;
-      }
+  for (const asset of assets) {
+    try {
+      await uploadImage(eventId, asset);
+      succeeded++;
+    } catch (err) {
+      console.warn("Image upload failed:", err);
+      failed++;
     }
   }
 
-  const workers = Array.from({ length: Math.min(CONCURRENCY, assets.length) }, runWorker);
-  await Promise.all(workers);
   return { succeeded, failed };
 }
 

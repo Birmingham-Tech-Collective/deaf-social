@@ -71,11 +71,14 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
         Guid eventId, string objectKey, string url,
         string fileName, string contentType, long sizeBytes)
     {
-        // Retry loop guards against the race condition where two concurrent finalize
-        // requests both read existingCount = 0, both attempt isCover = true, and the
-        // second INSERT violates ix_event_images_one_cover_per_event. On conflict the
-        // EF change tracker must be cleared before re-reading the count and retrying.
-        while (true)
+        // isCover and sortOrder are derived from the live count so they must be
+        // recomputed inside each attempt — moving them to the caller would require
+        // the caller to own the retry loop instead.
+        // Guard against unbounded retries: 3 attempts is far more than needed in
+        // practice (max 3 images per event, Lambda handles one request at a time).
+        const int MaxRetries = 3;
+
+        for (var attempt = 0; attempt < MaxRetries; attempt++)
         {
             var existingCount = await dbContext.EventImages.CountAsync(i => i.EventId == eventId);
 
@@ -108,5 +111,8 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
                 dbContext.ChangeTracker.Clear();
             }
         }
+
+        throw new InvalidOperationException(
+            $"Failed to assign an image slot for event {eventId} after {MaxRetries} attempts.");
     }
 }

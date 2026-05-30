@@ -9,9 +9,9 @@ public interface IEventImageRepository
     Task<PendingImageUpload?> GetPendingUpload(Guid intentId);
     Task<bool> IsAlreadyFinalized(string objectKey);
     /// <summary>
-    /// Atomically claims the next available slot (cover status and sort order) and
-    /// persists the image, retrying if a concurrent request wins the race for the
-    /// cover slot (unique partial index ix_event_images_one_cover_per_event).
+    /// Persists the image with correct cover status and sort order. A database-level
+    /// advisory lock ensures concurrent finalize requests for the same event are
+    /// serialized, so isCover and sortOrder are always computed against a stable count.
     /// </summary>
     Task<EventImage> CreateImageAtomic(Guid eventId, string objectKey, string url, string fileName, string contentType, long sizeBytes);
 }

@@ -1,7 +1,6 @@
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace DeafSocial.Infrastructure.Postgres.Repositories;
 
@@ -48,48 +47,35 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
         Guid eventId, string objectKey, string url,
         string fileName, string contentType, long sizeBytes)
     {
-        // isCover and sortOrder are derived from the live count so they must be
-        // recomputed inside each attempt — moving them to the caller would require
-        // the caller to own the retry loop instead.
-        // Guard against unbounded retries: 3 attempts is far more than needed in
-        // practice (max 3 images per event, Lambda handles one request at a time).
-        const int MaxRetries = 3;
+        // A transaction-scoped advisory lock serializes all concurrent finalize
+        // requests for the same event. The lock is released automatically when the
+        // transaction commits or rolls back, so isCover and sortOrder are always
+        // computed against a stable, committed count.
+        await using var tx = await dbContext.Database.BeginTransactionAsync();
 
-        for (var attempt = 0; attempt < MaxRetries; attempt++)
+        var lockKey = BitConverter.ToInt64(eventId.ToByteArray(), 0);
+        await dbContext.Database.ExecuteSqlRawAsync(
+            "SELECT pg_advisory_xact_lock({0})", lockKey);
+
+        var existingCount = await dbContext.EventImages.CountAsync(i => i.EventId == eventId);
+
+        var image = new EventImage
         {
-            var existingCount = await dbContext.EventImages.CountAsync(i => i.EventId == eventId);
+            Id = Guid.NewGuid(),
+            EventId = eventId,
+            ObjectKey = objectKey,
+            Url = url,
+            FileName = fileName,
+            ContentType = contentType,
+            SizeBytes = sizeBytes,
+            IsCover = existingCount == 0,
+            SortOrder = existingCount,
+            CreatedUtc = DateTimeOffset.UtcNow
+        };
 
-            var image = new EventImage
-            {
-                Id = Guid.NewGuid(),
-                EventId = eventId,
-                ObjectKey = objectKey,
-                Url = url,
-                FileName = fileName,
-                ContentType = contentType,
-                SizeBytes = sizeBytes,
-                IsCover = existingCount == 0,
-                SortOrder = existingCount,
-                CreatedUtc = DateTimeOffset.UtcNow
-            };
-
-            dbContext.EventImages.Add(image);
-
-            try
-            {
-                await dbContext.SaveChangesAsync();
-                return image;
-            }
-            catch (DbUpdateException ex)
-                when (ex.InnerException is PostgresException pgEx
-                      && pgEx.SqlState == "23505"
-                      && pgEx.ConstraintName == "ix_event_images_one_cover_per_event")
-            {
-                dbContext.ChangeTracker.Clear();
-            }
-        }
-
-        throw new InvalidOperationException(
-            $"Failed to assign an image slot for event {eventId} after {MaxRetries} attempts.");
+        dbContext.EventImages.Add(image);
+        await dbContext.SaveChangesAsync();
+        await tx.CommitAsync();
+        return image;
     }
 }

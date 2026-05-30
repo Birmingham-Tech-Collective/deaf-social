@@ -43,10 +43,13 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
         return await dbContext.EventImages.AnyAsync(i => i.ObjectKey == objectKey);
     }
 
-    public async Task<EventImage> CreateImage(
+    public async Task<EventImage> CreateImageAtomic(
         Guid eventId, string objectKey, string url,
-        string fileName, string contentType, long sizeBytes, bool isCover, int sortOrder)
+        string fileName, string contentType, long sizeBytes)
     {
+        var existingCount = await dbContext.EventImages.CountAsync(i => i.EventId == eventId);
+        var isCover = existingCount == 0;
+
         var image = new EventImage
         {
             Id = Guid.NewGuid(),
@@ -57,12 +60,40 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
             ContentType = contentType,
             SizeBytes = sizeBytes,
             IsCover = isCover,
-            SortOrder = sortOrder,
+            SortOrder = existingCount,
             CreatedUtc = DateTimeOffset.UtcNow
         };
 
-        await dbContext.EventImages.AddAsync(image);
-        await dbContext.SaveChangesAsync();
-        return image;
+        dbContext.EventImages.Add(image);
+
+        try
+        {
+            await dbContext.SaveChangesAsync();
+            return image;
+        }
+        catch (DbUpdateException) when (isCover)
+        {
+            // A concurrent finalize request claimed the cover slot first.
+            // Persist this image as a non-cover instead.
+            dbContext.ChangeTracker.Clear();
+
+            var nonCover = new EventImage
+            {
+                Id = Guid.NewGuid(),
+                EventId = eventId,
+                ObjectKey = objectKey,
+                Url = url,
+                FileName = fileName,
+                ContentType = contentType,
+                SizeBytes = sizeBytes,
+                IsCover = false,
+                SortOrder = existingCount,
+                CreatedUtc = DateTimeOffset.UtcNow
+            };
+
+            dbContext.EventImages.Add(nonCover);
+            await dbContext.SaveChangesAsync();
+            return nonCover;
+        }
     }
 }

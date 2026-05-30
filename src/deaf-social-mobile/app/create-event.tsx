@@ -12,7 +12,7 @@ import { RestrictedAccessView } from "@/components/RestrictedAccessView";
 import { LocationSearchModal } from "@/components/LocationSearchModal";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { toDurationString, getTimezone } from "@/utils/dateTime";
-import { uploadImagesParallel, pickImages } from "@/utils/imageUpload";
+import { uploadImages, pickImages } from "@/utils/imageUpload";
 import { validateEventForm } from "@/utils/validation";
 import { detectVideoPlatform, platformLabel } from "@/utils/videoEmbed";
 import { commonStyles } from "@/styles/common";
@@ -153,7 +153,7 @@ export default function CreateEvent() {
             setSubmitting(true);
             const eventId = await createEvent(request);
             if (selectedImages.length > 0) {
-                const { failed } = await uploadImagesParallel(eventId, selectedImages);
+                const { failed } = await uploadImages(eventId, selectedImages);
                 if (failed > 0) setImageUploadWarning(`${failed} image${failed > 1 ? "s" : ""} failed to upload. The event was created.`);
             }
             await queryClient.invalidateQueries({ queryKey: ["events"] });

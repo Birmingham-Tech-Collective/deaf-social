@@ -1,26 +1,31 @@
 using ConfigCat.Client;
 using DeafSocial.Domain.Abstractions.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace DeafSocial.Infrastructure.FeatureFlags;
 
 /// <summary>
 /// ConfigCat-based feature flag service for remote flag management.
 /// Provides user-specific targeting and real-time flag updates with MemoryCache layer.
+/// Falls back to LocalFallbackFlags (from config) when ConfigCat has no value for a flag.
 /// </summary>
 public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
 {
     private readonly IConfigCatClient _configCatClient;
     private readonly ICacheService _cacheService;
+    private readonly IOptions<FeatureFlagOptions> _options;
     private readonly ILogger<ConfigCatFeatureFlagService> _logger;
 
     public ConfigCatFeatureFlagService(
         IConfigCatClient configCatClient,
         ICacheService cacheService,
+        IOptions<FeatureFlagOptions> options,
         ILogger<ConfigCatFeatureFlagService> logger)
     {
         _configCatClient = configCatClient ?? throw new ArgumentNullException(nameof(configCatClient));
         _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+        _options = options ?? throw new ArgumentNullException(nameof(options));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -30,13 +35,14 @@ public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
 
         try
         {
+            var fallback = _options.Value.LocalFallbackFlags.GetValueOrDefault(featureName, false);
             var cacheKey = $"feature:{featureName}:{userId}";
             return await _cacheService.GetOrCreateAsync(
                 cacheKey,
                 async (ct) =>
                 {
                     var user = new User(userId.ToString());
-                    return await _configCatClient.GetValueAsync(featureName, false, user, ct);
+                    return await _configCatClient.GetValueAsync(featureName, fallback, user, ct);
                 });
         }
         catch (Exception ex)
@@ -44,7 +50,7 @@ public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
             _logger.LogError(ex,
                 "Error retrieving feature flag '{FeatureName}' for user {UserId} from ConfigCat. Defaulting to false.",
                 featureName, userId);
-            return false;
+            return _options.Value.LocalFallbackFlags.GetValueOrDefault(featureName, false);
         }
     }
 

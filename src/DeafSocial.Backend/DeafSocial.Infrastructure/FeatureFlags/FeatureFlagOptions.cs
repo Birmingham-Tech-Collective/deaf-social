@@ -17,7 +17,8 @@ public sealed class FeatureFlagOptions
     public Dictionary<string, bool> LocalFallbackFlags { get; set; } = new()
     {
         { "ApplicationAccess", true },
-        { "CreateEvent", true }
+        { "CreateEvent", true },
+        { "CanSendUpdates", true }
     };
 
     /// <summary>

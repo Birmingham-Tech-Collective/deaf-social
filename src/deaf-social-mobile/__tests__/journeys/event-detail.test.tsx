@@ -481,6 +481,22 @@ describe("Event Detail Journey", () => {
             );
         });
 
+        it("hides Post update when CanSendUpdates flag is off", async () => {
+            renderWithProviders(<EventDetails />, {
+                flags: { ApplicationAccess: true, CreateEvent: true, CanSendUpdates: false },
+            });
+
+            await waitFor(() => screen.getByLabelText("More options"));
+
+            act(() => {
+                fireEvent.press(screen.getByLabelText("More options"));
+            });
+
+            // Clone event still appears; Post update does not
+            await waitFor(() => expect(screen.getByText("Clone event")).toBeTruthy());
+            expect(screen.queryByText("Post update")).toBeNull();
+        });
+
         it("does not show the More options button for non-organiser users", async () => {
             server.use(
                 http.get(`${BASE}/events/:id`, () =>

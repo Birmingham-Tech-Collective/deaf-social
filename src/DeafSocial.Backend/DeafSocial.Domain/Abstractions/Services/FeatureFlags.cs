@@ -16,4 +16,10 @@ public static class FeatureFlags
     /// When disabled, event creation returns 403 Forbidden.
     /// </summary>
     public const string CreateEvent = "CreateEvent";
+
+    /// <summary>
+    /// Controls the ability for event organisers to post updates to attendees.
+    /// When disabled, posting an update returns 403 Forbidden.
+    /// </summary>
+    public const string CanSendUpdates = "CanSendUpdates";
 }

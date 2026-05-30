@@ -6,7 +6,7 @@ export const BASE = "http://localhost:8080";
 export const handlers = [
     // Feature flags — all enabled by default
     http.get(`${BASE}/me/feature-flags`, () =>
-        HttpResponse.json({ ApplicationAccess: true, CreateEvent: true })
+        HttpResponse.json({ ApplicationAccess: true, CreateEvent: true, CanSendUpdates: true })
     ),
 
     // Current user

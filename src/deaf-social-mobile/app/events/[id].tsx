@@ -38,6 +38,7 @@ export default function EventDetails() {
     }, [isMeLoaded, isAuthenticated, invalidateFeatureFlags, queryClient]);
 
     const isApplicationAccessEnabled = useFeatureFlag(FeatureFlags.ApplicationAccess);
+    const isCanSendUpdatesEnabled = useFeatureFlag(FeatureFlags.CanSendUpdates);
     const isWeb = Platform.OS === "web";
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
@@ -242,11 +243,13 @@ export default function EventDetails() {
                             onPress={() => { setOrganiserMenuOpen(false); router.push(`/edit-event/${event.id}`); }}
                             title="Edit event"
                         />
-                        <Menu.Item
-                            leadingIcon="bell-ring-outline"
-                            onPress={() => { setOrganiserMenuOpen(false); setUpdateModalOpen(true); }}
-                            title="Post update"
-                        />
+                        {isCanSendUpdatesEnabled && (
+                            <Menu.Item
+                                leadingIcon="bell-ring-outline"
+                                onPress={() => { setOrganiserMenuOpen(false); setUpdateModalOpen(true); }}
+                                title="Post update"
+                            />
+                        )}
                         <Menu.Item
                             leadingIcon="content-copy"
                             onPress={() => { setOrganiserMenuOpen(false); openCloneModal(); }}
@@ -417,7 +420,7 @@ export default function EventDetails() {
                 </Modal>
 
                 <Modal
-                    visible={updateModalOpen}
+                    visible={updateModalOpen && isCanSendUpdatesEnabled}
                     onDismiss={() => setUpdateModalOpen(false)}
                     contentContainerStyle={[commonStyles.modal, { backgroundColor: theme.colors.surface }]}
                 >

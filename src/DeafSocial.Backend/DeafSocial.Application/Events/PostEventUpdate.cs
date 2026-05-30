@@ -2,6 +2,7 @@ using System.Net;
 using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+using DeafSocial.Domain.Abstractions.Services;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using MediatR;
@@ -19,6 +20,7 @@ public static class PostEventUpdate
         IEventBookingRepository bookingRepository,
         IEmailService emailService,
         IUnsubscribeTokenService unsubscribeTokenService,
+        IFeatureFlagService featureFlagService,
         ILogger<Handler> logger)
         : IRequestHandler<Command, Result<Guid>>
     {
@@ -27,6 +29,12 @@ public static class PostEventUpdate
             if (!command.CurrentUser.IsAuthenticated)
             {
                 return Result.Unauthorized();
+            }
+
+            var isEnabled = await featureFlagService.IsEnabledAsync(FeatureFlags.CanSendUpdates, command.CurrentUser.UserId);
+            if (!isEnabled)
+            {
+                return Result.Forbidden();
             }
 
             var evt = await eventRepository.GetById(command.EventId);

@@ -5,6 +5,7 @@
 export const FeatureFlags = {
     ApplicationAccess: "ApplicationAccess",
     CreateEvent: "CreateEvent",
+    CanSendUpdates: "CanSendUpdates",
 } as const;
 
 export type FeatureFlagName = (typeof FeatureFlags)[keyof typeof FeatureFlags];

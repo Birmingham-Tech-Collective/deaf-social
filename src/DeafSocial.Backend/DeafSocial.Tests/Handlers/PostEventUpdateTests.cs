@@ -3,6 +3,7 @@ using AutoFixture;
 using DeafSocial.Application.Events;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
+using DeafSocial.Domain.Abstractions.Services;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using DeafSocial.Tests.Support;
@@ -19,6 +20,7 @@ public class PostEventUpdateTests
     private readonly Mock<IEventBookingRepository> _bookingRepository;
     private readonly Mock<IEmailService> _emailService;
     private readonly Mock<IUnsubscribeTokenService> _unsubscribeTokenService;
+    private readonly Mock<IFeatureFlagService> _featureFlagService;
     private readonly PostEventUpdate.Handler _sut;
 
     public PostEventUpdateTests()
@@ -29,8 +31,13 @@ public class PostEventUpdateTests
         _bookingRepository = _fixture.Freeze<Mock<IEventBookingRepository>>();
         _emailService = _fixture.Freeze<Mock<IEmailService>>();
         _unsubscribeTokenService = _fixture.Freeze<Mock<IUnsubscribeTokenService>>();
+        _featureFlagService = _fixture.Freeze<Mock<IFeatureFlagService>>();
         _unsubscribeTokenService.Setup(s => s.GenerateUnsubscribeUrl(It.IsAny<Guid>()))
             .Returns("https://example.com/unsubscribe?userId=test&token=abc");
+        // CanSendUpdates enabled by default; individual tests can override
+        _featureFlagService
+            .Setup(f => f.IsEnabledAsync(FeatureFlags.CanSendUpdates, It.IsAny<Guid>()))
+            .ReturnsAsync(true);
         _sut = _fixture.Create<PostEventUpdate.Handler>();
     }
 
@@ -44,6 +51,22 @@ public class PostEventUpdateTests
             CancellationToken.None);
 
         result.Status.ShouldBe(ResultStatus.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Handle_WhenCanSendUpdatesFlagDisabled_ReturnsForbidden()
+    {
+        _featureFlagService
+            .Setup(f => f.IsEnabledAsync(FeatureFlags.CanSendUpdates, It.IsAny<Guid>()))
+            .ReturnsAsync(false);
+        var currentUser = AuthenticatedUser();
+
+        var result = await _sut.Handle(
+            new PostEventUpdate.Command(Guid.NewGuid(), "Test message", currentUser),
+            CancellationToken.None);
+
+        result.Status.ShouldBe(ResultStatus.Forbidden);
+        _updateRepository.Verify(r => r.Add(It.IsAny<EventUpdate>()), Times.Never);
     }
 
     [Fact]

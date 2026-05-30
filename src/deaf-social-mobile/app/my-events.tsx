@@ -1,9 +1,13 @@
 import { router } from "expo-router";
-import { useEffect, useMemo } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Avatar, IconButton, Text, useTheme } from "react-native-paper";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearTokens } from "@/auth/auth";
 import { EventGrid } from "@/components/EventGrid";
+import { SideMenu } from "@/components/SideMenu";
+import { ThemeContext } from "@/app/_layout";
 import { commonStyles } from "@/styles/common";
 import { spacing } from "@/styles/spacing";
 import { useAuthMe } from "@/hooks/useAuthMe";
@@ -26,9 +30,19 @@ const MY_EVENTS_FILTERS: Filters = {
 type Section = { title: string; data: EventListItem[] };
 
 export default function MyEvents() {
+    const { isDark, toggleTheme } = useContext(ThemeContext);
     const theme = useTheme();
-    const { isMeLoaded, isAuthenticated } = useAuthMe();
-    const { numColumns } = useResponsiveLayout();
+    const { isMeLoaded, isAuthenticated, displayName } = useAuthMe();
+    const { isWide, numColumns } = useResponsiveLayout();
+    const queryClient = useQueryClient();
+
+    const [menuOpen, setMenuOpen] = useState(false);
+    const onMenuToggle = useCallback(() => setMenuOpen((v) => !v), []);
+
+    const handleSignOut = useCallback(async () => {
+        await clearTokens(queryClient);
+        router.replace("/");
+    }, [queryClient]);
 
     useEffect(() => {
         if (isMeLoaded && !isAuthenticated) {
@@ -63,8 +77,23 @@ export default function MyEvents() {
 
     return (
         <SafeAreaView style={[commonStyles.safe, { backgroundColor: theme.colors.background }]}>
+            <View style={styles.body}>
+                <SideMenu
+                    inline={isWide}
+                    visible={menuOpen}
+                    userName={displayName}
+                    onDismiss={onMenuToggle}
+                    isDark={isDark}
+                    onToggleTheme={toggleTheme}
+                    onEvents={() => router.push("/home")}
+                    onMyEvents={() => {}}
+                    onCreateEvent={() => router.push("/create-event")}
+                    onSignOut={isAuthenticated ? handleSignOut : undefined}
+                    onSignIn={!isAuthenticated ? () => router.replace("/") : undefined}
+                />
+                <View style={styles.content}>
             <View style={styles.header}>
-                <IconButton icon="arrow-left" onPress={() => router.back()} style={styles.backBtn} />
+                <IconButton icon="menu" onPress={onMenuToggle} style={styles.menuBtn} />
                 <Text variant="headlineSmall" style={[styles.title, { color: theme.colors.onBackground }]}>
                     My Events
                 </Text>
@@ -117,18 +146,27 @@ export default function MyEvents() {
                     ))}
                 </ScrollView>
             )}
+                </View>
+            </View>
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
+    body: {
+        flex: 1,
+        flexDirection: "row",
+    },
+    content: {
+        flex: 1,
+    },
     header: {
         flexDirection: "row",
         alignItems: "center",
         paddingRight: spacing.sm,
         paddingTop: spacing.sm,
     },
-    backBtn: {
+    menuBtn: {
         margin: 0,
     },
     title: {

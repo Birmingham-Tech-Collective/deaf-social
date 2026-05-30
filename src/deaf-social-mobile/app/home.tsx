@@ -96,7 +96,9 @@ export default function Home() {
                     onDismiss={onMenuToggle}
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
+                    onEvents={() => {}}
                     onMyEvents={handleMyEvents}
+                    onCreateEvent={handleCreateEvent}
                     onSignOut={handleSignOut}
                 />
             </View>
@@ -136,8 +138,9 @@ export default function Home() {
                     onDismiss={onMenuToggle}
                     isDark={isDark}
                     onToggleTheme={toggleTheme}
-                    onCreateEvent={isAuthenticated && isCreateEventEnabled ? handleCreateEvent : undefined}
-                    onMyEvents={isAuthenticated ? handleMyEvents : undefined}
+                    onEvents={() => {}}
+                    onMyEvents={handleMyEvents}
+                    onCreateEvent={handleCreateEvent}
                     onSignOut={isAuthenticated ? handleSignOut : undefined}
                     onSignIn={!isAuthenticated ? handleSignIn : undefined}
                 />

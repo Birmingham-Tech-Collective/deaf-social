@@ -7,10 +7,11 @@ type SideMenuProps = {
     visible: boolean;
     userName: string;
     onDismiss: () => void;
+    onEvents: () => void;
+    onMyEvents: () => void;
+    onCreateEvent: () => void;
     onSignOut?: () => void;
     onSignIn?: () => void;
-    onCreateEvent?: () => void;
-    onMyEvents?: () => void;
     isDark: boolean;
     onToggleTheme: () => void;
     /** When true, renders as an inline panel in the layout flow instead of a portal overlay. */
@@ -21,10 +22,11 @@ export function SideMenu({
     visible,
     userName,
     onDismiss,
+    onEvents,
+    onMyEvents,
+    onCreateEvent,
     onSignOut,
     onSignIn,
-    onCreateEvent,
-    onMyEvents,
     isDark,
     onToggleTheme,
     inline,
@@ -46,7 +48,7 @@ export function SideMenu({
 
     const handleCreateEvent = () => {
         onDismiss();
-        onCreateEvent?.();
+        onCreateEvent();
     };
 
     const gradientColors: [string, string] = isDark
@@ -81,16 +83,14 @@ export function SideMenu({
 
             {/* Nav items */}
             <Drawer.Section style={styles.navSection}>
-                {onCreateEvent && (
-                    <Drawer.Item
-                        label="Create event"
-                        icon="plus-circle-outline"
-                        onPress={handleCreateEvent}
-                        labelStyle={[styles.itemLabel, { color: labelColor }]}
-                        style={styles.item}
-                    />
-                )}
-                {onMyEvents && (
+                <Drawer.Item
+                    label="Events"
+                    icon="calendar-search-outline"
+                    onPress={() => { onDismiss(); onEvents(); }}
+                    labelStyle={[styles.itemLabel, { color: labelColor }]}
+                    style={styles.item}
+                />
+                {isSignedIn && (
                     <Drawer.Item
                         label="My events"
                         icon="calendar-account-outline"
@@ -99,13 +99,6 @@ export function SideMenu({
                         style={styles.item}
                     />
                 )}
-                <Drawer.Item
-                    label="Settings"
-                    icon="cog-outline"
-                    onPress={() => {}}
-                    labelStyle={[styles.itemLabel, { color: labelColor }]}
-                    style={styles.item}
-                />
                 {onSignOut && (
                     <Drawer.Item
                         label="Sign out"
@@ -126,28 +119,26 @@ export function SideMenu({
                 )}
             </Drawer.Section>
 
-            {/* "Host a meet-up" promo card — only for signed-in users */}
-            {isSignedIn && onCreateEvent && (
-                <View style={[styles.promoCard, { backgroundColor: "#1A1B2E" }]}>
-                    <View style={[styles.promoAccentCircle, { backgroundColor: theme.colors.secondary }]} />
-                    <View style={styles.promoContent}>
-                        <Text style={[styles.promoTitle, { color: "#F4EFE3" }]}>
-                            Host a meet-up
+            {/* "Host a meet-up" promo card — always visible */}
+            <View style={[styles.promoCard, { backgroundColor: "#1A1B2E" }]}>
+                <View style={[styles.promoAccentCircle, { backgroundColor: theme.colors.secondary }]} />
+                <View style={styles.promoContent}>
+                    <Text style={[styles.promoTitle, { color: "#F4EFE3" }]}>
+                        Host a meet-up
+                    </Text>
+                    <Text style={[styles.promoSub, { color: "rgba(255,255,255,0.65)" }]}>
+                        Bring people together. Quiet, signing, anything.
+                    </Text>
+                    <Pressable
+                        onPress={handleCreateEvent}
+                        style={[styles.promoButton, { backgroundColor: "rgba(255,255,255,0.12)" }]}
+                    >
+                        <Text style={[styles.promoButtonText, { color: "#FFFFFF" }]}>
+                            Create event →
                         </Text>
-                        <Text style={[styles.promoSub, { color: "rgba(255,255,255,0.65)" }]}>
-                            Bring people together. Quiet, signing, anything.
-                        </Text>
-                        <Pressable
-                            onPress={handleCreateEvent}
-                            style={[styles.promoButton, { backgroundColor: "rgba(255,255,255,0.12)" }]}
-                        >
-                            <Text style={[styles.promoButtonText, { color: "#FFFFFF" }]}>
-                                Create event →
-                            </Text>
-                        </Pressable>
-                    </View>
+                    </Pressable>
                 </View>
-            )}
+            </View>
 
             {/* Footer: dark mode toggle + close */}
             <View style={[styles.footer, { borderTopColor: theme.colors.outline }]}>

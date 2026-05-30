@@ -78,6 +78,7 @@ function RootStack() {
             <Stack.Screen name="create-event" options={{ headerShown: false }} />
             <Stack.Screen name="events/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="edit-event/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="my-events" options={{ headerShown: false }} />
         </Stack>
     );
 }

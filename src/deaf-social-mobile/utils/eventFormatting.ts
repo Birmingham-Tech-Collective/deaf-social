@@ -11,6 +11,7 @@ export type EventListItem = {
   where: string;
   peopleGoing: number;
   coverImageUrl?: string | null;
+  startAtUtc: string;
 };
 
 /**
@@ -24,6 +25,7 @@ export function mapEvent(evt: EventDto): EventListItem {
     where: evt.location?.locationName ?? "TBA",
     peopleGoing: evt.guestCount,
     coverImageUrl: evt.coverImageUrl ?? null,
+    startAtUtc: evt.startAtUtc,
   };
 }
 

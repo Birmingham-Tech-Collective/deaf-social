@@ -77,6 +77,13 @@ var authMode = builder.Configuration["Auth:Mode"];
 if (!string.IsNullOrWhiteSpace(authMode))
 {
     api = api.WithEnvironment("Auth__Mode", authMode);
+
+    if (authMode == "Test")
+    {
+        // Prevent the API from loading AWS module and eagerly resolving SecretsManagerClient,
+        // which crashes startup when there are no AWS credentials (e.g. CI endpoint tests).
+        api = api.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development");
+    }
 }
 
 builder.Build().Run();

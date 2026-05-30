@@ -30,7 +30,9 @@ public sealed record SearchEventsData(
     string? SearchText,
     int Page,
     int PageSize,
-    Guid? OrganiserUserId = null);
+    Guid? OrganiserUserId = null,
+    Guid? ForUserId = null,
+    bool SortDescending = false);
 
 public sealed record CloneEventData(
     Guid SourceEventId,

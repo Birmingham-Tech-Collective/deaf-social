@@ -142,7 +142,14 @@ await snap("side-menu-authed");
 await page.goto("http://localhost:8081/home", { waitUntil: "networkidle" });
 await page.waitForTimeout(400);
 
-// ── 8. Event detail (non-organiser, authenticated) — shows organiser name ────
+// ── 8. My Events page ────────────────────────────────────────────────────────
+console.log("\n── My Events page ──────────────────────────────────────");
+await page.goto("http://localhost:8081/my-events", { waitUntil: "networkidle" });
+await page.getByText(/loading/i).waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});
+await page.waitForTimeout(800);
+await snap("my-events");
+
+// ── 9. Event detail (non-organiser, authenticated) ──────────────────────────
 console.log("\n── Event detail (authenticated, not organiser) ─────────");
 await page.goto(`http://localhost:8081/events/${SEEDED_EVENT_ID}`, { waitUntil: "networkidle" });
 await page.getByText(/loading event/i).waitFor({ state: "hidden", timeout: 15000 }).catch(() => {});

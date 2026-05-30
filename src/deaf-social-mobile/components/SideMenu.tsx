@@ -10,6 +10,7 @@ type SideMenuProps = {
     onSignOut?: () => void;
     onSignIn?: () => void;
     onCreateEvent?: () => void;
+    onMyEvents?: () => void;
     isDark: boolean;
     onToggleTheme: () => void;
     /** When true, renders as an inline panel in the layout flow instead of a portal overlay. */
@@ -23,6 +24,7 @@ export function SideMenu({
     onSignOut,
     onSignIn,
     onCreateEvent,
+    onMyEvents,
     isDark,
     onToggleTheme,
     inline,
@@ -84,6 +86,15 @@ export function SideMenu({
                         label="Create event"
                         icon="plus-circle-outline"
                         onPress={handleCreateEvent}
+                        labelStyle={[styles.itemLabel, { color: labelColor }]}
+                        style={styles.item}
+                    />
+                )}
+                {onMyEvents && (
+                    <Drawer.Item
+                        label="My events"
+                        icon="calendar-account-outline"
+                        onPress={() => { onDismiss(); onMyEvents(); }}
                         labelStyle={[styles.itemLabel, { color: labelColor }]}
                         style={styles.item}
                     />

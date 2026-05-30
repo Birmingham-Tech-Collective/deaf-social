@@ -155,6 +155,14 @@ internal class EventRepository : IEventRepository
             query = query.Where(e => e.OrganiserUserId == data.OrganiserUserId.Value);
         }
 
+        if (data.ForUserId.HasValue)
+        {
+            var userId = data.ForUserId.Value;
+            query = query.Where(e =>
+                e.OrganiserUserId == userId ||
+                e.Bookings.Any(b => b.UserId == userId && !b.Cancelled));
+        }
+
         // Tags filtering (PostgreSQL array contains)
         if (data.Tags != null && data.Tags.Length > 0)
         {
@@ -174,7 +182,9 @@ internal class EventRepository : IEventRepository
         var totalCount = await query.CountAsync();
 
         // Order by start time
-        query = query.OrderBy(e => e.StartAtUtc);
+        query = data.SortDescending
+            ? query.OrderByDescending(e => e.StartAtUtc)
+            : query.OrderBy(e => e.StartAtUtc);
 
         // Apply pagination
         var skip = (data.Page - 1) * data.PageSize;

@@ -62,6 +62,7 @@ export type SearchEventsRequest = {
     onlyMyEvents?: boolean;
     page?: number;
     pageSize?: number;
+    sortDescending?: boolean;
 };
 
 export type Attendee = {

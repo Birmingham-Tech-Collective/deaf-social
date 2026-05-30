@@ -35,7 +35,7 @@ export async function uploadImage(
  * FinalizeEventImage call sees the previous image committed, so cover
  * status and sort order are assigned correctly without conflicts.
  */
-export async function uploadImagesParallel(
+export async function uploadImages(
   eventId: string,
   assets: ImagePicker.ImagePickerAsset[]
 ): Promise<{ succeeded: number; failed: number }> {

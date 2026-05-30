@@ -44,29 +44,6 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
         return await dbContext.EventImages.AnyAsync(i => i.ObjectKey == objectKey);
     }
 
-    public async Task<EventImage> CreateImage(
-        Guid eventId, string objectKey, string url,
-        string fileName, string contentType, long sizeBytes, bool isCover, int sortOrder)
-    {
-        var image = new EventImage
-        {
-            Id = Guid.NewGuid(),
-            EventId = eventId,
-            ObjectKey = objectKey,
-            Url = url,
-            FileName = fileName,
-            ContentType = contentType,
-            SizeBytes = sizeBytes,
-            IsCover = isCover,
-            SortOrder = sortOrder,
-            CreatedUtc = DateTimeOffset.UtcNow
-        };
-
-        await dbContext.EventImages.AddAsync(image);
-        await dbContext.SaveChangesAsync();
-        return image;
-    }
-
     public async Task<EventImage> CreateImageAtomic(
         Guid eventId, string objectKey, string url,
         string fileName, string contentType, long sizeBytes)

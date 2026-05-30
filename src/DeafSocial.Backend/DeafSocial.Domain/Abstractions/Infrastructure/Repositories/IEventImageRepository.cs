@@ -8,8 +8,6 @@ public interface IEventImageRepository
     Task<PendingImageUpload> CreatePendingUpload(Guid eventId, string objectKey, string publicUrl, string fileName, string contentType, long sizeBytes, DateTimeOffset expiresUtc);
     Task<PendingImageUpload?> GetPendingUpload(Guid intentId);
     Task<bool> IsAlreadyFinalized(string objectKey);
-    Task<EventImage> CreateImage(Guid eventId, string objectKey, string url, string fileName, string contentType, long sizeBytes, bool isCover, int sortOrder);
-
     /// <summary>
     /// Atomically claims the next available slot (cover status and sort order) and
     /// persists the image, retrying if a concurrent request wins the race for the

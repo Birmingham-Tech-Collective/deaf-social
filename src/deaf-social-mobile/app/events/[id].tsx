@@ -234,7 +234,7 @@ export default function EventDetails() {
                         onDismiss={() => setOrganiserMenuOpen(false)}
                         anchorPosition="bottom"
                         anchor={
-                            <Appbar.Action icon="dots-vertical" onPress={() => setOrganiserMenuOpen(true)} />
+                            <Appbar.Action icon="dots-vertical" accessibilityLabel="More options" onPress={() => setOrganiserMenuOpen(true)} />
                         }
                     >
                         <Menu.Item

@@ -400,19 +400,32 @@ describe("Event Detail Journey", () => {
             mockGetValidAccessToken.mockResolvedValue("mock-access-token");
         });
 
-        it("shows the Post update menu item for the organiser", async () => {
+        it("shows the Post update menu item after opening the overflow menu", async () => {
             renderWithProviders(<EventDetails />);
 
+            // Wait for organiser view to load
             await waitFor(() =>
                 expect(screen.getByText("Edit event")).toBeTruthy()
             );
 
-            // "Post update" is a Menu.Item title — present in the tree even when menu is closed
-            expect(screen.getByText("Post update")).toBeTruthy();
+            // Open the overflow menu via the accessible button
+            act(() => {
+                fireEvent.press(screen.getByLabelText("More options"));
+            });
+
+            await waitFor(() =>
+                expect(screen.getByText("Post update")).toBeTruthy()
+            );
         });
 
         it("opens the post-update modal when Post update is pressed", async () => {
             renderWithProviders(<EventDetails />);
+
+            await waitFor(() => screen.getByText("Edit event"));
+
+            act(() => {
+                fireEvent.press(screen.getByLabelText("More options"));
+            });
 
             await waitFor(() => screen.getByText("Post update"));
 
@@ -427,6 +440,12 @@ describe("Event Detail Journey", () => {
 
         it("shows 'Update posted' snackbar after a successful submission", async () => {
             renderWithProviders(<EventDetails />);
+
+            await waitFor(() => screen.getByText("Edit event"));
+
+            act(() => {
+                fireEvent.press(screen.getByLabelText("More options"));
+            });
 
             await waitFor(() => screen.getByText("Post update"));
 
@@ -449,7 +468,7 @@ describe("Event Detail Journey", () => {
             );
         });
 
-        it("does not show the Post update menu item for non-organiser users", async () => {
+        it("does not show the More options button for non-organiser users", async () => {
             server.use(
                 http.get(`${BASE}/events/:id`, () =>
                     HttpResponse.json({ event: eventFixture, isOrganiser: false, isGoing: false })
@@ -462,7 +481,8 @@ describe("Event Detail Journey", () => {
                 expect(screen.getByText("Deaf Social Meetup")).toBeTruthy()
             );
 
-            expect(screen.queryByText("Post update")).toBeNull();
+            // Overflow menu only renders for the organiser
+            expect(screen.queryByLabelText("More options")).toBeNull();
         });
     });
 

@@ -87,15 +87,18 @@ variable "ses_from_address" {
   type        = string
   sensitive   = true
   description = "Verified SES sender address (e.g. noreply@deafsocial.com)"
+  default     = ""
 }
 
 variable "app_base_url" {
   type        = string
   description = "Public app URL used in email links (e.g. https://app.deafsocial.com)"
+  default     = ""
 }
 
 variable "ses_unsubscribe_secret" {
   type        = string
   sensitive   = true
   description = "Random secret for HMAC unsubscribe tokens. Generate with: openssl rand -base64 32"
+  default     = ""
 }

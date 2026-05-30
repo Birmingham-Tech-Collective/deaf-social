@@ -120,7 +120,15 @@ resource "aws_iam_role_policy_attachment" "lambda_s3_media_storage_attach" {
   policy_arn = aws_iam_policy.lambda_s3_media_storage.arn
 }
 
-# SES policy for sending event update emails
+# SES identity for the sender address
+# NOTE: After apply, verify the email address in your inbox (SES sends a verification link).
+# To send to non-verified recipients you must request SES production access via the AWS console:
+# Support > Create case > Service limit increase > SES Sending Limits.
+resource "aws_sesv2_email_identity" "sender" {
+  email_identity = var.ses_from_address
+}
+
+# SES policy for sending event update emails — scoped to the verified sender identity
 resource "aws_iam_policy" "lambda_ses_send" {
   name = "${local.name_prefix}-lambda-ses-send"
   policy = jsonencode({
@@ -128,7 +136,7 @@ resource "aws_iam_policy" "lambda_ses_send" {
     Statement = [{
       Effect   = "Allow"
       Action   = ["ses:SendEmail"]
-      Resource = "*"
+      Resource = aws_sesv2_email_identity.sender.arn
     }]
   })
 }

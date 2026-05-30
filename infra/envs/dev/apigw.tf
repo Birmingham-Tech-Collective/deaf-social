@@ -102,6 +102,38 @@ resource "aws_apigatewayv2_route" "locations_details" {
   authorization_type = "NONE"
 }
 
+resource "aws_apigatewayv2_route" "options_event_updates" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events/{eventId}/updates"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "event_updates" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /events/{eventId}/updates"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_unsubscribe" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /unsubscribe"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "unsubscribe" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /unsubscribe"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
 # Protected endpoints - need OPTIONS for CORS preflight (even with auth required)
 # Browser sends OPTIONS before actual request to check CORS headers
 resource "aws_apigatewayv2_route" "options_me" {

@@ -5,6 +5,7 @@ using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace DeafSocial.Application.Events;
 
@@ -17,7 +18,8 @@ public static class PostEventUpdate
         IEventUpdateRepository updateRepository,
         IEventBookingRepository bookingRepository,
         IEmailService emailService,
-        IUnsubscribeTokenService unsubscribeTokenService)
+        IUnsubscribeTokenService unsubscribeTokenService,
+        ILogger<Handler> logger)
         : IRequestHandler<Command, Result<Guid>>
     {
         public async Task<Result<Guid>> Handle(Command command, CancellationToken cancellationToken)
@@ -66,22 +68,29 @@ public static class PostEventUpdate
             if (eligibleAttendees.Count > 0)
             {
                 var encodedTitle = WebUtility.HtmlEncode(evt.Title);
-                var encodedMessage = WebUtility.HtmlEncode(command.Message).Replace("\n", "<br/>");
 
-                await Task.WhenAll(eligibleAttendees.Select(attendee =>
+                await Task.WhenAll(eligibleAttendees.Select(async attendee =>
                 {
-                    var unsubscribeUrl = unsubscribeTokenService.GenerateUnsubscribeUrl(attendee.Id);
-                    var htmlBody = BuildEmailBody(encodedTitle, encodedMessage, unsubscribeUrl);
-                    return emailService.SendAsync(attendee.Email, $"Update: {evt.Title}", htmlBody);
+                    try
+                    {
+                        var unsubscribeUrl = unsubscribeTokenService.GenerateUnsubscribeUrl(attendee.Id);
+                        var (htmlBody, textBody) = BuildEmailBody(encodedTitle, command.Message, unsubscribeUrl);
+                        await emailService.SendAsync(attendee.Email, $"Update: {evt.Title}", htmlBody, textBody);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogError(ex, "Failed to send event update email to attendee {AttendeeId}", attendee.Id);
+                    }
                 }));
             }
 
-            return Result.Created(update.Id);
+            return Result.Created(update.Id); // ID returned for reference; no single-update GET endpoint exists yet
         }
 
-        private static string BuildEmailBody(string encodedTitle, string encodedMessage, string unsubscribeUrl)
+        private static (string Html, string Text) BuildEmailBody(string encodedTitle, string rawMessage, string unsubscribeUrl)
         {
-            return $"""
+            var encodedMessage = WebUtility.HtmlEncode(rawMessage).Replace("\n", "<br/>");
+            var html = $"""
                 <p><strong>Update for event: {encodedTitle}</strong></p>
                 <p>{encodedMessage}</p>
                 <hr/>
@@ -89,6 +98,8 @@ public static class PostEventUpdate
                   <a href="{unsubscribeUrl}">Unsubscribe from event updates</a>
                 </p>
                 """;
+            var text = $"Update for event: {WebUtility.HtmlDecode(encodedTitle)}\n\n{rawMessage}\n\nUnsubscribe: {unsubscribeUrl}";
+            return (html, text);
         }
     }
 }

@@ -45,4 +45,8 @@ export const handlers = [
 
     // Update event
     http.put(`${BASE}/events/:id`, () => new HttpResponse(null, { status: 200 })),
+
+    // Event updates
+    http.get(`${BASE}/events/:id/updates`, () => HttpResponse.json({ updates: [] })),
+    http.post(`${BASE}/events/:id/updates`, () => new HttpResponse(null, { status: 201 })),
 ];

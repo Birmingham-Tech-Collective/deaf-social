@@ -334,6 +334,139 @@ describe("Event Detail Journey", () => {
     });
 
     // ══════════════════════════════════════════════════════════════════════════
+    // Event Updates panel
+    // ══════════════════════════════════════════════════════════════════════════
+
+    describe("Event Updates panel", () => {
+        it("renders the Event Updates accordion for guests (read-only)", async () => {
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Deaf Social Meetup")).toBeTruthy()
+            );
+
+            // Panel is visible to all users, not just attendees/organisers
+            expect(screen.getByText("Event Updates")).toBeTruthy();
+            // Organiser-only controls are absent
+            expect(screen.queryByText("Post update")).toBeNull();
+        });
+
+        it("renders the Event Updates accordion for authenticated non-organiser users", async () => {
+            mockUseAuthMe.mockReturnValue(USER_AUTH);
+
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Event Updates")).toBeTruthy()
+            );
+        });
+
+        it("shows updates when the accordion is expanded", async () => {
+            server.use(
+                http.get(`${BASE}/events/:id/updates`, () =>
+                    HttpResponse.json({
+                        updates: [
+                            { id: "upd-1", message: "Venue changed to main hall", createdAtUtc: "2026-06-10T10:00:00Z" },
+                        ],
+                    })
+                )
+            );
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() => screen.getByText("Event Updates"));
+
+            act(() => {
+                fireEvent.press(screen.getByText("Event Updates"));
+            });
+
+            await waitFor(() =>
+                expect(screen.getByText("Venue changed to main hall")).toBeTruthy()
+            );
+        });
+    });
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // Organiser — Post update flow
+    // ══════════════════════════════════════════════════════════════════════════
+
+    describe("Post update flow (organiser)", () => {
+        beforeEach(() => {
+            server.use(
+                http.get(`${BASE}/events/:id`, () =>
+                    HttpResponse.json({ event: eventFixture, isOrganiser: true, isGoing: false })
+                )
+            );
+            mockUseAuthMe.mockReturnValue(USER_AUTH);
+            mockGetValidAccessToken.mockResolvedValue("mock-access-token");
+        });
+
+        it("shows the Post update menu item for the organiser", async () => {
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Edit event")).toBeTruthy()
+            );
+
+            // "Post update" is a Menu.Item title — present in the tree even when menu is closed
+            expect(screen.getByText("Post update")).toBeTruthy();
+        });
+
+        it("opens the post-update modal when Post update is pressed", async () => {
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() => screen.getByText("Post update"));
+
+            act(() => {
+                fireEvent.press(screen.getByText("Post update"));
+            });
+
+            await waitFor(() =>
+                expect(screen.getByText("Post update to attendees")).toBeTruthy()
+            );
+        });
+
+        it("shows 'Update posted' snackbar after a successful submission", async () => {
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() => screen.getByText("Post update"));
+
+            act(() => {
+                fireEvent.press(screen.getByText("Post update"));
+            });
+
+            await waitFor(() => screen.getByText("Post update to attendees"));
+
+            act(() => {
+                fireEvent.changeText(screen.getByLabelText("Message"), "Venue has moved to room 2");
+            });
+
+            act(() => {
+                fireEvent.press(screen.getByText("Send"));
+            });
+
+            await waitFor(() =>
+                expect(screen.getByText("Update posted")).toBeTruthy()
+            );
+        });
+
+        it("does not show the Post update menu item for non-organiser users", async () => {
+            server.use(
+                http.get(`${BASE}/events/:id`, () =>
+                    HttpResponse.json({ event: eventFixture, isOrganiser: false, isGoing: false })
+                )
+            );
+
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Deaf Social Meetup")).toBeTruthy()
+            );
+
+            expect(screen.queryByText("Post update")).toBeNull();
+        });
+    });
+
+    // ══════════════════════════════════════════════════════════════════════════
     // Sharing & location actions
     // ══════════════════════════════════════════════════════════════════════════
 

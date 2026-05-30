@@ -7,7 +7,7 @@ public static class UserEndpoints
 {
     public static void MapUserEndpoints(this WebApplication app)
     {
-        app.MapPost("/unsubscribe", Unsubscribe)
+        app.MapGet("/unsubscribe", Unsubscribe)
             .WithTags("Users")
             .WithName("Unsubscribe")
             .Produces(200)

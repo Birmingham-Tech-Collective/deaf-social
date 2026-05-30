@@ -12,7 +12,7 @@ internal sealed class LogOnlyEmailService : IEmailService
         _logger = logger;
     }
 
-    public Task SendAsync(string toAddress, string subject, string htmlBody)
+    public Task SendAsync(string toAddress, string subject, string htmlBody, string? textBody = null)
     {
         _logger.LogInformation(
             "[DEV EMAIL] To: {ToAddress} | Subject: {Subject}\n{Body}",

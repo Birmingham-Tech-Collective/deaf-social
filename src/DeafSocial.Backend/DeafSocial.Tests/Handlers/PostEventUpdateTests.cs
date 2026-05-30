@@ -124,8 +124,8 @@ public class PostEventUpdateTests
 
         result.Status.ShouldBe(ResultStatus.Created);
         _updateRepository.Verify(r => r.Add(It.IsAny<EventUpdate>()), Times.Once);
-        _emailService.Verify(e => e.SendAsync("a@example.com", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
-        _emailService.Verify(e => e.SendAsync("b@example.com", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        _emailService.Verify(e => e.SendAsync("a@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Once);
+        _emailService.Verify(e => e.SendAsync("b@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Once);
     }
 
     [Fact]
@@ -146,8 +146,8 @@ public class PostEventUpdateTests
             new PostEventUpdate.Command(evt.Id, "Update", currentUser),
             CancellationToken.None);
 
-        _emailService.Verify(e => e.SendAsync("a@example.com", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
-        _emailService.Verify(e => e.SendAsync("b@example.com", It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _emailService.Verify(e => e.SendAsync("a@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Once);
+        _emailService.Verify(e => e.SendAsync("b@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class PostEventUpdateTests
 
         result.Status.ShouldBe(ResultStatus.Created);
         _updateRepository.Verify(r => r.Add(It.IsAny<EventUpdate>()), Times.Once);
-        _emailService.Verify(e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        _emailService.Verify(e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
     }
 
     private CurrentUser AuthenticatedUser()

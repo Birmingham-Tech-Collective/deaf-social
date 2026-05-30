@@ -188,7 +188,7 @@ public static class EventEndpoints
         [FromServices] ISender sender)
     {
         var result = await sender.Send(new PostEventUpdate.Command(eventId, request.Message, currentUser));
-        return result.ToHttpResult(id => $"/events/{eventId}/updates/{id}");
+        return result.ToHttpResult();
     }
 }
 

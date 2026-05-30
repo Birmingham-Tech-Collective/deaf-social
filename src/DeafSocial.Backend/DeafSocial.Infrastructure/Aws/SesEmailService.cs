@@ -22,8 +22,12 @@ internal sealed class SesEmailService : IEmailService
         _logger = logger;
     }
 
-    public async Task SendAsync(string toAddress, string subject, string htmlBody)
+    public async Task SendAsync(string toAddress, string subject, string htmlBody, string? textBody = null)
     {
+        var body = new Body { Html = new Content { Data = htmlBody } };
+        if (textBody is not null)
+            body.Text = new Content { Data = textBody };
+
         var request = new SendEmailRequest
         {
             FromEmailAddress = _settings.FromAddress,
@@ -33,10 +37,7 @@ internal sealed class SesEmailService : IEmailService
                 Simple = new Message
                 {
                     Subject = new Content { Data = subject },
-                    Body = new Body
-                    {
-                        Html = new Content { Data = htmlBody }
-                    }
+                    Body = body
                 }
             }
         };

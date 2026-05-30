@@ -84,6 +84,8 @@ public static class TestDataFactory
         string? cancellationReason = null)
     {
         return fixture.Build<EventBooking>()
+            .Without(x => x.Event)
+            .Without(x => x.User)
             .With(x => x.EventId, eventId)
             .With(x => x.UserId, userId)
             .With(x => x.BookingConfirmed, bookingConfirmed)

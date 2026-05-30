@@ -248,8 +248,18 @@ describe("Event Detail Journey", () => {
             expect(screen.getByText("Clara Davis")).toBeTruthy();
         });
 
-        it("shows the Clone event button and hides the RSVP button for the organiser", async () => {
+        it("shows the overflow menu with Clone event and hides the RSVP button for the organiser", async () => {
             renderWithProviders(<EventDetails />);
+
+            // Wait for organiser view — overflow menu button is the signal
+            await waitFor(() =>
+                expect(screen.getByLabelText("More options")).toBeTruthy()
+            );
+
+            // Open the overflow menu to confirm Clone event is present
+            act(() => {
+                fireEvent.press(screen.getByLabelText("More options"));
+            });
 
             await waitFor(() =>
                 expect(screen.getByText("Clone event")).toBeTruthy()
@@ -456,7 +466,10 @@ describe("Event Detail Journey", () => {
             await waitFor(() => screen.getByText("Post update to attendees"));
 
             act(() => {
-                fireEvent.changeText(screen.getByLabelText("Message"), "Venue has moved to room 2");
+                fireEvent.changeText(
+                    screen.getByPlaceholderText("e.g. Venue has changed to the main hall"),
+                    "Venue has moved to room 2"
+                );
             });
 
             act(() => {

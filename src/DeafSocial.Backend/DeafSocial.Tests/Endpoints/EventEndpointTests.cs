@@ -119,6 +119,65 @@ public class EventEndpointTests(AppHostFixture fixture)
     }
 
     [Fact]
+    public async Task Events_SearchOnlyMyEvents_IncludesRsvpdEvents()
+    {
+        // An event organised by another user but RSVPd to by the current user
+        // must appear under onlyMyEvents. This covers the ForUserId filter path
+        // which was introduced when the filter was changed from OrganiserUserId.
+        var otherUserSub = Guid.NewGuid();
+        await UseTestUserAsync(otherUserSub);
+        var (eventId, rsvpdTitle) = await CreateEventAsync();
+
+        await UseTestUserAsync(AppHostFixture.TestUserSub);
+        var bookResponse = await fixture.ApiClient.PostAsync(
+            $"/events/{eventId}/bookings", content: null, TestContext.Current.CancellationToken);
+        bookResponse.IsSuccessStatusCode.ShouldBeTrue();
+
+        var response = await fixture.ApiClient.PostAsJsonAsync(
+            "/events/search",
+            new { onlyMyEvents = true, page = 1, pageSize = 20 },
+            TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var payload = await response.Content.ReadFromJsonAsync<SearchEvents.Response>(TestContext.Current.CancellationToken);
+        payload.ShouldNotBeNull();
+        payload!.Events.Select(x => x.Title).ShouldContain(rsvpdTitle);
+    }
+
+    [Fact]
+    public async Task Events_SearchSortDescending_ReturnsMostRecentFirst()
+    {
+        // sortDescending=true is used by the My Events page to show past events newest-first.
+        // Use a fresh user so only the two events created here appear in the scoped search.
+        var sortTestUserSub = Guid.NewGuid();
+        await UseTestUserAsync(sortTestUserSub);
+
+        var earlierTitle = $"Earlier {Guid.NewGuid():N}";
+        var laterTitle   = $"Later {Guid.NewGuid():N}";
+
+        await CreateEventWithStartAsync(earlierTitle, DateTimeOffset.UtcNow.AddDays(3));
+        await CreateEventWithStartAsync(laterTitle,   DateTimeOffset.UtcNow.AddDays(7));
+
+        var response = await fixture.ApiClient.PostAsJsonAsync(
+            "/events/search",
+            new { onlyMyEvents = true, sortDescending = true, page = 1, pageSize = 20 },
+            TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var payload = await response.Content.ReadFromJsonAsync<SearchEvents.Response>(TestContext.Current.CancellationToken);
+        payload.ShouldNotBeNull();
+
+        var titles = payload!.Events.Select(x => x.Title).ToList();
+        var earlierIndex = titles.IndexOf(earlierTitle);
+        var laterIndex   = titles.IndexOf(laterTitle);
+        earlierIndex.ShouldNotBe(-1);
+        laterIndex.ShouldNotBe(-1);
+        laterIndex.ShouldBeLessThan(earlierIndex);
+
+        await UseTestUserAsync(AppHostFixture.TestUserSub);
+    }
+
+    [Fact]
     public async Task Events_UpdateAsOrganiser_ReturnsOkAndPersistsChanges()
     {
         var (eventId, _) = await CreateEventAsync();
@@ -229,14 +288,16 @@ public class EventEndpointTests(AppHostFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
-    private async Task<(Guid EventId, string Title)> CreateEventAsync()
+    private Task<(Guid EventId, string Title)> CreateEventAsync() =>
+        CreateEventWithStartAsync($"Endpoint Event {Guid.NewGuid():N}", DateTimeOffset.UtcNow.AddDays(2));
+
+    private async Task<(Guid EventId, string Title)> CreateEventWithStartAsync(string title, DateTimeOffset startAtUtc)
     {
-        var title = $"Endpoint Event {Guid.NewGuid():N}";
         var request = new
         {
             title,
             description = "Endpoint test event",
-            startAtUtc = DateTimeOffset.UtcNow.AddDays(2),
+            startAtUtc,
             duration = "01:00:00",
             maxCapacity = 10,
             tags = new[] { "test" },

@@ -1,6 +1,7 @@
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace DeafSocial.Infrastructure.Postgres.Repositories;
 
@@ -64,5 +65,48 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
         await dbContext.EventImages.AddAsync(image);
         await dbContext.SaveChangesAsync();
         return image;
+    }
+
+    public async Task<EventImage> CreateImageAtomic(
+        Guid eventId, string objectKey, string url,
+        string fileName, string contentType, long sizeBytes)
+    {
+        // Retry loop guards against the race condition where two concurrent finalize
+        // requests both read existingCount = 0, both attempt isCover = true, and the
+        // second INSERT violates ix_event_images_one_cover_per_event. On conflict the
+        // EF change tracker must be cleared before re-reading the count and retrying.
+        while (true)
+        {
+            var existingCount = await dbContext.EventImages.CountAsync(i => i.EventId == eventId);
+
+            var image = new EventImage
+            {
+                Id = Guid.NewGuid(),
+                EventId = eventId,
+                ObjectKey = objectKey,
+                Url = url,
+                FileName = fileName,
+                ContentType = contentType,
+                SizeBytes = sizeBytes,
+                IsCover = existingCount == 0,
+                SortOrder = existingCount,
+                CreatedUtc = DateTimeOffset.UtcNow
+            };
+
+            dbContext.EventImages.Add(image);
+
+            try
+            {
+                await dbContext.SaveChangesAsync();
+                return image;
+            }
+            catch (DbUpdateException ex)
+                when (ex.InnerException is PostgresException pgEx
+                      && pgEx.SqlState == "23505"
+                      && pgEx.ConstraintName == "ix_event_images_one_cover_per_event")
+            {
+                dbContext.ChangeTracker.Clear();
+            }
+        }
     }
 }

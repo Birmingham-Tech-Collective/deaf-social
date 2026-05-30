@@ -48,19 +48,13 @@ public static class FinalizeEventImage
             if (!exists)
                 return Result.Error("Image has not been uploaded yet.");
 
-            var existingCount = await imageRepository.GetFinalizedImageCount(command.EventId);
-            var isCover = existingCount == 0;
-            var sortOrder = existingCount;
-
-            var image = await imageRepository.CreateImage(
+            var image = await imageRepository.CreateImageAtomic(
                 command.EventId,
                 pending.ObjectKey,
                 pending.PublicUrl,
                 pending.FileName,
                 pending.ContentType,
-                pending.SizeBytes,
-                isCover,
-                sortOrder);
+                pending.SizeBytes);
 
             return Result.Created(new Response(image.Id, image.EventId, image.Url, image.IsCover, image.SortOrder));
         }

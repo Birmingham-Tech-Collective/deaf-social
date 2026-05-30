@@ -37,7 +37,11 @@ export async function uploadImagesParallel(
   eventId: string,
   assets: ImagePicker.ImagePickerAsset[]
 ): Promise<{ succeeded: number; failed: number }> {
-  const CONCURRENCY = 2;
+  // Sequential uploads (CONCURRENCY = 1) are required to avoid a race condition
+  // where two simultaneous FinalizeEventImage calls both read existingCount = 0,
+  // both set isCover = true, and the second INSERT fails the unique partial index
+  // ix_event_images_one_cover_per_event.
+  const CONCURRENCY = 1;
   let succeeded = 0;
   let failed = 0;
   const queue = [...assets];
@@ -48,7 +52,8 @@ export async function uploadImagesParallel(
       try {
         await uploadImage(eventId, asset);
         succeeded++;
-      } catch {
+      } catch (err) {
+        console.warn("Image upload failed:", err);
         failed++;
       }
     }

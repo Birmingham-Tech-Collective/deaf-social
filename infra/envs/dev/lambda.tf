@@ -184,9 +184,9 @@ resource "aws_lambda_function" "api" {
       ExternalApi__GooglePlacesApiKey           = var.google_places_api_key
       ExternalApi__GooglePlacesBaseUrl          = "https://maps.googleapis.com/maps/api/place/"
       FeatureFlags__ConfigCatSdkKey             = var.configcat_sdk_key
-      EmailSettings__FromAddress               = var.ses_from_address
-      EmailSettings__AppBaseUrl                = var.app_base_url
-      EmailSettings__UnsubscribeSecret         = var.ses_unsubscribe_secret
+      EmailSettings__FromAddress                = var.ses_from_address
+      EmailSettings__AppBaseUrl                 = var.app_base_url
+      EmailSettings__UnsubscribeSecret          = var.ses_unsubscribe_secret
       Logging__LogLevel__Default                = "Information"
       Logging__LogLevel__Microsoft              = "Warning"
       Logging__LogLevel__DeafSocial             = "Information"

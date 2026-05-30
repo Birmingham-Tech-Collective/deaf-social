@@ -47,17 +47,8 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
         Guid eventId, string objectKey, string url,
         string fileName, string contentType, long sizeBytes)
     {
-        // A transaction-scoped advisory lock serializes all concurrent finalize
-        // requests for the same event. The lock is released automatically when the
-        // transaction commits or rolls back, so isCover and sortOrder are always
-        // computed against a stable, committed count.
-        await using var tx = await dbContext.Database.BeginTransactionAsync();
-
-        var lockKey = BitConverter.ToInt64(eventId.ToByteArray(), 0);
-        await dbContext.Database.ExecuteSqlRawAsync(
-            "SELECT pg_advisory_xact_lock({0})", lockKey);
-
         var existingCount = await dbContext.EventImages.CountAsync(i => i.EventId == eventId);
+        var isCover = existingCount == 0;
 
         var image = new EventImage
         {
@@ -68,14 +59,41 @@ internal class EventImageRepository(AppDbContext dbContext) : IEventImageReposit
             FileName = fileName,
             ContentType = contentType,
             SizeBytes = sizeBytes,
-            IsCover = existingCount == 0,
+            IsCover = isCover,
             SortOrder = existingCount,
             CreatedUtc = DateTimeOffset.UtcNow
         };
 
         dbContext.EventImages.Add(image);
-        await dbContext.SaveChangesAsync();
-        await tx.CommitAsync();
-        return image;
+
+        try
+        {
+            await dbContext.SaveChangesAsync();
+            return image;
+        }
+        catch (DbUpdateException) when (isCover)
+        {
+            // A concurrent finalize request claimed the cover slot first.
+            // Persist this image as a non-cover instead.
+            dbContext.ChangeTracker.Clear();
+
+            var nonCover = new EventImage
+            {
+                Id = Guid.NewGuid(),
+                EventId = eventId,
+                ObjectKey = objectKey,
+                Url = url,
+                FileName = fileName,
+                ContentType = contentType,
+                SizeBytes = sizeBytes,
+                IsCover = false,
+                SortOrder = existingCount,
+                CreatedUtc = DateTimeOffset.UtcNow
+            };
+
+            dbContext.EventImages.Add(nonCover);
+            await dbContext.SaveChangesAsync();
+            return nonCover;
+        }
     }
 }

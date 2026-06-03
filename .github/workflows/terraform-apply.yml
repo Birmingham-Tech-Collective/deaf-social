@@ -76,6 +76,31 @@ jobs:
       - name: Terraform apply
         run: terraform apply -auto-approve -input=false
 
+      # Keep only the version the 'live' alias serves; delete all other published
+      # versions every deploy. We never retain history here — to roll back, redeploy
+      # the desired commit through git. This also guarantees a stray SnapStart-enabled
+      # version can never linger and bill for its cached snapshot.
+      - name: Prune old Lambda versions
+        env:
+          FUNCTION_NAME: deaf-social-dev-api
+          ALIAS_NAME: live
+        run: |
+          set -euo pipefail
+          LIVE_VERSION=$(aws lambda get-alias \
+            --function-name "$FUNCTION_NAME" \
+            --name "$ALIAS_NAME" \
+            --query 'FunctionVersion' --output text)
+          echo "Live alias serves version $LIVE_VERSION; pruning all other published versions."
+          VERSIONS=$(aws lambda list-versions-by-function \
+            --function-name "$FUNCTION_NAME" \
+            --query "Versions[?Version!='\$LATEST' && Version!='$LIVE_VERSION'].Version" \
+            --output text)
+          for v in $VERSIONS; do
+            echo "Deleting version $v"
+            aws lambda delete-function --function-name "$FUNCTION_NAME" --qualifier "$v"
+          done
+          echo "Prune complete."
+
       - name: Read DB connection string from SSM
         env:
           PARAM_NAME: ${{ vars.DB_CONNECTION_SSM_PARAMETER }}

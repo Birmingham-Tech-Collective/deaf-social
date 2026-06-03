@@ -138,6 +138,14 @@ resource "aws_lambda_function" "api" {
   memory_size = 1024
   publish     = true
 
+  # Keep SnapStart explicitly disabled. SnapStart caches a per-version snapshot
+  # that is billed 24/7 (EUW2-Lambda-SnapStart-Cached-GB-Second) for as long as
+  # the version exists — even after SnapStart is turned off. Enabling it via the
+  # console/CI once cost ~$73/mo here. Pin it Off so it cannot drift back on.
+  snap_start {
+    apply_on = "None"
+  }
+
   environment {
     variables = {
       ASPNETCORE_ENVIRONMENT                    = "Production"
@@ -170,7 +178,7 @@ resource "aws_lambda_alias" "api_live" {
 }
 
 # ----------------------------
-# Lambda warm-up ping (replaces SnapStart)
+# Lambda warm-up ping (replaces SnapStart, which was removed to stop snapshot-cache billing)
 # ----------------------------
 
 resource "aws_cloudwatch_event_rule" "lambda_warmup" {
@@ -181,6 +189,36 @@ resource "aws_cloudwatch_event_rule" "lambda_warmup" {
 resource "aws_cloudwatch_event_target" "lambda_warmup" {
   rule = aws_cloudwatch_event_rule.lambda_warmup.name
   arn  = aws_lambda_alias.api_live.arn
+
+  # The Lambda runs ASP.NET Core via the API Gateway HTTP API (v2) proxy adapter,
+  # which can only deserialize a v2 proxy event. A raw EventBridge event throws on
+  # every invoke (was erroring 864x/day and warming nothing). Send a minimal v2
+  # payload that routes to the public GET /health endpoint to actually warm it.
+  input = jsonencode({
+    version        = "2.0"
+    routeKey       = "GET /health"
+    rawPath        = "/health"
+    rawQueryString = ""
+    headers        = { "user-agent" = "lambda-warmup" }
+    requestContext = {
+      accountId  = "anonymous"
+      apiId      = "warmup"
+      domainName = "warmup.local"
+      requestId  = "warmup"
+      routeKey   = "GET /health"
+      stage      = "$default"
+      time       = "01/Jan/2026:00:00:00 +0000"
+      timeEpoch  = 1767225600000
+      http = {
+        method    = "GET"
+        path      = "/health"
+        protocol  = "HTTP/1.1"
+        sourceIp  = "127.0.0.1"
+        userAgent = "lambda-warmup"
+      }
+    }
+    isBase64Encoded = false
+  })
 }
 
 resource "aws_lambda_permission" "warmup_invoke" {

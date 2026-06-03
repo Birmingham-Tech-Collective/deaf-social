@@ -139,7 +139,7 @@ resource "aws_apigatewayv2_route" "any" {
   authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
 }
 
-# Allow API Gateway to invoke Lambda alias (SnapStart)
+# Allow API Gateway to invoke the Lambda alias
 resource "aws_lambda_permission" "apigw_invoke" {
   statement_id  = "AllowExecutionFromAPIGateway"
   action        = "lambda:InvokeFunction"

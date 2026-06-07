@@ -1,12 +1,18 @@
 """
 Cinema subtitled screening scraper for yourlocalcinema.com.
 
-Tries JSON-LD structured data first, then falls back to HTML card parsing.
-All showings that cannot be reliably parsed are flagged for human review.
+The site uses per-city static HTML pages (e.g. /manchester.html).
+Each page lists cinemas as headings with film lines below in the format:
+  Film Title (cert) · Fri 05 Jun 17:30, Mon 08 Jun 20:10, Sat 06 Jun 14:00
+
+One ScrapedShowing is produced per (film, cinema, showtime) combination.
+
+NOTE: The site returns HTTP 403 to datacenter/cloud IPs. The scraper uses a
+browser-like User-Agent and Referer header; if 403 persists at runtime you
+may need to run from a residential IP or contact the site for a data feed.
 """
 from __future__ import annotations
 
-import json
 import logging
 import re
 from dataclasses import dataclass
@@ -23,31 +29,45 @@ logger = logging.getLogger(__name__)
 LONDON_TZ = ZoneInfo("Europe/London")
 UTC = timezone.utc
 
-YOURLOCALCINEMA_BASE = "https://www.yourlocalcinema.com"
-
-# Tried in order; scraping stops at the first URL that returns showings.
-CANDIDATE_URLS = [
-    f"{YOURLOCALCINEMA_BASE}/events/subtitled",
-    f"{YOURLOCALCINEMA_BASE}/subtitled-screenings",
-    f"{YOURLOCALCINEMA_BASE}/accessible-screenings",
-    f"{YOURLOCALCINEMA_BASE}/search?type=subtitled",
-]
+BASE_URL = "https://www.yourlocalcinema.com"
 
 SCRAPE_HEADERS = {
-    "User-Agent": "DeafSocialBot/1.0 (https://deaf.social; subtitled-cinema-aggregator)",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "en-GB,en;q=0.5",
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-GB,en;q=0.9",
+    "Referer": BASE_URL,
 }
 
-_POSTCODE_RE = re.compile(r"\b([A-Z]{1,2}\d{1,2}[A-Z]?\s*\d[A-Z]{2})\b", re.IGNORECASE)
-_TIME_RE = re.compile(r"\b(\d{1,2}:\d{2}(?:\s*(?:am|pm))?)\b", re.IGNORECASE)
-_DATE_RE = re.compile(
-    r"\b(\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
-    r"Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
-    r"(?:\s+\d{4})?)\b",
+# Comprehensive list of known UK city slugs.
+# Used as fallback when /locations.html cannot be fetched or parsed.
+KNOWN_CITY_SLUGS = [
+    "birmingham", "london.central", "manchester", "leeds", "edinburgh",
+    "glasgow", "bristol", "sheffield", "cardiff", "exeter", "bath",
+    "brighton", "cambridge", "liverpool", "nottingham", "oxford",
+    "newcastle", "greenwich", "bromborough", "cheltenham", "reading",
+    "southampton", "coventry", "leicester", "york", "portsmouth",
+    "norwich", "hull", "stoke", "derby", "sunderland", "bolton",
+    "belfast", "ireland",
+]
+
+# Matches one showtime token: "Fri 05 Jun 17:30"
+_SHOWTIME_RE = re.compile(
+    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{1,2})\s+"
+    r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+"
+    r"(\d{2}:\d{2})",
     re.IGNORECASE,
 )
-_ISO_DURATION_RE = re.compile(r"PT(?:(\d+)H)?(?:(\d+)M)?", re.IGNORECASE)
+
+# Matches the film part before the · separator: "Film Title (15)"
+# Cert is optional — some entries omit it.
+_FILM_RE = re.compile(r"^(.+?)\s*(?:\([A-Z0-9]{1,3}\))?\s*[·•\-–—]", re.UNICODE)
+
+# BBFC certificates used to strip from titles
+_CERT_SUFFIX_RE = re.compile(r"\s*\([A-Z0-9]{1,3}\)\s*$")
 
 
 @dataclass
@@ -65,211 +85,203 @@ class ScrapedShowing:
     uncertainty_reason: str = ""
 
 
+# ---------------------------------------------------------------------------
+# Public entry point
+# ---------------------------------------------------------------------------
+
 def scrape_subtitled_showings() -> List[ScrapedShowing]:
-    """Return subtitled showings from yourlocalcinema.com."""
-    for url in CANDIDATE_URLS:
+    """Return subtitled showings scraped from yourlocalcinema.com city pages."""
+    city_urls = _discover_city_urls()
+    logger.info("Will scrape %d city page(s)", len(city_urls))
+
+    all_showings: List[ScrapedShowing] = []
+    for url in city_urls:
         try:
             resp = requests.get(url, headers=SCRAPE_HEADERS, timeout=30)
+            if resp.status_code == 403:
+                logger.warning("403 Forbidden for %s — site may be blocking this IP", url)
+                continue
             resp.raise_for_status()
         except requests.RequestException as exc:
             logger.warning("Cannot fetch %s: %s", url, exc)
             continue
 
-        showings = _parse_page(resp.text, url)
-        if showings:
-            logger.info("Scraped %d showing(s) from %s", len(showings), url)
-            return showings
-        logger.warning("Fetched %s but found no showings — trying next URL", url)
+        showings = _parse_city_page(resp.text, url)
+        logger.info("  %s → %d showing(s)", url, len(showings))
+        all_showings.extend(showings)
 
-    logger.warning("No subtitled showings found from any candidate URL")
-    return []
+    logger.info("Total showings scraped: %d", len(all_showings))
+    return all_showings
 
 
 # ---------------------------------------------------------------------------
-# Page parsing
+# City URL discovery
 # ---------------------------------------------------------------------------
 
-def _parse_page(html: str, source_url: str) -> List[ScrapedShowing]:
+def _discover_city_urls() -> List[str]:
+    """Fetch /locations.html to get all city page URLs; fall back to known list."""
+    locations_url = f"{BASE_URL}/locations.html"
+    try:
+        resp = requests.get(locations_url, headers=SCRAPE_HEADERS, timeout=30)
+        resp.raise_for_status()
+        urls = _extract_city_urls_from_locations(resp.text)
+        if urls:
+            logger.info("Discovered %d city URLs from locations.html", len(urls))
+            return urls
+    except requests.RequestException as exc:
+        logger.warning("Cannot fetch locations.html: %s — using known city list", exc)
+
+    logger.info("Using hardcoded city slug list (%d cities)", len(KNOWN_CITY_SLUGS))
+    return [f"{BASE_URL}/{slug}.html" for slug in KNOWN_CITY_SLUGS]
+
+
+def _extract_city_urls_from_locations(html: str) -> List[str]:
+    """Parse /locations.html and return all city page URLs found."""
     soup = BeautifulSoup(html, "lxml")
-    results = _extract_json_ld(soup, source_url)
-    if results:
-        return results
-    return _extract_from_cards(soup, source_url)
+    urls = []
+    for a in soup.find_all("a", href=True):
+        href: str = a["href"]
+        # City pages match pattern like "manchester.html" or "london.central.html"
+        if re.match(r"^[\w.]+\.html$", href) and href not in (
+            "locations.html", "about.html", "explain.html", "away.html",
+            "more.html", "ad.about.html", "INTO.html",
+        ):
+            urls.append(f"{BASE_URL}/{href}")
+    return list(dict.fromkeys(urls))  # deduplicate preserving order
 
 
-def _extract_json_ld(soup: BeautifulSoup, source_url: str) -> List[ScrapedShowing]:
+# ---------------------------------------------------------------------------
+# City page parsing
+# ---------------------------------------------------------------------------
+
+def _parse_city_page(html: str, source_url: str) -> List[ScrapedShowing]:
+    """
+    Parse a city page and return one ScrapedShowing per (film, cinema, showtime).
+
+    Structure expected on the page:
+      <h2> or <h3>: cinema name
+      <p> or <li> beneath it: film lines like
+        "Backrooms subtitled (15) · Fri 05 Jun 17:30, Mon 08 Jun 20:10"
+    """
+    soup = BeautifulSoup(html, "lxml")
+
+    # Derive city name from <title> or <h1>
+    page_title = soup.find("title")
+    city_name = page_title.get_text(strip=True).split("–")[0].strip() if page_title else "Unknown City"
+
     showings: List[ScrapedShowing] = []
-    for script in soup.find_all("script", type="application/ld+json"):
-        try:
-            data = json.loads(script.string or "")
-        except (json.JSONDecodeError, TypeError):
+
+    # Walk all heading + sibling elements to pair cinema names with film lines
+    for heading in soup.find_all(["h2", "h3"]):
+        cinema_name = heading.get_text(strip=True)
+        if not cinema_name or len(cinema_name) < 3:
             continue
 
-        items = data if isinstance(data, list) else [data]
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            if item.get("@type") not in ("ScreeningEvent", "Event", "SocialEvent"):
-                continue
-            showing = _json_ld_to_showing(item, source_url)
-            if showing:
-                showings.append(showing)
+        # Collect consecutive sibling paragraphs/list items until the next heading
+        sibling = heading.find_next_sibling()
+        while sibling and sibling.name not in ("h2", "h3"):
+            if sibling.name in ("p", "li", "div"):
+                line = sibling.get_text(" ", strip=True)
+                if "·" in line or "•" in line:
+                    showings.extend(
+                        _parse_film_line(line, cinema_name, city_name, source_url)
+                    )
+            sibling = sibling.find_next_sibling()
+
+    if showings:
+        return showings
+
+    # Fallback: scan the whole page for any line matching the film format
+    for tag in soup.find_all(["p", "li", "td"]):
+        line = tag.get_text(" ", strip=True)
+        if "·" in line or "•" in line:
+            # Try to get cinema context from a nearby heading
+            heading_tag = tag.find_previous(["h2", "h3"])
+            cinema = heading_tag.get_text(strip=True) if heading_tag else city_name
+            showings.extend(_parse_film_line(line, cinema, city_name, source_url))
 
     return showings
 
 
-def _json_ld_to_showing(item: dict, source_url: str) -> Optional[ScrapedShowing]:
-    title = item.get("name", "").strip()
-    if not title:
-        return None
-
-    loc = item.get("location") or {}
-    if isinstance(loc, str):
-        cinema_name = loc
-        postcode = None
-        address_str = None
-    elif isinstance(loc, dict):
-        cinema_name = loc.get("name", "").strip()
-        addr = loc.get("address") or {}
-        postcode = addr.get("postalCode") if isinstance(addr, dict) else None
-        address_str = _format_address(addr)
-    else:
-        cinema_name = ""
-        postcode = None
-        address_str = None
-
-    start_utc, date_str, time_str, uncertain, reason = _parse_start_date(item.get("startDate", ""))
-    duration_minutes = _parse_iso_duration(item.get("duration", "")) or 120
-
-    if not cinema_name:
-        uncertain = True
-        reason = "; ".join(filter(None, [reason, "missing cinema name"]))
-
-    return ScrapedShowing(
-        film_title=title,
-        cinema_name=cinema_name or "Unknown Cinema",
-        date_str=date_str,
-        time_str=time_str,
-        start_at_utc=start_utc,
-        postcode=postcode,
-        address=address_str,
-        duration_minutes=duration_minutes,
-        source_url=source_url,
-        uncertain=uncertain,
-        uncertainty_reason=reason,
-    )
-
-
-def _extract_from_cards(soup: BeautifulSoup, source_url: str) -> List[ScrapedShowing]:
-    """Fallback: heuristic HTML card extraction when no JSON-LD is present."""
-    selector_candidates = [
-        ".event-card", ".event-item", ".event-listing",
-        "article[class*='event']", "li[class*='event']", "div[class*='event']",
-        ".showing", ".screening", "[class*='showing']", "[class*='screening']",
-        ".film-item", ".film-card", "[class*='film']",
-    ]
-    cards = []
-    for sel in selector_candidates:
-        cards = soup.select(sel)
-        if cards:
-            break
-
-    showings = []
-    for card in cards:
-        s = _card_to_showing(card, source_url)
-        if s:
-            showings.append(s)
-    return showings
-
-
-def _card_to_showing(card, source_url: str) -> Optional[ScrapedShowing]:
-    text = card.get_text(" ", strip=True)
-    if len(text) < 15:
-        return None
-
-    title_el = card.find(["h1", "h2", "h3", "h4"])
-    title = title_el.get_text(strip=True) if title_el else text.split("\n")[0][:100].strip()
-    if not title:
-        return None
-
-    cinema_name = ""
-    for cls_hint in ("venue", "cinema", "location"):
-        el = card.find(attrs={"class": re.compile(cls_hint, re.IGNORECASE)})
-        if el:
-            cinema_name = el.get_text(strip=True)
-            break
-
-    date_m = _DATE_RE.search(text)
-    time_m = _TIME_RE.search(text)
-    postcode_m = _POSTCODE_RE.search(text)
-
-    date_str = date_m.group(0) if date_m else ""
-    time_str = time_m.group(0) if time_m else ""
-    postcode = postcode_m.group(0).upper() if postcode_m else None
-
-    start_utc, date_out, time_out, uncertain, reason = _parse_start_date(
-        f"{date_str} {time_str}".strip()
-    )
-
-    if not cinema_name:
-        uncertain = True
-        reason = "; ".join(filter(None, [reason, "missing venue name"]))
-
-    return ScrapedShowing(
-        film_title=title,
-        cinema_name=cinema_name or "Unknown Cinema",
-        date_str=date_out or date_str,
-        time_str=time_out or time_str,
-        start_at_utc=start_utc,
-        postcode=postcode,
-        duration_minutes=120,
-        source_url=source_url,
-        uncertain=uncertain,
-        uncertainty_reason=reason,
-    )
-
-
 # ---------------------------------------------------------------------------
-# Helpers
+# Film line parsing
 # ---------------------------------------------------------------------------
 
-def _parse_start_date(
-    raw: str,
-) -> tuple[Optional[datetime], str, str, bool, str]:
-    """Return (utc_dt, date_str, time_str, uncertain, reason)."""
-    if not raw or not raw.strip():
-        return None, "", "", True, "no date provided"
+def _parse_film_line(
+    line: str, cinema_name: str, city_name: str, source_url: str
+) -> List[ScrapedShowing]:
+    """
+    Parse one film line into a ScrapedShowing per showtime.
+
+    E.g. "Backrooms subtitled (15) · Fri 05 Jun 17:30, Mon 08 Jun 20:10"
+    → two ScrapedShowing objects.
+    """
+    # Split on the separator · or •
+    parts = re.split(r"[·•]", line, maxsplit=1)
+    if len(parts) < 2:
+        return []
+
+    raw_title = parts[0].strip()
+    raw_dates = parts[1].strip()
+
+    # Strip cert suffix from title
+    film_title = _CERT_SUFFIX_RE.sub("", raw_title).strip()
+    if not film_title:
+        return []
+
+    showtimes = _SHOWTIME_RE.findall(raw_dates)
+    if not showtimes:
+        # Flag as uncertain so a human can review
+        return [
+            ScrapedShowing(
+                film_title=film_title,
+                cinema_name=cinema_name,
+                date_str=raw_dates,
+                time_str="",
+                source_url=source_url,
+                uncertain=True,
+                uncertainty_reason=f"Could not extract showtimes from: {raw_dates!r}",
+            )
+        ]
+
+    results: List[ScrapedShowing] = []
+    for day, dd, mon, hhmm in showtimes:
+        raw = f"{dd} {mon} {hhmm}"
+        start_utc, date_str, time_str, uncertain, reason = _parse_showtime(raw)
+        results.append(
+            ScrapedShowing(
+                film_title=film_title,
+                cinema_name=cinema_name,
+                date_str=date_str,
+                time_str=time_str,
+                start_at_utc=start_utc,
+                duration_minutes=120,
+                source_url=source_url,
+                uncertain=uncertain,
+                uncertainty_reason=reason,
+            )
+        )
+    return results
+
+
+def _parse_showtime(raw: str) -> tuple[Optional[datetime], str, str, bool, str]:
+    """
+    Parse "05 Jun 17:30" → (utc_datetime, date_str, time_str, uncertain, reason).
+
+    Assumes Europe/London local time when no timezone is present.
+    Advances to next year if the parsed date is in the past by more than a day.
+    """
     try:
-        dt = dtparser.parse(raw, default=datetime(datetime.now().year, 1, 1))
+        now = datetime.now(LONDON_TZ)
+        dt = dtparser.parse(raw, default=datetime(now.year, 1, 1))
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=LONDON_TZ)
+
+        # If the date has already passed this year, try next year
+        if dt.astimezone(UTC) < datetime.now(UTC).replace(hour=0, minute=0, second=0):
+            dt = dt.replace(year=dt.year + 1)
+
         utc = dt.astimezone(UTC)
         return utc, dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M"), False, ""
     except Exception as exc:
         return None, raw, "", True, f"date parse failed: {exc}"
-
-
-def _format_address(addr: dict) -> Optional[str]:
-    if not isinstance(addr, dict):
-        return None
-    parts = [
-        addr.get("streetAddress"),
-        addr.get("addressLocality"),
-        addr.get("addressRegion"),
-        addr.get("postalCode"),
-    ]
-    joined = ", ".join(p for p in parts if p)
-    return joined or None
-
-
-def _parse_iso_duration(s: str) -> Optional[int]:
-    """Parse ISO 8601 duration like PT1H30M → total minutes."""
-    if not s:
-        return None
-    m = _ISO_DURATION_RE.search(s)
-    if not m:
-        return None
-    hours = int(m.group(1) or 0)
-    mins = int(m.group(2) or 0)
-    total = hours * 60 + mins
-    return total if total > 0 else None

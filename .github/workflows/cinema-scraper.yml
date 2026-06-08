@@ -2,8 +2,8 @@ name: Cinema Subtitled Scraper
 
 on:
   schedule:
-    # Every Monday at 06:00 UTC — after weekend listings are published
-    - cron: "0 6 * * 1"
+    # Daily at 06:00 UTC — listings change once or twice a day
+    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

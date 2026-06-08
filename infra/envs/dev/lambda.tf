@@ -53,6 +53,15 @@ resource "aws_s3_bucket_policy" "media_public_read" {
 }
 
 # ----------------------------
+# CloudWatch log group (explicit so we can set retention)
+# ----------------------------
+
+resource "aws_cloudwatch_log_group" "api" {
+  name              = "/aws/lambda/${local.name_prefix}-api"
+  retention_in_days = 14
+}
+
+# ----------------------------
 # Lambda IAM role + policies
 # ----------------------------
 
@@ -135,7 +144,7 @@ resource "aws_lambda_function" "api" {
   handler = "DeafSocial.Api"
 
   timeout     = 30
-  memory_size = 1024
+  memory_size = 512
   publish     = true
 
   # Keep SnapStart explicitly disabled. SnapStart caches a per-version snapshot

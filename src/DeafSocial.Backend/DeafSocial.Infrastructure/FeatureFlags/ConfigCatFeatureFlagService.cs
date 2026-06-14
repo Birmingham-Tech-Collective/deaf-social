@@ -66,10 +66,12 @@ public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
                     var user = new User(userId.ToString());
                     return new ValueTask<Dictionary<string, bool>>(Task.Run(async () =>
                     {
-                        var allFlags = await _configCatClient.GetAllValuesAsync(user, ct);
+                        // Seed from local fallbacks so flags not yet defined in ConfigCat
+                        // still surface with a sane default (mirrors IsEnabledAsync). ConfigCat
+                        // values, when present, override the fallback below.
+                        var boolFlags = new Dictionary<string, bool>(_options.Value.LocalFallbackFlags);
 
-                        // Filter to boolean flags only
-                        var boolFlags = new Dictionary<string, bool>();
+                        var allFlags = await _configCatClient.GetAllValuesAsync(user, ct);
                         if (allFlags != null)
                         {
                             foreach (var kvp in allFlags)
@@ -88,9 +90,9 @@ public sealed class ConfigCatFeatureFlagService : IFeatureFlagService
         catch (Exception ex)
         {
             _logger.LogError(ex,
-                "Error retrieving all feature flags for user {UserId} from ConfigCat. Returning empty dictionary.",
+                "Error retrieving all feature flags for user {UserId} from ConfigCat. Returning local fallback flags.",
                 userId);
-            return new Dictionary<string, bool>();
+            return new Dictionary<string, bool>(_options.Value.LocalFallbackFlags);
         }
     }
 }

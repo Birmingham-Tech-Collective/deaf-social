@@ -9,6 +9,7 @@ import { ThemeContext } from "@/app/_layout";
 const DEFAULT_FLAGS: Record<string, boolean> = {
     ApplicationAccess: true,
     CreateEvent: true,
+    CanSendUpdates: true,
 };
 
 type Options = RenderOptions & {

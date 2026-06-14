@@ -66,7 +66,7 @@ export default function EventDetails() {
             setUpdateMessage("");
             setUpdateModalOpen(false);
             queryClient.invalidateQueries({ queryKey: ["event", id, "updates"] });
-            setSnackbarMessage("Update sent to attendees");
+            setSnackbarMessage("Update posted");
         },
     });
 
@@ -238,11 +238,6 @@ export default function EventDetails() {
                             <Appbar.Action icon="dots-vertical" accessibilityLabel="More options" onPress={() => setOrganiserMenuOpen(true)} />
                         }
                     >
-                        <Menu.Item
-                            leadingIcon="pencil"
-                            onPress={() => { setOrganiserMenuOpen(false); router.push(`/edit-event/${event.id}`); }}
-                            title="Edit event"
-                        />
                         {isCanSendUpdatesEnabled && (
                             <Menu.Item
                                 leadingIcon="bell-ring-outline"
@@ -317,6 +312,13 @@ export default function EventDetails() {
 
                         {data?.isOrganiser && (
                             <>
+                                <Button
+                                    mode="contained"
+                                    icon="pencil"
+                                    onPress={() => router.push(`/edit-event/${event.id}`)}
+                                >
+                                    Edit event
+                                </Button>
                                 <View style={styles.meta}>
                                     <Text variant="titleSmall">Attendees</Text>
                                     {isLoadingAttendees && (

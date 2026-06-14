@@ -1,5 +1,5 @@
 import { StyleSheet, StyleProp, View, ViewStyle } from "react-native";
-import { Card, Chip, Text, useTheme } from "react-native-paper";
+import { Card, Chip, Icon, Text, useTheme } from "react-native-paper";
 import { EventCardCover } from "./EventCardCover";
 import { spacing } from "@/styles/spacing";
 import { getTagByLabel } from "@/constants/eventTags";
@@ -29,6 +29,8 @@ type EventCardProps = (CompactVariant | FullVariant) & {
     coverImageUrl?: string | null;
     onPress?: () => void;
     style?: StyleProp<ViewStyle>;
+    /** Shows a "new update" badge on the cover; clears once the event is viewed. */
+    hasUnviewedUpdate?: boolean;
 };
 
 /** Parse "17 May 2026, 17:29" → { day: "17", month: "MAY" } */
@@ -51,7 +53,7 @@ function avatarColor(seed: string, index: number): string {
 }
 
 export function EventCard(props: EventCardProps) {
-    const { title, coverImageUrl, onPress, style } = props;
+    const { title, coverImageUrl, onPress, style, hasUnviewedUpdate } = props;
     const theme = useTheme();
     const isCompact = !props.variant || props.variant === "compact";
     const isFeatured = isCompact && !!(props as CompactVariant).featured;
@@ -78,6 +80,15 @@ export function EventCard(props: EventCardProps) {
                     <View style={styles.dateBadge}>
                         <Text style={[styles.dateBadgeMonth, { color: "#F4A82C" }]}>{badge.month}</Text>
                         <Text style={[styles.dateBadgeDay, { color: "#1A1B2E" }]}>{badge.day}</Text>
+                    </View>
+                )}
+                {/* New-update badge — top-right overlay; clears once the event is viewed */}
+                {hasUnviewedUpdate && (
+                    <View
+                        style={[styles.updateBadge, { backgroundColor: theme.colors.primary }]}
+                        accessibilityLabel="New update"
+                    >
+                        <Icon source="bell-ring" size={15} color={theme.colors.onPrimary} />
                     </View>
                 )}
             </View>
@@ -188,6 +199,21 @@ const styles = StyleSheet.create({
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+    },
+    updateBadge: {
+        position: "absolute",
+        top: 10,
+        right: 10,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
+        alignItems: "center",
+        justifyContent: "center",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.2,
         shadowRadius: 4,
         elevation: 3,
     },

@@ -12,6 +12,7 @@ export type EventListItem = {
   peopleGoing: number;
   coverImageUrl?: string | null;
   startAtUtc: string;
+  latestUpdateAtUtc?: string | null;
 };
 
 /**
@@ -26,6 +27,7 @@ export function mapEvent(evt: EventDto): EventListItem {
     peopleGoing: evt.guestCount,
     coverImageUrl: evt.coverImageUrl ?? null,
     startAtUtc: evt.startAtUtc,
+    latestUpdateAtUtc: evt.latestUpdateAtUtc ?? null,
   };
 }
 

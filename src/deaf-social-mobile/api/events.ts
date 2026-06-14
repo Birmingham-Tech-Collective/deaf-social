@@ -35,6 +35,8 @@ export type EventDto = {
     images: EventImageDto[];
     coverImageUrl?: string | null;
     videoUrl?: string | null;
+    /** Timestamp of the most recent organiser update, or null if the event has none. */
+    latestUpdateAtUtc?: string | null;
 };
 
 export type EventDetailResponse = {

@@ -252,4 +252,78 @@ describe("My Events Journey", () => {
             expect(screen.getByText("Past Deaf Social")).toBeTruthy();
         });
     });
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // New-update badge
+    // ══════════════════════════════════════════════════════════════════════════
+
+    describe("New-update badge", () => {
+        const secureStore = jest.requireMock("expo-secure-store") as {
+            getItemAsync: jest.Mock;
+        };
+
+        const eventWithUpdateFixture: EventDto = {
+            ...upcomingEventFixture,
+            id: "event-with-update",
+            title: "Event With Update",
+            latestUpdateAtUtc: "2026-05-20T10:00:00Z",
+        };
+
+        afterEach(() => {
+            // Restore the default empty viewed-store between tests.
+            secureStore.getItemAsync.mockResolvedValue(null);
+        });
+
+        it("shows a 'New update' badge when the event has an unseen update", async () => {
+            secureStore.getItemAsync.mockResolvedValue(null); // nothing viewed yet
+            server.use(
+                http.post(`${BASE}/events/search`, () =>
+                    searchResponse([eventWithUpdateFixture])
+                )
+            );
+
+            renderWithProviders(<MyEvents />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Event With Update")).toBeTruthy()
+            );
+            await waitFor(() =>
+                expect(screen.getByLabelText("New update")).toBeTruthy()
+            );
+        });
+
+        it("hides the badge once the event's updates have been viewed", async () => {
+            // Viewed-store already records this event at the latest update timestamp.
+            secureStore.getItemAsync.mockResolvedValue(
+                JSON.stringify({ "event-with-update": "2026-05-20T10:00:00Z" })
+            );
+            server.use(
+                http.post(`${BASE}/events/search`, () =>
+                    searchResponse([eventWithUpdateFixture])
+                )
+            );
+
+            renderWithProviders(<MyEvents />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Event With Update")).toBeTruthy()
+            );
+            expect(screen.queryByLabelText("New update")).toBeNull();
+        });
+
+        it("shows no badge for an event that has never had an update", async () => {
+            server.use(
+                http.post(`${BASE}/events/search`, () =>
+                    searchResponse([upcomingEventFixture]) // latestUpdateAtUtc undefined
+                )
+            );
+
+            renderWithProviders(<MyEvents />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Upcoming Deaf Social")).toBeTruthy()
+            );
+            expect(screen.queryByLabelText("New update")).toBeNull();
+        });
+    });
 });

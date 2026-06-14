@@ -31,7 +31,8 @@ public static class GetEvent
         string Timezone,
         IEnumerable<EventImageDto> Images,
         string? CoverImageUrl,
-        string? VideoUrl);
+        string? VideoUrl,
+        DateTimeOffset? LatestUpdateAtUtc);
 
     public sealed record EventImageDto(
         Guid Id,
@@ -51,7 +52,8 @@ public static class GetEvent
 
     public sealed class Handler(
         IEventRepository eventRepository,
-        IEventBookingRepository bookingRepository) : IRequestHandler<Query, Result<Response>>
+        IEventBookingRepository bookingRepository,
+        IEventUpdateRepository updateRepository) : IRequestHandler<Query, Result<Response>>
     {
         public async Task<Result<Response>> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -77,6 +79,8 @@ public static class GetEvent
                 .Select(i => new EventImageDto(i.Id, i.Url, i.IsCover, i.SortOrder))
                 .ToList();
 
+            var latestUpdateAtUtc = await updateRepository.GetLatestUpdateTime(evt.Id);
+
             var dto = new EventDto(
                 evt.Id,
                 evt.OrganiserUserId,
@@ -101,7 +105,8 @@ public static class GetEvent
                 evt.Timezone,
                 imageDtos,
                 imageDtos.FirstOrDefault(i => i.IsCover)?.Url ?? imageDtos.FirstOrDefault()?.Url,
-                evt.VideoUrl);
+                evt.VideoUrl,
+                latestUpdateAtUtc);
 
             return Result.Success(new Response(dto, isOrganiser, isGoing));
         }

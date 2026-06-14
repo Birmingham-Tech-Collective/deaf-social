@@ -131,7 +131,6 @@ app.MapMeEndpoints();
 app.MapEventEndpoints();
 app.MapEventImageEndpoints();
 app.MapLocationEndpoints();
-app.MapUserEndpoints();
 
 app.UseMiddleware<UserMiddleware>();
 
@@ -160,12 +159,6 @@ catch (Exception ex)
 if (!app.Environment.IsDevelopment())
 {
     app.Services.GetRequiredService<ISecretsManagerClient>();
-
-    var emailSettings = app.Configuration.GetSection("EmailSettings").Get<EmailSettings>();
-    if (string.IsNullOrWhiteSpace(emailSettings?.UnsubscribeSecret))
-    {
-        throw new InvalidOperationException("EmailSettings:UnsubscribeSecret must be set in production. Generate one with: openssl rand -base64 32");
-    }
 }
 
 // Run migrations only when explicitly requested (via Aspire AppHost)

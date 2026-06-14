@@ -17,9 +17,11 @@ type Props = {
     onPress?: (id: string) => void;
     /** Render the first card with featured (hero) styling */
     featuredFirst?: boolean;
+    /** Event ids that should show the "new update" badge */
+    unviewedUpdateIds?: Set<string>;
 };
 
-export function EventGrid({ events, numColumns, onPress, featuredFirst }: Props) {
+export function EventGrid({ events, numColumns, onPress, featuredFirst, unviewedUpdateIds }: Props) {
     const handlePress = onPress ?? ((id: string) => router.push(`/events/${id}`));
 
     if (numColumns <= 1) {
@@ -34,6 +36,7 @@ export function EventGrid({ events, numColumns, onPress, featuredFirst }: Props)
                         peopleGoing={item.peopleGoing}
                         coverImageUrl={item.coverImageUrl}
                         featured={featuredFirst && index === 0}
+                        hasUnviewedUpdate={unviewedUpdateIds?.has(item.id)}
                         onPress={() => handlePress(item.id)}
                     />
                 ))}
@@ -63,6 +66,7 @@ export function EventGrid({ events, numColumns, onPress, featuredFirst }: Props)
                             peopleGoing={item.peopleGoing}
                             coverImageUrl={item.coverImageUrl}
                             featured={featuredFirst && rowIndex === 0 && colIndex === 0}
+                            hasUnviewedUpdate={unviewedUpdateIds?.has(item.id)}
                             onPress={() => handlePress(item.id)}
                             style={{ flex: 1 }}
                         />

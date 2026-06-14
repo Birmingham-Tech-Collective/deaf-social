@@ -46,7 +46,8 @@ public static class SearchEvents
         int GuestCount,
         LocationDto Location,
         string Timezone,
-        string? CoverImageUrl);
+        string? CoverImageUrl,
+        DateTimeOffset? LatestUpdateAtUtc);
 
     public sealed record LocationDto(
         LocationType LocationType,
@@ -58,7 +59,9 @@ public static class SearchEvents
         double? Latitude,
         double? Longitude);
 
-    public sealed class Handler(IEventRepository eventRepository) 
+    public sealed class Handler(
+        IEventRepository eventRepository,
+        IEventUpdateRepository updateRepository)
         : IRequestHandler<Command, Result<Response>>
     {
         public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
@@ -88,6 +91,9 @@ public static class SearchEvents
                 ForUserId: request.OnlyMyEvents ? command.CurrentUser.UserId : null,
                 SortDescending: request.SortDescending));
 
+            var latestUpdates = await updateRepository.GetLatestUpdateTimes(
+                result.Events.Select(e => e.Id).ToList());
+
             var eventDtos = result.Events.Select(e =>
             {
                 var cover = e.Images.FirstOrDefault(i => i.IsCover) ?? e.Images.FirstOrDefault();
@@ -113,7 +119,8 @@ public static class SearchEvents
                         e.Location.Coordinates?.Y,
                         e.Location.Coordinates?.X),
                     e.Timezone,
-                    cover?.Url);
+                    cover?.Url,
+                    latestUpdates.TryGetValue(e.Id, out var latest) ? latest : null);
             });
 
             var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);

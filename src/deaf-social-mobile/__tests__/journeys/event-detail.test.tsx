@@ -372,7 +372,13 @@ describe("Event Detail Journey", () => {
         });
 
         it("shows updates when the accordion is expanded", async () => {
+            // Render as organiser so the "Organised by" row is hidden and the only place
+            // "Alice Baker" can appear is as the author next to the update message.
+            mockUseAuthMe.mockReturnValue(USER_AUTH);
             server.use(
+                http.get(`${BASE}/events/:id`, () =>
+                    HttpResponse.json({ event: eventFixture, isOrganiser: true, isGoing: false })
+                ),
                 http.get(`${BASE}/events/:id/updates`, () =>
                     HttpResponse.json({
                         updates: [
@@ -392,6 +398,8 @@ describe("Event Detail Journey", () => {
             await waitFor(() =>
                 expect(screen.getByText("Venue changed to main hall")).toBeTruthy()
             );
+            // Updates are authored by the organiser — their name is shown next to the message.
+            expect(screen.getByText("Alice Baker")).toBeTruthy();
         });
     });
 

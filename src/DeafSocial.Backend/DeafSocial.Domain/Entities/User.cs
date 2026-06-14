@@ -10,5 +10,4 @@ public sealed class User
     public string DisplayName { get; set; } = "";
     public DateTimeOffset CreatedUtc { get; set; }
     public DateTimeOffset UpdatedUtc { get; set; }
-    public bool ReceiveEventUpdateEmails { get; set; } = true;
 }

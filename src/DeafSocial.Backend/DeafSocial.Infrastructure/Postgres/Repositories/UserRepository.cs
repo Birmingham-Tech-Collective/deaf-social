@@ -37,15 +37,4 @@ internal class UserRepository : IUserRepository
         var existing = await _dbContext.Users.FirstOrDefaultAsync(x => x.CognitoSub == sub);
         return existing;
     }
-
-    public async Task<User?> GetById(Guid userId)
-    {
-        return await _dbContext.Users.FirstOrDefaultAsync(x => x.Id == userId);
-    }
-
-    public async Task UpdateUser(User user)
-    {
-        _dbContext.Users.Update(user);
-        await _dbContext.SaveChangesAsync();
-    }
 }

@@ -1,7 +1,6 @@
 using Ardalis.Result;
 using AutoFixture;
 using DeafSocial.Application.Events;
-using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Abstractions.Services;
 using DeafSocial.Domain.Entities;
@@ -17,9 +16,6 @@ public class PostEventUpdateTests
     private readonly IFixture _fixture;
     private readonly Mock<IEventRepository> _eventRepository;
     private readonly Mock<IEventUpdateRepository> _updateRepository;
-    private readonly Mock<IEventBookingRepository> _bookingRepository;
-    private readonly Mock<IEmailService> _emailService;
-    private readonly Mock<IUnsubscribeTokenService> _unsubscribeTokenService;
     private readonly Mock<IFeatureFlagService> _featureFlagService;
     private readonly PostEventUpdate.Handler _sut;
 
@@ -28,12 +24,7 @@ public class PostEventUpdateTests
         _fixture = TestFixtureFactory.CreateAutoMoq();
         _eventRepository = _fixture.Freeze<Mock<IEventRepository>>();
         _updateRepository = _fixture.Freeze<Mock<IEventUpdateRepository>>();
-        _bookingRepository = _fixture.Freeze<Mock<IEventBookingRepository>>();
-        _emailService = _fixture.Freeze<Mock<IEmailService>>();
-        _unsubscribeTokenService = _fixture.Freeze<Mock<IUnsubscribeTokenService>>();
         _featureFlagService = _fixture.Freeze<Mock<IFeatureFlagService>>();
-        _unsubscribeTokenService.Setup(s => s.GenerateUnsubscribeUrl(It.IsAny<Guid>()))
-            .Returns("https://example.com/unsubscribe?userId=test&token=abc");
         // CanSendUpdates enabled by default; individual tests can override
         _featureFlagService
             .Setup(f => f.IsEnabledAsync(FeatureFlags.CanSendUpdates, It.IsAny<Guid>()))
@@ -95,6 +86,7 @@ public class PostEventUpdateTests
             CancellationToken.None);
 
         result.Status.ShouldBe(ResultStatus.Forbidden);
+        _updateRepository.Verify(r => r.Add(It.IsAny<EventUpdate>()), Times.Never);
     }
 
     [Fact]
@@ -128,18 +120,17 @@ public class PostEventUpdateTests
     }
 
     [Fact]
-    public async Task Handle_WhenOrganiserWithAttendees_PersistsAndSendsEmails()
+    public async Task Handle_WhenOrganiser_PersistsUpdate()
     {
         var currentUser = AuthenticatedUser();
         var evt = BuildEvent(currentUser.UserId);
-        var attendees = new List<User>
-        {
-            new() { Id = Guid.NewGuid(), Email = "a@example.com", ReceiveEventUpdateEmails = true },
-            new() { Id = Guid.NewGuid(), Email = "b@example.com", ReceiveEventUpdateEmails = true }
-        };
 
         _eventRepository.Setup(r => r.GetById(evt.Id)).ReturnsAsync(evt);
-        _bookingRepository.Setup(r => r.GetAttendees(evt.Id)).ReturnsAsync(attendees);
+
+        EventUpdate? saved = null;
+        _updateRepository.Setup(r => r.Add(It.IsAny<EventUpdate>()))
+            .Callback<EventUpdate>(u => saved = u)
+            .Returns(Task.CompletedTask);
 
         var result = await _sut.Handle(
             new PostEventUpdate.Command(evt.Id, "Event moved to new venue", currentUser),
@@ -147,48 +138,9 @@ public class PostEventUpdateTests
 
         result.Status.ShouldBe(ResultStatus.Created);
         _updateRepository.Verify(r => r.Add(It.IsAny<EventUpdate>()), Times.Once);
-        _emailService.Verify(e => e.SendAsync("a@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Once);
-        _emailService.Verify(e => e.SendAsync("b@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task Handle_SkipsAttendeesWithEmailPreferenceOff()
-    {
-        var currentUser = AuthenticatedUser();
-        var evt = BuildEvent(currentUser.UserId);
-        var attendees = new List<User>
-        {
-            new() { Id = Guid.NewGuid(), Email = "a@example.com", ReceiveEventUpdateEmails = true },
-            new() { Id = Guid.NewGuid(), Email = "b@example.com", ReceiveEventUpdateEmails = false }
-        };
-
-        _eventRepository.Setup(r => r.GetById(evt.Id)).ReturnsAsync(evt);
-        _bookingRepository.Setup(r => r.GetAttendees(evt.Id)).ReturnsAsync(attendees);
-
-        await _sut.Handle(
-            new PostEventUpdate.Command(evt.Id, "Update", currentUser),
-            CancellationToken.None);
-
-        _emailService.Verify(e => e.SendAsync("a@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Once);
-        _emailService.Verify(e => e.SendAsync("b@example.com", It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Handle_WhenNoAttendees_PersistsUpdateWithoutSendingEmails()
-    {
-        var currentUser = AuthenticatedUser();
-        var evt = BuildEvent(currentUser.UserId);
-
-        _eventRepository.Setup(r => r.GetById(evt.Id)).ReturnsAsync(evt);
-        _bookingRepository.Setup(r => r.GetAttendees(evt.Id)).ReturnsAsync(new List<User>());
-
-        var result = await _sut.Handle(
-            new PostEventUpdate.Command(evt.Id, "Update with no attendees", currentUser),
-            CancellationToken.None);
-
-        result.Status.ShouldBe(ResultStatus.Created);
-        _updateRepository.Verify(r => r.Add(It.IsAny<EventUpdate>()), Times.Once);
-        _emailService.Verify(e => e.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>()), Times.Never);
+        saved.ShouldNotBeNull();
+        saved!.EventId.ShouldBe(evt.Id);
+        saved.Message.ShouldBe("Event moved to new venue");
     }
 
     private CurrentUser AuthenticatedUser()

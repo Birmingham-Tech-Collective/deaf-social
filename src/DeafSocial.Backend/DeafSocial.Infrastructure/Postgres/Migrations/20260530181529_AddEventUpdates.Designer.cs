@@ -354,10 +354,6 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
-                    b.Property<bool>("ReceiveEventUpdateEmails")
-                        .HasColumnType("boolean")
-                        .HasColumnName("receive_event_update_emails");
-
                     b.Property<DateTimeOffset>("UpdatedUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_utc");

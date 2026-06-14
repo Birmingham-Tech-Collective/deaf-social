@@ -13,6 +13,7 @@ import { spacing } from "@/styles/spacing";
 import { useAuthMe } from "@/hooks/useAuthMe";
 import { useResponsiveLayout } from "@/hooks/useResponsiveLayout";
 import { useSearchEvents } from "@/hooks/useSearchEvents";
+import { useUnviewedUpdates } from "@/hooks/useUnviewedUpdates";
 import { Filters } from "@/hooks/useEventFilters";
 import { EventListItem } from "@/utils/eventFormatting";
 
@@ -51,6 +52,7 @@ export default function MyEvents() {
     }, [isMeLoaded, isAuthenticated]);
 
     const { data: events = [], isLoading, isFetching, refetch } = useSearchEvents(MY_EVENTS_FILTERS);
+    const unviewedUpdateIds = useUnviewedUpdates(events);
 
     const sections = useMemo<Section[]>(() => {
         const now = new Date();
@@ -141,6 +143,7 @@ export default function MyEvents() {
                             <EventGrid
                                 events={section.data}
                                 numColumns={numColumns}
+                                unviewedUpdateIds={unviewedUpdateIds}
                             />
                         </View>
                     ))}

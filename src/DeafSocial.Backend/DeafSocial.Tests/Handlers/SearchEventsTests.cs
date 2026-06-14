@@ -14,12 +14,14 @@ public class SearchEventsTests
 {
     private readonly IFixture _fixture;
     private readonly Mock<IEventRepository> _eventRepository;
+    private readonly Mock<IEventUpdateRepository> _updateRepository;
     private readonly SearchEvents.Handler _sut;
 
     public SearchEventsTests()
     {
         _fixture = TestFixtureFactory.CreateAutoMoq();
         _eventRepository = _fixture.Freeze<Mock<IEventRepository>>();
+        _updateRepository = _fixture.Freeze<Mock<IEventUpdateRepository>>();
         _sut = _fixture.Create<SearchEvents.Handler>();
     }
 
@@ -122,5 +124,39 @@ public class SearchEventsTests
 
         captured.ShouldNotBeNull();
         captured!.SortDescending.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_MapsLatestUpdateTimestampOntoEventDto()
+    {
+        var organiser = _fixture.Build<User>().With(u => u.Name, "Organiser").Create();
+        var evt = _fixture.Build<Event>()
+            .With(e => e.Id, Guid.NewGuid())
+            .With(e => e.Organiser, organiser)
+            .With(e => e.Images, new List<EventImage>())
+            .With(e => e.Location, new Domain.Entities.Location { LocationType = LocationType.InPerson, LocationName = "Venue" })
+            .Create();
+        var latest = DateTimeOffset.UtcNow.AddMinutes(-3);
+
+        _eventRepository.Setup(r => r.SearchEvents(It.IsAny<SearchEventsData>()))
+            .ReturnsAsync(new SearchEventsResult(new[] { evt }, 1));
+        _updateRepository.Setup(r => r.GetLatestUpdateTimes(It.IsAny<IReadOnlyCollection<Guid>>()))
+            .ReturnsAsync(new Dictionary<Guid, DateTimeOffset> { [evt.Id] = latest });
+
+        var currentUser = _fixture.Build<CurrentUser>()
+            .With(u => u.IsAuthenticated, true)
+            .With(u => u.UserId, Guid.NewGuid())
+            .Create();
+        var request = _fixture.Build<SearchEvents.SearchEventsRequest>()
+            .With(r => r.OnlyMyEvents, false)
+            .Create();
+
+        var result = await _sut.Handle(
+            new SearchEvents.Command(request, currentUser),
+            CancellationToken.None);
+
+        result.Status.ShouldBe(ResultStatus.Ok);
+        var dto = result.Value.Events.Single();
+        dto.LatestUpdateAtUtc.ShouldBe(latest);
     }
 }

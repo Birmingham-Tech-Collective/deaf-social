@@ -20,6 +20,8 @@ import { shareEvent } from "@/utils/eventSharing";
 import { openInMaps, copyLocationToClipboard } from "@/utils/locationActions";
 import { formatEventDate } from "@/utils/dateTime";
 import { checkGuestRsvpd, markGuestRsvpd } from "@/utils/guestRsvpStore";
+import { markUpdatesViewed } from "@/utils/eventUpdateViews";
+import { VIEWED_UPDATES_QUERY_KEY } from "@/hooks/useUnviewedUpdates";
 
 export default function EventDetails() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -84,6 +86,15 @@ export default function EventDetails() {
     const event = data?.event;
     const sortedImages = event ? [...event.images].sort((a, b) => a.sortOrder - b.sortOrder) : [];
     const nonCoverImages = sortedImages.filter((img) => !img.isCover);
+
+    // Opening the event counts as viewing its updates — clears the "new update" badge on the card.
+    useEffect(() => {
+        if (id && event?.latestUpdateAtUtc) {
+            markUpdatesViewed(String(id), event.latestUpdateAtUtc).then(() => {
+                queryClient.invalidateQueries({ queryKey: VIEWED_UPDATES_QUERY_KEY });
+            });
+        }
+    }, [id, event?.latestUpdateAtUtc, queryClient]);
 
     const getDefaultCloneStartAt = () => {
         if (!event?.startAtUtc) return null;
@@ -375,7 +386,7 @@ export default function EventDetails() {
                             </>
                         )}
 
-                        <EventUpdatesPanel eventId={String(id)} />
+                        <EventUpdatesPanel eventId={String(id)} organiserName={event.organiserName} />
                     </>
                 )}
 

@@ -11,13 +11,6 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<bool>(
-                name: "receive_event_update_emails",
-                table: "users",
-                type: "boolean",
-                nullable: false,
-                defaultValue: true);
-
             migrationBuilder.CreateTable(
                 name: "event_updates",
                 columns: table => new
@@ -49,10 +42,6 @@ namespace DeafSocial.Infrastructure.Postgres.Migrations
         {
             migrationBuilder.DropTable(
                 name: "event_updates");
-
-            migrationBuilder.DropColumn(
-                name: "receive_event_update_emails",
-                table: "users");
         }
     }
 }

@@ -1,5 +1,4 @@
 ﻿using DeafSocial.Domain.Abstractions.Infrastructure;
-using DeafSocial.Infrastructure.Aws;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,11 +10,6 @@ public static class DevelopmentModule
     {
         services.AddSingleton<ISecretsManagerClient, LocalDevSecretManager>();
         services.AddScoped<DevEventSeeder>();
-
-        services.AddOptions<EmailSettings>()
-            .Bind(config.GetSection("EmailSettings"));
-        services.AddSingleton<IEmailService, LogOnlyEmailService>();
-        services.AddSingleton<IUnsubscribeTokenService, UnsubscribeTokenService>();
 
         return services;
     }

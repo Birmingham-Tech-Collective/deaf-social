@@ -2,7 +2,7 @@
   "build": {
     "preview": {
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://1fva8fu3hd.execute-api.eu-west-2.amazonaws.com/",
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.deafsocial.co.uk/",
         "EXPO_PUBLIC_COGNITO_CLIENT_ID": "3e17mbmrm7j629hk5h1kfn6hl4",
         "EXPO_PUBLIC_COGNITO_DOMAIN": "https://deaf-social-dev-qfb425.auth.eu-west-2.amazoncognito.com"
       },
@@ -12,7 +12,7 @@
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://1fva8fu3hd.execute-api.eu-west-2.amazonaws.com/",
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.deafsocial.co.uk/",
         "EXPO_PUBLIC_COGNITO_CLIENT_ID": "3e17mbmrm7j629hk5h1kfn6hl4",
         "EXPO_PUBLIC_COGNITO_DOMAIN": "https://deaf-social-dev-qfb425.auth.eu-west-2.amazoncognito.com"
       },

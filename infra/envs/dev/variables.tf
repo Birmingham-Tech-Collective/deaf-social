@@ -13,6 +13,14 @@ variable "aws_region" {
   default = "eu-west-2"
 }
 
+# Root/apex domain for the application. Registered through Route 53, which
+# created the hosted zone that dns.tf looks up.
+variable "root_domain" {
+  type        = string
+  description = "Apex domain for the app, e.g. deafsocial.co.uk"
+  default     = "deafsocial.co.uk"
+}
+
 variable "db_connection_ssm_parameter_name" {
   type        = string
   description = "SSM SecureString parameter name for the application database connection string."

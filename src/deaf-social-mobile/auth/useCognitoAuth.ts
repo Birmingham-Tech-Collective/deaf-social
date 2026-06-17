@@ -8,9 +8,17 @@ import { storeCodeVerifier, getCodeVerifier, clearCodeVerifier } from "./pkceSto
 export function useCognitoAuth() {
     const { clientId, discovery } = getAuthConfig();
 
-    // Platform-specific redirect URI
+    // Platform-specific redirect URI.
+    // On web, derive it from the origin actually serving the page so the OAuth
+    // callback lands back on the SAME origin. This matters because the PKCE
+    // code_verifier is stored in origin-scoped localStorage — a hardcoded domain
+    // that differs from the current origin (e.g. apex vs www, or a stale build
+    // still pointing at the old CloudFront URL) sends Cognito to a different
+    // origin where the verifier is missing, hanging the sign-in. Every origin we
+    // serve (deafsocial.co.uk, www, localhost) is registered as a Cognito
+    // callback URL. EXPO_PUBLIC_WEB_REDIRECT_URI can still override if needed.
     const redirectUri = Platform.OS === "web"
-        ? (process.env.EXPO_PUBLIC_WEB_REDIRECT_URI ?? "https://deafsocial.co.uk/auth")
+        ? (process.env.EXPO_PUBLIC_WEB_REDIRECT_URI ?? `${window.location.origin}/auth`)
         : AuthSession.makeRedirectUri({
               scheme: "deafsocialmobile",
               path: "auth",

@@ -56,7 +56,7 @@ function AppContent() {
             <meta property="og:title" content="Deaf Social" />
             <meta property="og:description" content="Events for the Deaf and hard-of-hearing community." />
             <meta property="og:type" content="website" />
-            <meta property="og:image" content="https://d26yozp6iy29gt.cloudfront.net/og-image.png" />
+            <meta property="og:image" content="https://deafsocial.co.uk/og-image.png" />
             <meta property="og:image:width" content="1200" />
             <meta property="og:image:height" content="630" />
         </Head>

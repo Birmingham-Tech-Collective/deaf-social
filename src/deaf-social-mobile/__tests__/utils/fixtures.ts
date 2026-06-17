@@ -1,6 +1,16 @@
 import type { EventDto, Attendee } from "@/api/events";
 import type { MeResponse } from "@/api/me";
 
+/**
+ * ISO timestamp offset from the moment the test runs. Keeping fixture dates
+ * relative to `now` stops them rotting: a hardcoded future date silently
+ * becomes a past date once that day arrives, flipping upcoming/past guards and
+ * breaking tests with no code change. Tests that need a specific boundary
+ * (e.g. "Event has passed") still override startAtUtc with an explicit literal.
+ */
+export const isoDaysFromNow = (days: number): string =>
+    new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
 export const meFixture: MeResponse = {
     id: "user-1",
     email: "alice@example.com",
@@ -13,7 +23,7 @@ export const eventFixture: EventDto = {
     organiserName: "Alice Baker",
     title: "Deaf Social Meetup",
     description: "Monthly social gathering for the Deaf community.",
-    startAtUtc: "2026-06-15T18:00:00Z",
+    startAtUtc: isoDaysFromNow(30), // upcoming by default
     duration: "02:00:00",
     maxCapacity: 50,
     tags: ["social", "meetup"],

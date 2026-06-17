@@ -10,7 +10,7 @@ export function useCognitoAuth() {
 
     // Platform-specific redirect URI
     const redirectUri = Platform.OS === "web"
-        ? (process.env.EXPO_PUBLIC_WEB_REDIRECT_URI ?? "https://d26yozp6iy29gt.cloudfront.net/auth")
+        ? (process.env.EXPO_PUBLIC_WEB_REDIRECT_URI ?? "https://deafsocial.co.uk/auth")
         : AuthSession.makeRedirectUri({
               scheme: "deafsocialmobile",
               path: "auth",

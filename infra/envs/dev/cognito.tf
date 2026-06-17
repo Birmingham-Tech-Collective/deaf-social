@@ -63,6 +63,8 @@ resource "aws_cognito_user_pool_client" "mobile" {
     "http://localhost:3000/callback",
     "http://localhost:8081/auth",
     "https://d26yozp6iy29gt.cloudfront.net/auth",
+    "https://${local.web_domain}/auth",
+    "https://${local.www_domain}/auth",
     "exp://ag-seqw-anonymous-8081.exp.direct/--/auth"
   ]
 
@@ -70,6 +72,8 @@ resource "aws_cognito_user_pool_client" "mobile" {
     "http://localhost:3000/",
     "http://localhost:8081/",
     "https://d26yozp6iy29gt.cloudfront.net",
+    "https://${local.web_domain}",
+    "https://${local.www_domain}",
     "exp://ag-seqw-anonymous-8081.exp.direct/--/auth"
   ]
 

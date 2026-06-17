@@ -13,6 +13,25 @@ resource "aws_apigatewayv2_stage" "default" {
   auto_deploy = true
 }
 
+# ----------------------------
+# Custom domain: api.deafsocial.co.uk
+# ----------------------------
+resource "aws_apigatewayv2_domain_name" "api" {
+  domain_name = local.api_domain
+
+  domain_name_configuration {
+    certificate_arn = aws_acm_certificate_validation.api.certificate_arn
+    endpoint_type   = "REGIONAL"
+    security_policy = "TLS_1_2"
+  }
+}
+
+resource "aws_apigatewayv2_api_mapping" "api" {
+  api_id      = aws_apigatewayv2_api.http_api.id
+  domain_name = aws_apigatewayv2_domain_name.api.id
+  stage       = aws_apigatewayv2_stage.default.id
+}
+
 resource "aws_apigatewayv2_integration" "lambda" {
   api_id                 = aws_apigatewayv2_api.http_api.id
   integration_type       = "AWS_PROXY"

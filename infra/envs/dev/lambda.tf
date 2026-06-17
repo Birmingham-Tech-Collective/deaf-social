@@ -14,7 +14,11 @@ resource "aws_s3_bucket_cors_configuration" "media" {
   cors_rule {
     allowed_headers = ["Content-Type"]
     allowed_methods = ["PUT"]
-    allowed_origins = ["https://d26yozp6iy29gt.cloudfront.net"]
+    allowed_origins = [
+      "https://${local.web_domain}",
+      "https://${local.www_domain}",
+      "https://d26yozp6iy29gt.cloudfront.net",
+    ]
     max_age_seconds = 3000
   }
 }
@@ -152,7 +156,9 @@ resource "aws_lambda_function" "api" {
       AwsSettings__DbConnectionSsmParameterName = var.db_connection_ssm_parameter_name
       Auth__Issuer                              = "https://cognito-idp.${var.aws_region}.amazonaws.com/${aws_cognito_user_pool.user_pool.id}"
       Auth__Audience                            = aws_cognito_user_pool_client.mobile.id
-      Cors__AllowedOrigins__0                   = "https://d26yozp6iy29gt.cloudfront.net"
+      Cors__AllowedOrigins__0                   = "https://${local.web_domain}"
+      Cors__AllowedOrigins__1                   = "https://${local.www_domain}"
+      Cors__AllowedOrigins__2                   = "https://d26yozp6iy29gt.cloudfront.net"
       MediaStorage__BucketName                  = aws_s3_bucket.media.id
       MediaStorage__PublicBaseUrl               = "https://${aws_s3_bucket.media.id}.s3.${var.aws_region}.amazonaws.com"
       ExternalApi__GooglePlacesApiKey           = var.google_places_api_key

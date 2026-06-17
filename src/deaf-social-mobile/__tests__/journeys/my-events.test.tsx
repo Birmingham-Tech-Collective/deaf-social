@@ -22,7 +22,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "../setup/server";
 import { BASE } from "../setup/handlers";
 import { renderWithProviders } from "../utils/renderWithProviders";
-import { eventFixture, meFixture } from "../utils/fixtures";
+import { eventFixture, meFixture, isoDaysFromNow } from "../utils/fixtures";
 import type { EventDto } from "@/api/events";
 import MyEvents from "@/app/my-events";
 
@@ -95,21 +95,19 @@ const USER_AUTH = {
 
 // ─── Extra fixtures ───────────────────────────────────────────────────────────
 
-// Starts in the past (before the current test date, 2026-05-27)
+// Dates are relative to now so the upcoming/past split stays correct over time.
 const pastEventFixture: EventDto = {
     ...eventFixture,
     id: "event-past",
     title: "Past Deaf Social",
-    startAtUtc: "2026-04-10T14:00:00Z",
+    startAtUtc: isoDaysFromNow(-30),
 };
 
-// Starts in the future (after the current test date, 2026-05-27)
-// eventFixture already has startAtUtc: "2026-06-15T18:00:00Z" — rename for clarity
 const upcomingEventFixture: EventDto = {
     ...eventFixture,
     id: "event-upcoming",
     title: "Upcoming Deaf Social",
-    startAtUtc: "2026-06-15T18:00:00Z",
+    startAtUtc: isoDaysFromNow(30),
 };
 
 // Helper: build a standard MSW response for the search endpoint

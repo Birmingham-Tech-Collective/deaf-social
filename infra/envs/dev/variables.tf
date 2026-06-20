@@ -82,6 +82,17 @@ variable "axiom_dataset" {
   type        = string
   description = "Axiom dataset name (e.g. deaf-social-dev)"
   default     = "deaf-social-dev"
+
+  # An empty dataset blanks the X-Axiom-Dataset header, which makes Axiom silently
+  # drop every log with no error. Fail the plan loudly instead of debugging missing
+  # logs again. (A passed-in empty TF_VAR overrides the default above.)
+  # Self-referential only: CI pins Terraform 1.6.6, and cross-variable references in
+  # validation require >= 1.9. The default above is non-empty, so to disable telemetry
+  # you just leave axiom_api_token unset — this never needs to be empty.
+  validation {
+    condition     = trimspace(var.axiom_dataset) != ""
+    error_message = "axiom_dataset must not be empty, or Axiom will silently drop all logs."
+  }
 }
 
 # Axiom OTLP base URL (region-specific)

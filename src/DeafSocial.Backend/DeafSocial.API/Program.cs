@@ -145,14 +145,20 @@ app.MapDefaultEndpoints();
 
 using var scope = app.Services.CreateScope();
 
-try
+// The media bucket is provisioned by Terraform in deployed environments, where the
+// Lambda role intentionally lacks s3:CreateBucket (least privilege). Only auto-create
+// it in local development (MinIO), which has no infrastructure-as-code to provision it.
+if (app.Environment.IsDevelopment())
 {
-    var imageStorage = scope.ServiceProvider.GetRequiredService<IEventImageStorageService>();
-    await imageStorage.EnsureBucketExistsAsync();
-}
-catch (Exception ex)
-{
-    app.Logger.LogWarning(ex, "Media storage bucket could not be initialised. Image uploads will not work until storage is configured.");
+    try
+    {
+        var imageStorage = scope.ServiceProvider.GetRequiredService<IEventImageStorageService>();
+        await imageStorage.EnsureBucketExistsAsync();
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Media storage bucket could not be initialised. Image uploads will not work until storage is configured.");
+    }
 }
 
 // Force eager SSM fetch during Lambda initialization

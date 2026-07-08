@@ -1,6 +1,5 @@
 using DeafSocial.Application.Events;
 using DeafSocial.Domain.Models;
-using DeafSocial.Application.Messaging;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeafSocial.Api.Endpoints;
@@ -34,14 +33,15 @@ public static class EventImageEndpoints
         Guid eventId,
         [FromBody] PresignRequest request,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] PresignEventImage.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new PresignEventImage.Command(
+        var result = await handler.Handle(new PresignEventImage.Command(
             eventId,
             request.FileName,
             request.ContentType,
             request.FileSizeBytes,
-            currentUser));
+            currentUser), cancellationToken);
         return result.ToHttpResult();
     }
 
@@ -49,9 +49,10 @@ public static class EventImageEndpoints
         Guid eventId,
         [FromBody] FinalizeRequest request,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] FinalizeEventImage.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new FinalizeEventImage.Command(eventId, request.IntentId, currentUser));
+        var result = await handler.Handle(new FinalizeEventImage.Command(eventId, request.IntentId, currentUser), cancellationToken);
         return result.ToHttpResult(r => $"/events/{r.EventId}/images/{r.Id}");
     }
 }

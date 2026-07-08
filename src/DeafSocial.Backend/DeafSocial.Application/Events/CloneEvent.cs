@@ -3,7 +3,6 @@ using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using DeafSocial.Domain.Support;
-using DeafSocial.Application.Messaging;
 
 namespace DeafSocial.Application.Events;
 
@@ -12,7 +11,7 @@ public static class CloneEvent
     public sealed record Command(
         Guid EventId,
         CloneEventRequest Request,
-        CurrentUser CurrentUser) : IRequest<Result<Guid>>;
+        CurrentUser CurrentUser);
 
     public sealed record CloneEventRequest(
         DateTimeOffset StartAtUtc,
@@ -25,7 +24,7 @@ public static class CloneEvent
         CreateEvent.LocationRequest? Location,
         string? Timezone);
 
-    public sealed class Handler(IEventRepository eventRepository) : IRequestHandler<Command, Result<Guid>>
+    public sealed class Handler(IEventRepository eventRepository)
     {
         public async Task<Result<Guid>> Handle(Command command, CancellationToken cancellationToken)
         {

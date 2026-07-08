@@ -1,6 +1,5 @@
 using DeafSocial.Application.Events;
 using DeafSocial.Domain.Models;
-using DeafSocial.Application.Messaging;
 using Microsoft.AspNetCore.Mvc;
 using static DeafSocial.Application.Events.CreateEvent;
 using static DeafSocial.Application.Events.UpdateEvent;
@@ -79,18 +78,20 @@ public static class EventEndpoints
     private static async Task<Microsoft.AspNetCore.Http.IResult> CreateEvent(
         [FromBody] CreateEventRequest request,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] CreateEvent.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CreateEvent.Command(request, currentUser));
+        var result = await handler.Handle(new CreateEvent.Command(request, currentUser), cancellationToken);
         return result.ToHttpResult(x => $"/events/{x}");
     }
 
     private static async Task<Microsoft.AspNetCore.Http.IResult> SearchEvents(
         [FromBody] SearchEvents.SearchEventsRequest request,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender) 
+        [FromServices] SearchEvents.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new SearchEvents.Command(request, currentUser));
+        var result = await handler.Handle(new SearchEvents.Command(request, currentUser), cancellationToken);
         return result.ToHttpResult();
     }
 
@@ -98,9 +99,12 @@ public static class EventEndpoints
         Guid eventId,
         [FromBody] UpdateEventRequest request,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] UpdateEvent.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new DeafSocial.Application.Events.UpdateEvent.Command(eventId, request, currentUser));
+        var result = await handler.Handle(
+            new DeafSocial.Application.Events.UpdateEvent.Command(eventId, request, currentUser),
+            cancellationToken);
         return result.ToHttpResult();
     }
 
@@ -108,45 +112,52 @@ public static class EventEndpoints
         Guid eventId,
         [FromBody] DeafSocial.Application.Events.CloneEvent.CloneEventRequest request,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] DeafSocial.Application.Events.CloneEvent.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new DeafSocial.Application.Events.CloneEvent.Command(eventId, request, currentUser));
+        var result = await handler.Handle(
+            new DeafSocial.Application.Events.CloneEvent.Command(eventId, request, currentUser),
+            cancellationToken);
         return result.ToHttpResult(x => $"/events/{x}");
     }
 
     private static async Task<IResult> GetEvent(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] GetEvent.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetEvent.Query(eventId, currentUser));
+        var result = await handler.Handle(new GetEvent.Query(eventId, currentUser), cancellationToken);
         return result.ToHttpResult();
     }
 
     private static async Task<IResult> GetEventAttendees(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] GetEventAttendees.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new GetEventAttendees.Query(eventId, currentUser));
+        var result = await handler.Handle(new GetEventAttendees.Query(eventId, currentUser), cancellationToken);
         return result.ToHttpResult();
     }
 
     private static async Task<IResult> BookEvent(
         Guid eventId,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] BookEvent.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new BookEvent.Command(eventId, currentUser));
+        var result = await handler.Handle(new BookEvent.Command(eventId, currentUser), cancellationToken);
         return result.ToHttpResult();
     }
 
     private static async Task<IResult> BookEventAsGuest(
         Guid eventId,
         [FromBody] BookEventAsGuestRequest request,
-        [FromServices] ISender sender)
+        [FromServices] BookEventAsGuest.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new BookEventAsGuest.Command(eventId, request.GuestName));
+        var result = await handler.Handle(new BookEventAsGuest.Command(eventId, request.GuestName), cancellationToken);
         return result.ToHttpResult();
     }
 
@@ -154,9 +165,10 @@ public static class EventEndpoints
         Guid eventId,
         [FromBody] CancelEventBookingRequest request,
         [FromServices] CurrentUser currentUser,
-        [FromServices] ISender sender)
+        [FromServices] CancelBooking.Handler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await sender.Send(new CancelBooking.Command(eventId, request.Reason, currentUser));
+        var result = await handler.Handle(new CancelBooking.Command(eventId, request.Reason, currentUser), cancellationToken);
         return result.ToHttpResult();
     }
 }

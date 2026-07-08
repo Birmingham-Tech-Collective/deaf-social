@@ -2,13 +2,12 @@ using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
-using DeafSocial.Application.Messaging;
 
 namespace DeafSocial.Application.Events;
 
 public static class BookEvent
 {
-    public sealed record Command(Guid EventId, CurrentUser CurrentUser) : IRequest<Result<Response>>;
+    public sealed record Command(Guid EventId, CurrentUser CurrentUser);
 
     public sealed record Response(
         Guid EventId,
@@ -20,7 +19,6 @@ public static class BookEvent
     public sealed class Handler(
         IEventRepository eventRepository,
         IEventBookingRepository bookingRepository)
-        : IRequestHandler<Command, Result<Response>>
     {
         public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {

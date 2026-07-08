@@ -3,7 +3,6 @@ using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints;
 using DeafSocial.Api.Middleware;
 using DeafSocial.Application.Events;
-using DeafSocial.Application.Messaging;
 using DeafSocial.Domain;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Infrastructure.Aws;
@@ -70,7 +69,18 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
-builder.Services.AddApplicationMessaging(typeof(CreateEvent.Handler).Assembly);
+// Feature handlers — called directly from endpoints (no mediator indirection).
+builder.Services.AddScoped<CreateEvent.Handler>();
+builder.Services.AddScoped<GetEvent.Handler>();
+builder.Services.AddScoped<SearchEvents.Handler>();
+builder.Services.AddScoped<UpdateEvent.Handler>();
+builder.Services.AddScoped<CloneEvent.Handler>();
+builder.Services.AddScoped<BookEvent.Handler>();
+builder.Services.AddScoped<BookEventAsGuest.Handler>();
+builder.Services.AddScoped<CancelBooking.Handler>();
+builder.Services.AddScoped<GetEventAttendees.Handler>();
+builder.Services.AddScoped<PresignEventImage.Handler>();
+builder.Services.AddScoped<FinalizeEventImage.Handler>();
 
 // AWS services
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);

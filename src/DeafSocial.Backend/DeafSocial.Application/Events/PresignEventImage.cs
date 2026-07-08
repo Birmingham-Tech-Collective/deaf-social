@@ -2,7 +2,6 @@ using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Models;
-using DeafSocial.Application.Messaging;
 
 namespace DeafSocial.Application.Events;
 
@@ -13,7 +12,7 @@ public static class PresignEventImage
         string FileName,
         string ContentType,
         long FileSizeBytes,
-        CurrentUser CurrentUser) : IRequest<Result<Response>>;
+        CurrentUser CurrentUser);
 
     public sealed record Response(
         Guid IntentId,
@@ -25,7 +24,7 @@ public static class PresignEventImage
         IEventRepository eventRepository,
         IEventImageRepository imageRepository,
         IEventImageStorageService storageService,
-        MediaStorageLimits limits) : IRequestHandler<Command, Result<Response>>
+        MediaStorageLimits limits)
     {
         public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {

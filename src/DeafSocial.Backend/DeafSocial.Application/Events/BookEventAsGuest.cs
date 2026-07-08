@@ -1,7 +1,7 @@
 using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
-using MediatR;
+using DeafSocial.Application.Messaging;
 
 namespace DeafSocial.Application.Events;
 

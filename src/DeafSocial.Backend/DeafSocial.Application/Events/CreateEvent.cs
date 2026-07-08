@@ -3,7 +3,7 @@ using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Abstractions.Services;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
-using MediatR;
+using DeafSocial.Application.Messaging;
 using NetTopologySuite.Geometries;
 using Ardalis.Result;
 using DeafSocial.Domain.Support;

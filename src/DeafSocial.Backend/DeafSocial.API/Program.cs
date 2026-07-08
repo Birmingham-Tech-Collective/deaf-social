@@ -3,6 +3,7 @@ using DeafSocial.Api.Auth;
 using DeafSocial.Api.Endpoints;
 using DeafSocial.Api.Middleware;
 using DeafSocial.Application.Events;
+using DeafSocial.Application.Messaging;
 using DeafSocial.Domain;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Infrastructure.Aws;
@@ -12,6 +13,7 @@ using DeafSocial.Infrastructure.ExternalApi;
 using DeafSocial.Infrastructure.FeatureFlags;
 using DeafSocial.Infrastructure.MediaStorage;
 using DeafSocial.Infrastructure.Postgres;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -68,7 +70,7 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
-builder.Services.AddMediatR(c => c.RegisterServicesFromAssemblyContaining<CreateEvent.Handler>());
+builder.Services.AddApplicationMessaging(typeof(CreateEvent.Handler).Assembly);
 
 // AWS services
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
@@ -80,6 +82,16 @@ if (builder.Environment.IsDevelopment())
 else
 {
     builder.Services.AddAwsModule(builder.Configuration);
+
+    // On Lambda there is no writable user profile, so DataProtection keys are otherwise held in
+    // an ephemeral in-memory ring that regenerates on every cold start (spamming warnings and
+    // breaking any IDataProtector consumer across instances). Persist them to SSM Parameter Store
+    // (SecureString, encrypted at rest) and pin the application name so all instances share a ring.
+    var ssmKeyPrefix = builder.Configuration["DataProtection:SsmParameterPrefix"]
+        ?? "/deaf-social/dataprotection/";
+    builder.Services.AddDataProtection()
+        .SetApplicationName("deaf-social")
+        .PersistKeysToAWSSystemsManager(ssmKeyPrefix);
 }
 
 builder.Services.AddDomain();

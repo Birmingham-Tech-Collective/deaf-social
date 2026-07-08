@@ -1,6 +1,6 @@
 using DeafSocial.Application.Events;
 using DeafSocial.Domain.Models;
-using MediatR;
+using DeafSocial.Application.Messaging;
 using Microsoft.AspNetCore.Mvc;
 using static DeafSocial.Application.Events.CreateEvent;
 using static DeafSocial.Application.Events.UpdateEvent;

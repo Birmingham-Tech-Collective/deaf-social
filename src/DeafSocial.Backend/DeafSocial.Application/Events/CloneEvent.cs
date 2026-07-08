@@ -3,7 +3,7 @@ using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using DeafSocial.Domain.Support;
-using MediatR;
+using DeafSocial.Application.Messaging;
 
 namespace DeafSocial.Application.Events;
 

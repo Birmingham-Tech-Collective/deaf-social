@@ -2,7 +2,6 @@ using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Models;
-using MediatR;
 
 namespace DeafSocial.Application.Events;
 
@@ -11,7 +10,7 @@ public static class FinalizeEventImage
     public sealed record Command(
         Guid EventId,
         Guid IntentId,
-        CurrentUser CurrentUser) : IRequest<Result<Response>>;
+        CurrentUser CurrentUser);
 
     public sealed record Response(
         Guid Id,
@@ -23,7 +22,7 @@ public static class FinalizeEventImage
     public sealed class Handler(
         IEventRepository eventRepository,
         IEventImageRepository imageRepository,
-        IEventImageStorageService storageService) : IRequestHandler<Command, Result<Response>>
+        IEventImageStorageService storageService)
     {
         public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {

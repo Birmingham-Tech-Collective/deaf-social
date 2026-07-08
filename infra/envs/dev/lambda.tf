@@ -124,6 +124,43 @@ resource "aws_iam_role_policy_attachment" "lambda_s3_media_storage_attach" {
   policy_arn = aws_iam_policy.lambda_s3_media_storage.arn
 }
 
+# ASP.NET Core DataProtection keys, persisted to SSM Parameter Store (SecureString) so they
+# survive Lambda cold starts instead of regenerating in-memory each container. SecureString is
+# encrypted with the AWS-managed `aws/ssm` key, so the role also needs KMS access via SSM.
+resource "aws_iam_policy" "lambda_dataprotection_ssm" {
+  name = "${local.name_prefix}-lambda-dataprotection-ssm"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "ssm:GetParametersByPath",
+          "ssm:GetParameters",
+          "ssm:GetParameter",
+          "ssm:PutParameter"
+        ]
+        Resource = "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/deaf-social/dataprotection/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey"]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "kms:ViaService" = "ssm.${var.aws_region}.amazonaws.com"
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_dataprotection_ssm_attach" {
+  role       = aws_iam_role.api_lambda.name
+  policy_arn = aws_iam_policy.lambda_dataprotection_ssm.arn
+}
+
 # ----------------------------
 # Lambda function (placeholder)
 # ----------------------------

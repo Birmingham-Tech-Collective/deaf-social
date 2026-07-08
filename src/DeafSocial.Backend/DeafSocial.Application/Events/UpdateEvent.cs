@@ -2,7 +2,6 @@ using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
 using DeafSocial.Domain.Support;
-using MediatR;
 using Ardalis.Result;
 
 namespace DeafSocial.Application.Events;
@@ -12,7 +11,7 @@ public static class UpdateEvent
     public sealed record Command(
         Guid EventId,
         UpdateEventRequest Request,
-        CurrentUser CurrentUser) : IRequest<Result>;
+        CurrentUser CurrentUser);
 
     public sealed record UpdateEventRequest(
         string Title,
@@ -36,7 +35,7 @@ public static class UpdateEvent
         double? Latitude,
         double? Longitude);
 
-    public sealed class Handler : IRequestHandler<Command, Result>
+    public sealed class Handler
     {
         private readonly IEventRepository _eventRepository;
 

@@ -2,7 +2,6 @@ using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
-using MediatR;
 
 namespace DeafSocial.Application.Events;
 
@@ -10,7 +9,7 @@ public static class SearchEvents
 {
     public sealed record Command(
         SearchEventsRequest Request,
-        CurrentUser CurrentUser) : IRequest<Result<Response>>;
+        CurrentUser CurrentUser);
 
     public sealed record SearchEventsRequest(
         double? Latitude,
@@ -58,8 +57,7 @@ public static class SearchEvents
         double? Latitude,
         double? Longitude);
 
-    public sealed class Handler(IEventRepository eventRepository) 
-        : IRequestHandler<Command, Result<Response>>
+    public sealed class Handler(IEventRepository eventRepository)
     {
         public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {

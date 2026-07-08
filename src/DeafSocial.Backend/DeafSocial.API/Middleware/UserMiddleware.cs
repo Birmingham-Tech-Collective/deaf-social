@@ -11,7 +11,8 @@ public sealed class UserMiddleware(
     CurrentUser currentUser,
     IUserRepository userRepository,
     RequestContext requestContext,
-    ICacheService cacheService) : IMiddleware
+    ICacheService cacheService,
+    ILogger<UserMiddleware> logger) : IMiddleware
 {
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
@@ -22,12 +23,29 @@ public sealed class UserMiddleware(
             return;
         }
 
+        await ResolveCurrentUserAsync(context);
+
+        // Stamp every log line emitted for the rest of this request with who it belongs to and
+        // its correlation id, so framework/EF logs (which don't run through our catch block) are
+        // attributable to a user and request. CorrelationId is set upstream by
+        // ExceptionLoggingMiddleware; UserId is set just above.
+        using (logger.BeginScope(new Dictionary<string, object>
+        {
+            ["UserId"] = requestContext.UserId ?? "anonymous",
+            ["CorrelationId"] = requestContext.CorrelationId ?? string.Empty,
+        }))
+        {
+            await next(context);
+        }
+    }
+
+    private async Task ResolveCurrentUserAsync(HttpContext context)
+    {
         var principal = context.User;
 
         if (principal?.Identity?.IsAuthenticated != true)
         {
             SetGuest();
-            await next(context);
             return;
         }
 
@@ -66,8 +84,6 @@ public sealed class UserMiddleware(
             currentUser.Email = user.Email;
             requestContext.UserId = user.Id.ToString();
         }
-
-        await next(context);
     }
 
     private void SetGuest()

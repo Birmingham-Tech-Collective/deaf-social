@@ -3,7 +3,6 @@ using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Abstractions.Services;
 using DeafSocial.Domain.Entities;
 using DeafSocial.Domain.Models;
-using MediatR;
 using NetTopologySuite.Geometries;
 using Ardalis.Result;
 using DeafSocial.Domain.Support;
@@ -14,7 +13,7 @@ public static class CreateEvent
 {
     public sealed record Command(
         CreateEventRequest Request,
-        CurrentUser CurrentUser) : IRequest<Result<Guid>>;
+        CurrentUser CurrentUser);
 
     public sealed record CreateEventRequest(
         string Title,
@@ -38,7 +37,7 @@ public static class CreateEvent
         double? Latitude,
         double? Longitude);
 
-    public sealed class Handler : IRequestHandler<Command, Result<Guid>>
+    public sealed class Handler
     {
         private readonly IEventRepository _eventRepository;
         private readonly IFeatureFlagService _featureFlagService;

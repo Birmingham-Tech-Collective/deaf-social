@@ -1,20 +1,18 @@
 using Ardalis.Result;
 using DeafSocial.Domain.Abstractions.Infrastructure.Repositories;
 using DeafSocial.Domain.Entities;
-using MediatR;
 
 namespace DeafSocial.Application.Events;
 
 public static class BookEventAsGuest
 {
-    public sealed record Command(Guid EventId, string GuestName) : IRequest<Result<Response>>;
+    public sealed record Command(Guid EventId, string GuestName);
 
     public sealed record Response(Guid BookingId, string GuestName, DateTimeOffset BookedAt);
 
     public sealed class Handler(
         IEventRepository eventRepository,
         IGuestBookingRepository guestBookingRepository)
-        : IRequestHandler<Command, Result<Response>>
     {
         public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {

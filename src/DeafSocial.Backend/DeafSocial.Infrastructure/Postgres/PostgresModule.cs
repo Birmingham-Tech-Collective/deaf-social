@@ -53,9 +53,11 @@ public static class PostgresModule
     {
         var builder = new NpgsqlConnectionStringBuilder(connectionString)
         {
-            // Discard pooled connections idle for more than a minute — bounds how long a
-            // stale-across-freeze connection can survive in the pool.
-            ConnectionIdleLifetime = 60,
+            // The EventBridge warmup ping (lambda.tf) hits GET /db-health every 5 minutes to
+            // keep a connection alive in the pool. Idle lifetime must exceed that interval,
+            // otherwise the warmup's own connection is pruned before the next ping reuses it
+            // and every real request still pays the stale-connection retry cost.
+            ConnectionIdleLifetime = 360,
             ConnectionPruningInterval = 10,
             // Detect connections the server has closed underneath us.
             KeepAlive = 30,

@@ -42,7 +42,7 @@ public class PostgresModuleTests
 
         var cs = new NpgsqlConnectionStringBuilder(context.Database.GetConnectionString());
 
-        cs.ConnectionIdleLifetime.ShouldBe(60);
+        cs.ConnectionIdleLifetime.ShouldBe(360);
         cs.KeepAlive.ShouldBe(30);
         cs.MaxPoolSize.ShouldBe(20);
     }

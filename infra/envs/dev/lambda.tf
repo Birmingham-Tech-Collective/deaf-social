@@ -236,11 +236,13 @@ resource "aws_cloudwatch_event_target" "lambda_warmup" {
   # The Lambda runs ASP.NET Core via the API Gateway HTTP API (v2) proxy adapter,
   # which can only deserialize a v2 proxy event. A raw EventBridge event throws on
   # every invoke (was erroring 864x/day and warming nothing). Send a minimal v2
-  # payload that routes to the public GET /health endpoint to actually warm it.
+  # payload that routes to the public GET /db-health endpoint — /health only warms
+  # the container, not the Npgsql connection pool, so real requests were still
+  # paying the stale-connection retry cost (see PostgresModule.HardenForLambda).
   input = jsonencode({
     version        = "2.0"
-    routeKey       = "GET /health"
-    rawPath        = "/health"
+    routeKey       = "GET /db-health"
+    rawPath        = "/db-health"
     rawQueryString = ""
     headers        = { "user-agent" = "lambda-warmup" }
     requestContext = {
@@ -248,13 +250,13 @@ resource "aws_cloudwatch_event_target" "lambda_warmup" {
       apiId      = "warmup"
       domainName = "warmup.local"
       requestId  = "warmup"
-      routeKey   = "GET /health"
+      routeKey   = "GET /db-health"
       stage      = "$default"
       time       = "01/Jan/2026:00:00:00 +0000"
       timeEpoch  = 1767225600000
       http = {
         method    = "GET"
-        path      = "/health"
+        path      = "/db-health"
         protocol  = "HTTP/1.1"
         sourceIp  = "127.0.0.1"
         userAgent = "lambda-warmup"

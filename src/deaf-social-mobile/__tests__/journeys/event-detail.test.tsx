@@ -132,6 +132,34 @@ describe("Event Detail Journey", () => {
             expect(mockRouter.replace).not.toHaveBeenCalled();
         });
 
+        it("RSVP button is disabled while auth is still loading — regression: prevents premature guest modal on deep-link cold start", async () => {
+            // When the app cold-starts via a shared event link, useAuthMe initialises
+            // with isMeLoaded=false before the /me network call completes.  Without the
+            // !isMeLoaded guard the button was enabled immediately, onRsvp saw
+            // !isAuthenticated, and opened the guest-name prompt even for users who had
+            // a valid stored session.
+            mockUseAuthMe.mockReturnValue({
+                me: null,
+                isMeLoaded: false,
+                isAuthenticated: false,
+                error: null,
+                displayName: "Guest",
+            });
+
+            renderWithProviders(<EventDetails />);
+
+            await waitFor(() =>
+                expect(screen.getByText("Deaf Social Meetup")).toBeTruthy()
+            );
+
+            act(() => {
+                fireEvent.press(screen.getByText("I'm going"));
+            });
+
+            // Guest name prompt must NOT appear while auth is unresolved
+            expect(screen.queryByText("What's your name?")).toBeNull();
+        });
+
         it("shows You're going! on reload when the guest previously RSVPd", async () => {
             // Regression: hasGuestRsvpd was in-memory state only — reloading the
             // page reset it to false, letting the guest RSVP again.

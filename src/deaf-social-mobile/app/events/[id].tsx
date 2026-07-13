@@ -331,7 +331,8 @@ export default function EventDetails() {
                                 <Button
                                     mode="contained"
                                     onPress={onRsvp}
-                                    disabled={hasGuestRsvpd}
+                                    disabled={hasGuestRsvpd || !isMeLoaded}
+                                    loading={!isMeLoaded}
                                 >
                                     {data?.isGoing ? "Cancel RSVP" : hasGuestRsvpd ? "You're going!" : "I'm going"}
                                 </Button>

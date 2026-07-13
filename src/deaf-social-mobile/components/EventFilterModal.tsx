@@ -160,6 +160,7 @@ export function EventFilterModal({
                             <View style={[styles.toggleRow, styles.toggleRowBorder, { borderColor: theme.colors.outline }]}>
                                 <Text variant="bodyMedium">View past events</Text>
                                 <Switch
+                                    accessibilityLabel="View past events"
                                     value={draft.viewPastEvents}
                                     onValueChange={(v) => onDraftChange({ ...draft, viewPastEvents: v })}
                                 />
@@ -168,6 +169,7 @@ export function EventFilterModal({
                         <View style={styles.toggleRow}>
                             <Text variant="bodyMedium">Only my events</Text>
                             <Switch
+                                accessibilityLabel="Only my events"
                                 value={draft.onlyMyEvents}
                                 onValueChange={(v) => onDraftChange({ ...draft, onlyMyEvents: v })}
                             />

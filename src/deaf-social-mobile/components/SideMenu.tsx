@@ -146,7 +146,7 @@ export function SideMenu({
                     <Text variant="bodyMedium" style={[styles.itemLabel, { color: labelColor }]}>
                         Dark mode
                     </Text>
-                    <Switch value={isDark} onValueChange={onToggleTheme} />
+                    <Switch accessibilityLabel="Dark mode" value={isDark} onValueChange={onToggleTheme} />
                 </View>
                 <Pressable onPress={onDismiss} style={styles.closeBtn}>
                     <Text style={{ color: theme.colors.onSurfaceVariant, fontSize: 14, fontWeight: "500" }}>

@@ -88,6 +88,9 @@ export function EventFilterModal({
 
                     <TextInput
                         label="Search by name"
+                        // Paper's visual `label` is not wired to the underlying input on web,
+                        // so set an explicit accessible name for WCAG 4.1.2.
+                        accessibilityLabel="Search by name"
                         mode="outlined"
                         value={draft.searchText}
                         onChangeText={(v) => onDraftChange({ ...draft, searchText: v })}

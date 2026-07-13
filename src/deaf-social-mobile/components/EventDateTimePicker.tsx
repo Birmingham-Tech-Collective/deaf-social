@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { Button, HelperText, Text, useTheme } from "react-native-paper";
 import { spacing } from "@/styles/spacing";
@@ -15,6 +15,10 @@ export function EventDateTimePicker({ value, onChange, label = "Start date/time"
     const isAndroid = Platform.OS === "android";
     const [showPicker, setShowPicker] = useState(false);
     const [textValue, setTextValue] = useState(value ? value.toISOString().slice(0, 16) : "");
+    // Unique id so the visible label can be programmatically associated with the
+    // web <input> via aria-labelledby (WCAG 4.1.2). Reusing the visible text keeps
+    // the accessible name in sync with what sighted users see.
+    const labelId = useId();
 
     const isDark = theme.dark;
     const DateTimePicker = isWeb || isAndroid
@@ -63,12 +67,13 @@ export function EventDateTimePicker({ value, onChange, label = "Start date/time"
     if (isWeb) {
         return (
             <View style={styles.webWrapper}>
-                <Text variant="labelSmall" style={[styles.webLabel, { color: theme.colors.onSurfaceVariant }]}>
+                <Text nativeID={labelId} variant="labelSmall" style={[styles.webLabel, { color: theme.colors.onSurfaceVariant }]}>
                     {label}
                 </Text>
                 {/* @ts-ignore — raw HTML input is valid on React Native Web */}
                 <input
                     type="datetime-local"
+                    aria-labelledby={labelId}
                     value={textValue}
                     onChange={(e: any) => {
                         const val = e.target.value;

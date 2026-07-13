@@ -365,7 +365,25 @@ describe("Event Detail Journey", () => {
     // Sharing & location actions
     // ══════════════════════════════════════════════════════════════════════════
 
-    it.todo("share button invokes shareEvent utility with the current event and id");
+    // a11y regression: the Appbar share button is icon-only, so it must expose an
+    // accessibilityLabel or screen-reader users hear only "button" (WCAG 4.1.2).
+    // findByLabelText resolves the accessible name, so this fails if the label is
+    // dropped — and it also covers the shareEvent wiring.
+    it("share button is labelled 'Share event' and invokes shareEvent when pressed", async () => {
+        mockUseAuthMe.mockReturnValue(USER_AUTH);
+
+        renderWithProviders(<EventDetails />);
+
+        // The share action only mounts once the event has loaded.
+        const shareBtn = await screen.findByLabelText("Share event");
+
+        act(() => {
+            fireEvent.press(shareBtn);
+        });
+
+        const { shareEvent } = jest.requireMock("@/utils/eventSharing") as { shareEvent: jest.Mock };
+        await waitFor(() => expect(shareEvent).toHaveBeenCalled());
+    });
 
     it.todo("Open in Maps button calls openInMaps with the event location");
 

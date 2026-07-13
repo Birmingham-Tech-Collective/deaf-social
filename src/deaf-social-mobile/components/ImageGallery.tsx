@@ -63,7 +63,7 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
                         <Text variant="bodyMedium" style={styles.counter}>
                             {lightboxIndex !== null ? `${lightboxIndex + 1} / ${images.length}` : ""}
                         </Text>
-                        <IconButton icon="close" onPress={onClose} />
+                        <IconButton icon="close" accessibilityLabel="Close image viewer" onPress={onClose} />
                     </View>
 
                     <FlatList
@@ -95,6 +95,7 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
                         <View style={styles.lightboxNav}>
                             <IconButton
                                 icon="chevron-left"
+                                accessibilityLabel="Previous image"
                                 size={32}
                                 disabled={lightboxIndex === 0}
                                 onPress={() => goTo((lightboxIndex ?? 0) - 1)}
@@ -112,6 +113,7 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
                             </View>
                             <IconButton
                                 icon="chevron-right"
+                                accessibilityLabel="Next image"
                                 size={32}
                                 disabled={lightboxIndex === images.length - 1}
                                 onPress={() => goTo((lightboxIndex ?? 0) + 1)}

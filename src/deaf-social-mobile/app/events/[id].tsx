@@ -248,6 +248,7 @@ export default function EventDetails() {
                                 lightboxIndex={lightboxIndex}
                                 onOpen={setLightboxIndex}
                                 onClose={() => setLightboxIndex(null)}
+                                eventTitle={event.title}
                             />
                         )}
 

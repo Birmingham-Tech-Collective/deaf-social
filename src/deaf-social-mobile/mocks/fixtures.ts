@@ -43,7 +43,14 @@ export const eventFixture: EventDto = {
         postcode: "EC1A 1BB",
     },
     timezone: "Europe/London",
-    images: [],
+    images: [
+        {
+            id: "image-1",
+            url: "https://picsum.photos/seed/deaf-social-event/800/600",
+            isCover: false,
+            sortOrder: 0,
+        },
+    ],
     coverImageUrl: null,
     videoUrl: null,
 };

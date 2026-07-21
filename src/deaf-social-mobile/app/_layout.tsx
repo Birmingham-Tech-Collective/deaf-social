@@ -8,8 +8,14 @@ import * as WebBrowser from "expo-web-browser";
 import { FeatureFlagsContext, FeatureFlagsContextValueType } from "@/contexts/FeatureFlagsContext";
 import { lightTheme, darkTheme } from "@/styles/theme";
 import { useFeatureFlagsQuery } from "@/hooks/useFeatureFlagsQuery";
+import { webPaperIcon } from "@/components/WebPaperIcon";
 
 WebBrowser.maybeCompleteAuthSession();
+
+// Web-only: Paper's default icon renderer leaves a nameless role="img" element in
+// the DOM (WCAG 1.1.1) even inside a labelled button. WebPaperIcon hides it from
+// the accessibility tree instead, matching Paper's own (correct) native behaviour.
+const paperSettings = Platform.OS === "web" ? { icon: webPaperIcon } : undefined;
 
 // Accessibility-audit builds only: EXPO_PUBLIC_ENABLE_MSW=true starts an MSW
 // browser worker so audited pages render with mock data (see mocks/browser.ts).
@@ -92,7 +98,7 @@ function AppContent() {
         <ThemeContext.Provider value={{ isDark, toggleTheme: () => setIsDark((v) => !v) }}>
             <QueryClientProvider client={queryClient}>
                 <FeatureFlagsProvider>
-                    <PaperProvider theme={theme}>
+                    <PaperProvider theme={theme} settings={paperSettings}>
                         <RootStack />
                     </PaperProvider>
                 </FeatureFlagsProvider>

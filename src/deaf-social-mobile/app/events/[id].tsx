@@ -214,7 +214,7 @@ export default function EventDetails() {
             <Appbar.Header>
                 <Appbar.BackAction onPress={handleBack} />
                 <Appbar.Content title={event?.title ?? "Event"} />
-                {event && <Appbar.Action icon="share-variant" onPress={onShare} />}
+                {event && <Appbar.Action icon="share-variant" accessibilityLabel="Share event" onPress={onShare} />}
             </Appbar.Header>
 
             <ScrollView contentContainerStyle={styles.scrollContent}>
@@ -248,6 +248,7 @@ export default function EventDetails() {
                                 lightboxIndex={lightboxIndex}
                                 onOpen={setLightboxIndex}
                                 onClose={() => setLightboxIndex(null)}
+                                eventTitle={event.title}
                             />
                         )}
 

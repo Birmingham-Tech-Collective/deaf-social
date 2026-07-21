@@ -59,7 +59,14 @@ export function EventCardCover({ title, imageUrl, height = 110, onPress }: Event
     const coverStyle = { height };
 
     const content = imageUrl
-        ? <Image source={{ uri: imageUrl }} style={coverStyle} resizeMode="cover" />
+        ? (
+            <Image
+                source={{ uri: imageUrl }}
+                style={coverStyle}
+                resizeMode="cover"
+                accessibilityLabel={`Cover image for ${title}`}
+            />
+        )
         : (() => {
             const [colorA, colorB] = getPalette(title);
             return (

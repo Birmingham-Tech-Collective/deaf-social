@@ -147,7 +147,7 @@ export default function Home() {
 
                 <View style={styles.content}>
                     <View style={styles.headerTop}>
-                        <IconButton icon="menu" onPress={onMenuToggle} style={styles.menuBtn} />
+                        <IconButton icon="menu" accessibilityLabel="Open menu" onPress={onMenuToggle} style={styles.menuBtn} />
                         <View style={styles.headerTitle}>
                             <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
                                 {headerPrefix}
@@ -157,10 +157,11 @@ export default function Home() {
                             </Text>
                         </View>
                         <View style={styles.headerActions}>
-                            <IconButton icon="magnify" onPress={openFilter} />
+                            <IconButton icon="magnify" accessibilityLabel="Search and filter events" onPress={openFilter} />
                             {isAuthenticated && isCreateEventEnabled && (
                                 <IconButton
                                     icon="plus"
+                                    accessibilityLabel="Create event"
                                     mode="contained"
                                     containerColor={theme.colors.primary}
                                     iconColor={theme.colors.onPrimary}

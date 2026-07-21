@@ -16,12 +16,14 @@ type Props = {
     lightboxIndex: number | null;
     onOpen: (index: number) => void;
     onClose: () => void;
+    /** Used to build accessible labels — images have no caption of their own */
+    eventTitle?: string;
 };
 
 const THUMBNAIL_SIZE = 80;
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, onClose }: Props) {
+export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, onClose, eventTitle }: Props) {
     const theme = useTheme();
     const lightboxRef = useRef<FlatList>(null);
 
@@ -45,9 +47,17 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
             <View style={styles.thumbnailRow}>
                 {thumbnailImages.map((img) => {
                     const fullIndex = images.findIndex((i) => i.id === img.id);
+                    const label = eventTitle
+                        ? `Photo ${fullIndex + 1} of ${images.length} for ${eventTitle}`
+                        : `Photo ${fullIndex + 1} of ${images.length}`;
                     return (
                         <Pressable key={img.id} onPress={() => onOpen(fullIndex)} style={styles.thumbnail}>
-                            <Image source={{ uri: img.url }} style={styles.thumbnailImage} resizeMode="cover" />
+                            <Image
+                                source={{ uri: img.url }}
+                                style={styles.thumbnailImage}
+                                resizeMode="cover"
+                                accessibilityLabel={label}
+                            />
                         </Pressable>
                     );
                 })}
@@ -63,7 +73,7 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
                         <Text variant="bodyMedium" style={styles.counter}>
                             {lightboxIndex !== null ? `${lightboxIndex + 1} / ${images.length}` : ""}
                         </Text>
-                        <IconButton icon="close" onPress={onClose} />
+                        <IconButton icon="close" accessibilityLabel="Close image viewer" onPress={onClose} />
                     </View>
 
                     <FlatList
@@ -80,12 +90,17 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
                             index,
                         })}
                         onMomentumScrollEnd={onLightboxScroll}
-                        renderItem={({ item }) => (
+                        renderItem={({ item, index }) => (
                             <View style={styles.lightboxSlide}>
                                 <Image
                                     source={{ uri: item.url }}
                                     style={styles.lightboxImage}
                                     resizeMode="contain"
+                                    accessibilityLabel={
+                                        eventTitle
+                                            ? `Photo ${index + 1} of ${images.length} for ${eventTitle}`
+                                            : `Photo ${index + 1} of ${images.length}`
+                                    }
                                 />
                             </View>
                         )}
@@ -95,6 +110,7 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
                         <View style={styles.lightboxNav}>
                             <IconButton
                                 icon="chevron-left"
+                                accessibilityLabel="Previous image"
                                 size={32}
                                 disabled={lightboxIndex === 0}
                                 onPress={() => goTo((lightboxIndex ?? 0) - 1)}
@@ -112,6 +128,7 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
                             </View>
                             <IconButton
                                 icon="chevron-right"
+                                accessibilityLabel="Next image"
                                 size={32}
                                 disabled={lightboxIndex === images.length - 1}
                                 onPress={() => goTo((lightboxIndex ?? 0) + 1)}

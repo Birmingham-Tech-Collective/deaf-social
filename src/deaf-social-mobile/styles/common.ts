@@ -3,6 +3,7 @@
  */
 import { StyleSheet } from "react-native";
 import { spacing } from "./spacing";
+import { grid } from "./grid";
 
 export const commonStyles = StyleSheet.create({
   // Layout containers
@@ -36,6 +37,9 @@ export const commonStyles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: 16,
     maxHeight: "85%",
+    maxWidth: grid.detailMaxWidth,
+    width: "100%",
+    alignSelf: "center",
     gap: spacing.md,
   },
   modalResults: {

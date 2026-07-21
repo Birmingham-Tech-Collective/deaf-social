@@ -41,3 +41,7 @@ app-example
 # generated native folders
 /ios
 /android
+
+# accessibility audit artifacts
+a11y-report.md
+a11y-results.json

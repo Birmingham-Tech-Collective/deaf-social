@@ -88,6 +88,9 @@ export function EventFilterModal({
 
                     <TextInput
                         label="Search by name"
+                        // Paper's visual `label` is not wired to the underlying input on web,
+                        // so set an explicit accessible name for WCAG 4.1.2.
+                        accessibilityLabel="Search by name"
                         mode="outlined"
                         value={draft.searchText}
                         onChangeText={(v) => onDraftChange({ ...draft, searchText: v })}
@@ -157,6 +160,7 @@ export function EventFilterModal({
                             <View style={[styles.toggleRow, styles.toggleRowBorder, { borderColor: theme.colors.outline }]}>
                                 <Text variant="bodyMedium">View past events</Text>
                                 <Switch
+                                    accessibilityLabel="View past events"
                                     value={draft.viewPastEvents}
                                     onValueChange={(v) => onDraftChange({ ...draft, viewPastEvents: v })}
                                 />
@@ -165,6 +169,7 @@ export function EventFilterModal({
                         <View style={styles.toggleRow}>
                             <Text variant="bodyMedium">Only my events</Text>
                             <Switch
+                                accessibilityLabel="Only my events"
                                 value={draft.onlyMyEvents}
                                 onValueChange={(v) => onDraftChange({ ...draft, onlyMyEvents: v })}
                             />

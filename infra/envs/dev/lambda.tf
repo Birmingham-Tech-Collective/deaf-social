@@ -236,13 +236,18 @@ resource "aws_cloudwatch_event_target" "lambda_warmup" {
   # The Lambda runs ASP.NET Core via the API Gateway HTTP API (v2) proxy adapter,
   # which can only deserialize a v2 proxy event. A raw EventBridge event throws on
   # every invoke (was erroring 864x/day and warming nothing). Send a minimal v2
-  # payload that routes to the public GET /db-health endpoint — /health only warms
-  # the container, not the Npgsql connection pool, so real requests were still
-  # paying the stale-connection retry cost (see PostgresModule.HardenForLambda).
+  # payload that routes to the public GET /health endpoint — deliberately not
+  # /db-health. Pinging the DB every 5 minutes kept the Neon compute endpoint
+  # active around the clock, which burned through the free tier's compute-hour
+  # quota despite negligible real traffic (Neon bills by wall-clock active time,
+  # not query count). /health only warms the container/JIT; the Npgsql pool is
+  # left to go cold and reconnect on the first real request after a Neon
+  # autosuspend, which EnableRetryOnFailure/HardenForLambda already absorb
+  # (see PostgresModule.cs).
   input = jsonencode({
     version        = "2.0"
-    routeKey       = "GET /db-health"
-    rawPath        = "/db-health"
+    routeKey       = "GET /health"
+    rawPath        = "/health"
     rawQueryString = ""
     headers        = { "user-agent" = "lambda-warmup" }
     requestContext = {
@@ -250,13 +255,13 @@ resource "aws_cloudwatch_event_target" "lambda_warmup" {
       apiId      = "warmup"
       domainName = "warmup.local"
       requestId  = "warmup"
-      routeKey   = "GET /db-health"
+      routeKey   = "GET /health"
       stage      = "$default"
       time       = "01/Jan/2026:00:00:00 +0000"
       timeEpoch  = 1767225600000
       http = {
         method    = "GET"
-        path      = "/db-health"
+        path      = "/health"
         protocol  = "HTTP/1.1"
         sourceIp  = "127.0.0.1"
         userAgent = "lambda-warmup"

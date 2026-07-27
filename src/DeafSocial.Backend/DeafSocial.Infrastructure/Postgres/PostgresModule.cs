@@ -53,10 +53,11 @@ public static class PostgresModule
     {
         var builder = new NpgsqlConnectionStringBuilder(connectionString)
         {
-            // The EventBridge warmup ping (lambda.tf) hits GET /db-health every 5 minutes to
-            // keep a connection alive in the pool. Idle lifetime must exceed that interval,
-            // otherwise the warmup's own connection is pruned before the next ping reuses it
-            // and every real request still pays the stale-connection retry cost.
+            // The Lambda warmup ping (lambda.tf) hits GET /health, not /db-health, so it no
+            // longer keeps a connection alive — Neon is allowed to autosuspend when idle,
+            // which is the point (it was previously running 24/7 and burning the free-tier
+            // compute quota). This just bounds how long a pooled connection survives, since
+            // Neon can suspend/drop it out from under us at any time.
             ConnectionIdleLifetime = 360,
             ConnectionPruningInterval = 10,
             // Detect connections the server has closed underneath us.

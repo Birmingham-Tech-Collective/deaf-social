@@ -11,6 +11,14 @@ permissions:
   contents: read
   pull-requests: read
 
+# Terraform plan/apply share one remote state (envs/dev/terraform.tfstate) and
+# take out a DynamoDB lock while running. Two PRs whose plans start at the same
+# moment otherwise race for that lock and one hard-fails instead of waiting.
+# Queue runs against the same state instead of letting them collide.
+concurrency:
+  group: terraform-dev-state
+  cancel-in-progress: false
+
 env:
   TF_VAR_google_client_id: ${{ secrets.TF_VAR_GOOGLE_CLIENT_ID }}
   TF_VAR_google_client_secret: ${{ secrets.TF_VAR_GOOGLE_CLIENT_SECRET }}
@@ -74,4 +82,7 @@ jobs:
 
       - name: Terraform plan
         working-directory: infra/envs/dev
-        run: terraform plan -input=false
+        # -lock-timeout: wait for a concurrent plan/apply to release the state
+        # lock instead of failing immediately (belt-and-suspenders alongside
+        # the concurrency group above).
+        run: terraform plan -input=false -lock-timeout=300s

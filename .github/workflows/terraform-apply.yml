@@ -8,6 +8,12 @@ permissions:
   id-token: write
   contents: read
 
+# Shares a state lock with terraform-plan.yml (envs/dev/terraform.tfstate) —
+# see the matching comment there for why this queues instead of racing.
+concurrency:
+  group: terraform-dev-state
+  cancel-in-progress: false
+
 env:
   TF_VAR_google_client_id: ${{ secrets.TF_VAR_GOOGLE_CLIENT_ID }}
   TF_VAR_google_client_secret: ${{ secrets.TF_VAR_GOOGLE_CLIENT_SECRET }}
@@ -76,7 +82,7 @@ jobs:
         run: terraform init -input=false
 
       - name: Terraform apply
-        run: terraform apply -auto-approve -input=false
+        run: terraform apply -auto-approve -input=false -lock-timeout=300s
 
       - name: Read DB connection string from SSM
         env:

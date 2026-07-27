@@ -39,46 +39,107 @@ resource "aws_apigatewayv2_integration" "lambda" {
   payload_format_version = "2.0"
 }
 
-# ----------------------------
-# Public routes (no auth required)
-#
-# The catch-all `ANY /{proxy+}` route below requires JWT auth, so any endpoint
-# that must be reachable without a token needs an explicit entry here.
-#
-# CORS preflight (OPTIONS) does NOT need a per-route entry: `options_all`
-# below already matches `OPTIONS /{proxy+}` with authorization_type = "NONE",
-# which covers every path including these. Do not add per-endpoint OPTIONS
-# routes — they would just duplicate `options_all`.
-#
-# To add a new public endpoint: add one line to `local.public_routes`. Do not
-# create a resource block per route — that's exactly the hand-paired,
-# order-sensitive pattern this list replaces.
-# ----------------------------
-locals {
-  public_routes = {
-    events_search          = { method = "POST", path = "/events/search" }
-    events_detail          = { method = "GET", path = "/events/{eventId}" }
-    events_guest_booking   = { method = "POST", path = "/events/{eventId}/bookings/guest" }
-    locations_autocomplete = { method = "GET", path = "/locations/autocomplete" }
-    locations_details      = { method = "GET", path = "/locations/details" }
-    health                 = { method = "GET", path = "/health" }
-    db_health              = { method = "GET", path = "/db-health" }
-  }
-}
-
-resource "aws_apigatewayv2_route" "public" {
-  for_each = local.public_routes
-
+# Public routes (must be defined BEFORE catch-all routes for precedence)
+# CORS preflight - must allow OPTIONS for all public endpoints
+resource "aws_apigatewayv2_route" "options_events_search" {
   api_id    = aws_apigatewayv2_api.http_api.id
-  route_key = "${each.value.method} ${each.value.path}"
+  route_key = "OPTIONS /events/search"
   target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
 
   authorization_type = "NONE"
 }
 
-# OPTIONS for all routes (CORS preflight) - must be before the ANY catch-all.
-# This alone covers CORS preflight for both the public routes above and the
-# JWT-protected routes below; no per-endpoint OPTIONS route is needed.
+resource "aws_apigatewayv2_route" "events_search" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "POST /events/search"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_events_detail" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events/{eventId}"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "events_detail" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /events/{eventId}"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_events_guest_booking" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events/{eventId}/bookings/guest"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "events_guest_booking" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "POST /events/{eventId}/bookings/guest"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_locations_autocomplete" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /locations/autocomplete"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "locations_autocomplete" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /locations/autocomplete"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_locations_details" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /locations/details"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "locations_details" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /locations/details"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+# Protected endpoints - need OPTIONS for CORS preflight (even with auth required)
+# Browser sends OPTIONS before actual request to check CORS headers
+resource "aws_apigatewayv2_route" "options_me" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /me"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_events_create" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "OPTIONS /events"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+# OPTIONS for all other routes (CORS preflight) - must be before catch-all
 resource "aws_apigatewayv2_route" "options_all" {
   api_id    = aws_apigatewayv2_api.http_api.id
   route_key = "OPTIONS /{proxy+}"
@@ -114,4 +175,20 @@ resource "aws_apigatewayv2_route" "root" {
 
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
+}
+
+resource "aws_apigatewayv2_route" "health" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /health"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "db_health" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "GET /db-health"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+
+  authorization_type = "NONE"
 }

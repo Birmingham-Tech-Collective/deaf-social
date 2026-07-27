@@ -2,11 +2,7 @@
 
 ## API Gateway Routes
 
-The catch-all `ANY /{proxy+}` route in `infra/envs/dev/apigw.tf` requires JWT auth. Any endpoint that must be publicly accessible (no token) needs an entry in the `local.public_routes` map at the top of `apigw.tf` — a single `for_each`-generated `aws_apigatewayv2_route.public` resource creates the route with `authorization_type = "NONE"`, placed before the catch-all.
-
-Do **not** add a per-endpoint OPTIONS route. CORS preflight for every path — public or JWT-protected — is already handled by the single `options_all` route (`OPTIONS /{proxy+}`, `authorization_type = "NONE"`). A per-endpoint OPTIONS route would just duplicate it.
-
-Forgetting to add a public route entry causes a 401 from API Gateway before the request reaches the Lambda.
+The catch-all `ANY /{proxy+}` route in `infra/envs/dev/apigw.tf` requires JWT auth. Any endpoint that must be publicly accessible (no token) needs an explicit route with `authorization_type = "NONE"` defined **before** the catch-all. Also add a matching `OPTIONS` route for CORS preflight. Forgetting this causes a 401 from API Gateway before the request reaches the Lambda.
 
 ## Git Hooks
 

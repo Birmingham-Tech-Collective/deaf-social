@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Brings up the full Deaf Social stack and exits when it's ready.
 # Aspire manages: API, PostgreSQL, MinIO, WireMock, and the Expo mobile app.
+#
+# Works on Windows (Git Bash), Linux, and macOS.
 
 set -e
 
@@ -12,16 +14,46 @@ API_URL="http://localhost:5075"
 MOBILE_URL="http://localhost:8081"
 TIMEOUT=180
 
+echo "==> Checking prerequisites..."
+missing=()
+command -v dotnet >/dev/null 2>&1 || missing+=("dotnet (.NET SDK)")
+command -v npx >/dev/null 2>&1 || missing+=("npx (Node.js)")
+command -v docker >/dev/null 2>&1 || missing+=("docker (needed by Aspire for Postgres/MinIO)")
+if [ ${#missing[@]} -gt 0 ]; then
+    echo "ERROR: missing prerequisite(s):"
+    for m in "${missing[@]}"; do echo "  - $m"; done
+    echo "See README.md for setup instructions. This script cannot start the stack without them."
+    exit 1
+fi
+if command -v docker >/dev/null 2>&1 && ! docker info >/dev/null 2>&1; then
+    echo "ERROR: docker is installed but the daemon isn't running (Aspire needs it for Postgres/MinIO)."
+    exit 1
+fi
+
 echo "==> Shutting down any existing stack processes..."
-# Kill Aspire DCP orchestration and any dotnet processes holding our DLLs
-taskkill //F //IM "dcpctrl.exe" &>/dev/null || true
-taskkill //F //IM "dcp.exe" &>/dev/null || true
-# Kill any dotnet process running our AppHost or API DLLs
-powershell -Command "
-  Get-WmiObject Win32_Process -Filter \"Name='dotnet.exe'\" |
-  Where-Object { \$_.CommandLine -match 'DeafSocial' } |
-  ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }
-" &>/dev/null || true
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        # Windows (Git Bash) — kill Aspire DCP orchestration and any dotnet/node processes holding our DLLs
+        taskkill //F //IM "dcpctrl.exe" &>/dev/null || true
+        taskkill //F //IM "dcp.exe" &>/dev/null || true
+        powershell -Command "
+          Get-WmiObject Win32_Process -Filter \"Name='dotnet.exe'\" |
+          Where-Object { \$_.CommandLine -match 'DeafSocial' } |
+          ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }
+        " &>/dev/null || true
+        powershell -Command "
+          Get-WmiObject Win32_Process -Filter \"Name='node.exe'\" |
+          Where-Object { \$_.CommandLine -match 'expo|metro|deaf-social' } |
+          ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }
+        " &>/dev/null || true
+        ;;
+    *)
+        # Linux / macOS — match on command line instead of exact process name
+        pkill -f "dcpctrl" &>/dev/null || true
+        pkill -f "DeafSocial.Backend.AppHost" &>/dev/null || true
+        pkill -f "expo start" &>/dev/null || true
+        ;;
+esac
 # Give processes a moment to release file locks
 sleep 3
 

@@ -70,7 +70,7 @@ export function EventCardCover({ title, imageUrl, height = 110, onPress }: Event
         : (() => {
             const [colorA, colorB] = getPalette(title);
             return (
-                <View style={coverStyle}>
+                <View style={coverStyle} aria-hidden focusable={false} pointerEvents="none">
                     <LinearGradient
                         colors={[colorA, colorB]}
                         start={{ x: 0, y: 0 }}

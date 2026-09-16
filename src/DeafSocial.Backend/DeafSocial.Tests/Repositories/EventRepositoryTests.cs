@@ -330,6 +330,43 @@ public class EventRepositoryTests(TestFixture testFixture) : RepositoryTestBase(
     }
 
     [Fact]
+    public async Task SearchEvents_WhenEventIsOngoing_IsIncludedInResults()
+    {
+        // StartAfter="now" should include an event that started before now but hasn't ended yet,
+        // and exclude one whose start + duration is already in the past.
+        using var scope = testFixture.CreateScope();
+        var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var eventRepository = scope.ServiceProvider.GetRequiredService<IEventRepository>();
+
+        var organiser = await userRepository.AddUser(
+            name: _fixture.Create<string>(),
+            email: $"{Guid.NewGuid():N}@example.com",
+            sub: Guid.NewGuid(),
+            displayName: _fixture.Create<string>());
+
+        var ongoingEvent = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            organiser.Id,
+            title: "Ongoing Event",
+            startAtUtc: DateTimeOffset.UtcNow.AddMinutes(-30),
+            duration: TimeSpan.FromHours(2)));
+
+        var endedEvent = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            organiser.Id,
+            title: "Ended Event",
+            startAtUtc: DateTimeOffset.UtcNow.AddHours(-3),
+            duration: TimeSpan.FromHours(1)));
+
+        var result = await eventRepository.SearchEvents(new SearchEventsData(
+            null, null, null,
+            DateTimeOffset.UtcNow,
+            null, null, null,
+            1, 10));
+
+        result.Events.Select(e => e.Id).ShouldContain(ongoingEvent.Id);
+        result.Events.Select(e => e.Id).ShouldNotContain(endedEvent.Id);
+    }
+
+    [Fact]
     public async Task SearchEvents_WhenSortDescendingTrue_ReturnsMostRecentEventFirst()
     {
         using var scope = testFixture.CreateScope();

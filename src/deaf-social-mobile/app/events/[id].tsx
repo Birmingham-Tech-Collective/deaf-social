@@ -241,7 +241,7 @@ export default function EventDetails() {
                             onCoverPress={sortedImages.length > 0 ? () => setLightboxIndex(0) : undefined}
                         />
 
-                        {nonCoverImages.length > 0 && (
+                        {sortedImages.length > 0 && (
                             <ImageGallery
                                 images={sortedImages}
                                 thumbnailImages={nonCoverImages}

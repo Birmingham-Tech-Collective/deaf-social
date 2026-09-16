@@ -40,12 +40,8 @@ public static class CancelBooking
             booking.CancellationReason = command.Reason;
             booking.BookingConfirmed = false;
 
-            if (evt.GuestCount > 0)
-            {
-                evt.GuestCount -= 1;
-            }
-
             await bookingRepository.UpdateBooking(booking);
+            await eventRepository.DecrementGuestCount(command.EventId);
 
             return Result.Success();
         }

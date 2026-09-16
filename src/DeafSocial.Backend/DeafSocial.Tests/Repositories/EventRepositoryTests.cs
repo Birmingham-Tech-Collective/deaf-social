@@ -275,6 +275,61 @@ public class EventRepositoryTests(TestFixture testFixture) : RepositoryTestBase(
     }
 
     [Fact]
+    public async Task DecrementGuestCount_PersistsTheDecrementToTheDatabase()
+    {
+        // Regression: CancelBooking used to mutate GuestCount on the entity returned by
+        // GetById, which runs under NoTracking — the decrement was never saved. This
+        // proves DecrementGuestCount (an ExecuteUpdateAsync, like IncrementGuestCount)
+        // actually persists.
+        using var scope = testFixture.CreateScope();
+        var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var eventRepository = scope.ServiceProvider.GetRequiredService<IEventRepository>();
+
+        var organiser = await userRepository.AddUser(
+            name: _fixture.Create<string>(),
+            email: $"{Guid.NewGuid():N}@example.com",
+            sub: Guid.NewGuid(),
+            displayName: _fixture.Create<string>());
+
+        var evt = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            organiser.Id,
+            title: "Guest Count Event"));
+
+        await eventRepository.IncrementGuestCount(evt.Id);
+        await eventRepository.IncrementGuestCount(evt.Id);
+
+        await eventRepository.DecrementGuestCount(evt.Id);
+
+        var reloaded = await eventRepository.GetById(evt.Id);
+        reloaded.ShouldNotBeNull();
+        reloaded!.GuestCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task DecrementGuestCount_WhenAlreadyZero_DoesNotGoNegative()
+    {
+        using var scope = testFixture.CreateScope();
+        var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+        var eventRepository = scope.ServiceProvider.GetRequiredService<IEventRepository>();
+
+        var organiser = await userRepository.AddUser(
+            name: _fixture.Create<string>(),
+            email: $"{Guid.NewGuid():N}@example.com",
+            sub: Guid.NewGuid(),
+            displayName: _fixture.Create<string>());
+
+        var evt = await eventRepository.CreateEvent(_fixture.CreateEventData(
+            organiser.Id,
+            title: "Zero Guest Count Event"));
+
+        await eventRepository.DecrementGuestCount(evt.Id);
+
+        var reloaded = await eventRepository.GetById(evt.Id);
+        reloaded.ShouldNotBeNull();
+        reloaded!.GuestCount.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task SearchEvents_WhenSortDescendingTrue_ReturnsMostRecentEventFirst()
     {
         using var scope = testFixture.CreateScope();

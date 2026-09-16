@@ -82,7 +82,7 @@ public class CancelBookingTests
             CancellationToken.None);
 
         result.Status.ShouldBe(ResultStatus.Ok);
-        evt.GuestCount.ShouldBe(2);
+        _eventRepository.Verify(repo => repo.DecrementGuestCount(It.IsAny<Guid>()), Times.Never);
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public class CancelBookingTests
         booking.Cancelled.ShouldBeTrue();
         booking.BookingConfirmed.ShouldBeFalse();
         booking.CancellationReason.ShouldBe("reason");
-        evt.GuestCount.ShouldBe(0);
+        _eventRepository.Verify(repo => repo.DecrementGuestCount(evt.Id), Times.Once);
     }
 
     private Event BuildEvent(int guestCount)

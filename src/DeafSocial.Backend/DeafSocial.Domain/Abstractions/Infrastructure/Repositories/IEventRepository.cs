@@ -73,4 +73,6 @@ public interface IEventRepository
     Task<SearchEventsResult> SearchEvents(SearchEventsData data);
 
     Task IncrementGuestCount(Guid eventId);
+
+    Task DecrementGuestCount(Guid eventId);
 }

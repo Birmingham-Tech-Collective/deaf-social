@@ -139,10 +139,10 @@ internal class EventRepository : IEventRepository
                 e.Location.Coordinates.Distance(point) <= radiusMeters);
         }
 
-        // Date range filtering
+        // Date range filtering — includes events that have started but not yet ended
         if (data.StartAfter.HasValue)
         {
-            query = query.Where(e => e.StartAtUtc >= data.StartAfter.Value);
+            query = query.Where(e => e.StartAtUtc + e.Duration >= data.StartAfter.Value);
         }
 
         if (data.StartBefore.HasValue)

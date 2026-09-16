@@ -390,4 +390,49 @@ describe("Event Detail Journey", () => {
     it.todo("Copy Address button shows a snackbar confirming the address was copied");
 
     it.todo("Information video button opens the video URL via Linking.openURL");
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // Image lightbox
+    // ══════════════════════════════════════════════════════════════════════════
+
+    describe("Image lightbox", () => {
+        // Regression: when an event has a single image, that image is the cover
+        // image, so `nonCoverImages` is empty. ImageGallery — the only place the
+        // lightbox modal is mounted — was gated on `nonCoverImages.length > 0`, so
+        // it never rendered and tapping the cover image did nothing.
+        it("opens the lightbox when the only image is the cover image", async () => {
+            server.use(
+                http.get(`${BASE}/events/:id`, () =>
+                    HttpResponse.json({
+                        event: {
+                            ...eventFixture,
+                            coverImageUrl: "https://picsum.photos/seed/single-cover/800/600",
+                            images: [
+                                {
+                                    id: "image-1",
+                                    url: "https://picsum.photos/seed/single-cover/800/600",
+                                    isCover: true,
+                                    sortOrder: 0,
+                                },
+                            ],
+                        },
+                        isOrganiser: false,
+                        isGoing: false,
+                    })
+                )
+            );
+
+            renderWithProviders(<EventDetails />);
+
+            const cover = await screen.findByLabelText("Cover image for Deaf Social Meetup");
+
+            act(() => {
+                fireEvent.press(cover);
+            });
+
+            await waitFor(() =>
+                expect(screen.getByLabelText("Close image viewer")).toBeTruthy()
+            );
+        });
+    });
 });

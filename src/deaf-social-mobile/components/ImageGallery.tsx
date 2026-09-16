@@ -27,7 +27,7 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
     const theme = useTheme();
     const lightboxRef = useRef<FlatList>(null);
 
-    if (thumbnailImages.length === 0) return null;
+    if (images.length === 0) return null;
 
     const goTo = (index: number) => {
         const clamped = Math.max(0, Math.min(images.length - 1, index));
@@ -44,24 +44,26 @@ export function ImageGallery({ images, thumbnailImages, lightboxIndex, onOpen, o
 
     return (
         <>
-            <View style={styles.thumbnailRow}>
-                {thumbnailImages.map((img) => {
-                    const fullIndex = images.findIndex((i) => i.id === img.id);
-                    const label = eventTitle
-                        ? `Photo ${fullIndex + 1} of ${images.length} for ${eventTitle}`
-                        : `Photo ${fullIndex + 1} of ${images.length}`;
-                    return (
-                        <Pressable key={img.id} onPress={() => onOpen(fullIndex)} style={styles.thumbnail}>
-                            <Image
-                                source={{ uri: img.url }}
-                                style={styles.thumbnailImage}
-                                resizeMode="cover"
-                                accessibilityLabel={label}
-                            />
-                        </Pressable>
-                    );
-                })}
-            </View>
+            {thumbnailImages.length > 0 && (
+                <View style={styles.thumbnailRow}>
+                    {thumbnailImages.map((img) => {
+                        const fullIndex = images.findIndex((i) => i.id === img.id);
+                        const label = eventTitle
+                            ? `Photo ${fullIndex + 1} of ${images.length} for ${eventTitle}`
+                            : `Photo ${fullIndex + 1} of ${images.length}`;
+                        return (
+                            <Pressable key={img.id} onPress={() => onOpen(fullIndex)} style={styles.thumbnail}>
+                                <Image
+                                    source={{ uri: img.url }}
+                                    style={styles.thumbnailImage}
+                                    resizeMode="cover"
+                                    accessibilityLabel={label}
+                                />
+                            </Pressable>
+                        );
+                    })}
+                </View>
+            )}
 
             <Portal>
                 <Modal

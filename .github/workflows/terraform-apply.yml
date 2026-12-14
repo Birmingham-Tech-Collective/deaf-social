@@ -96,6 +96,18 @@ jobs:
             --with-decryption \
             --query "Parameter.Value" \
             --output text)
+          # Mask before it reaches $GITHUB_ENV, which echoes it into every later
+          # step's log header. Also mask the host and password on their own in
+          # case a tool (e.g. efbundle) prints them separately in an error.
+          echo "::add-mask::$CONNECTION_STRING"
+          IFS=';' read -ra PARTS <<< "$CONNECTION_STRING"
+          for PART in "${PARTS[@]}"; do
+            KEY="$(echo "${PART%%=*}" | xargs)"
+            VALUE="${PART#*=}"
+            case "${KEY,,}" in
+              host|password) [ -n "$VALUE" ] && echo "::add-mask::$VALUE" ;;
+            esac
+          done
           echo "CONNECTION_STRING=$CONNECTION_STRING" >> "$GITHUB_ENV"
 
       - name: Run migrations
